@@ -386,7 +386,7 @@ edges:
 | Script that waits for a password | `~/.local/state/noa/minihost-root/` | `probe` | `HostStatus.pending_scripts` | Needs You |
 | Log tail | The log file of the job | `HostActions` in the app | not kept | Jobs, detail pane |
 | Disk size and link | `df`, `diskutil`, `disk-link-check` | `topology`, `probe` | `Disk`, `DiskStatus` | Setup, Overview |
-| What fills the inside disk | The folders themselves, `git`, `lsof` | `storage` | `Report` | Setup, the card Storage |
+| What fills the inside disk | The folders themselves, `lsof` | `storage` | `Report` | Setup, the card Storage |
 | Tailnet nodes and peers | The Tailscale clients of this Mac | `probe`, `topology` | `TailnetNodeStatus`, `TailscalePeer` | Setup, Network |
 | Wi-Fi mesh and DNS | The router | A script that the settings name | `MeshInfo`, `DNSInfo` | Network |
 | Speed | `networkQuality -c`, only on Run Speed Test | `topology --speed-test` | `net-speed-last.json` | Network |

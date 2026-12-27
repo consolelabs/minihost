@@ -24,7 +24,6 @@ type Place struct {
 	By, Maker      string // By is job, bot, app or you
 	Paths          []string
 	Copies         int  // so many levels down each folder is one copy, 0 when the place is one whole
-	Work           bool // work folders of git: without git each one is the only copy
 	Logs           bool // what an agent wrote down: always the only copy, whatever the settings say
 	Mine           bool // from the settings
 }
@@ -35,8 +34,10 @@ func app(kind, name, maker string, paths ...string) Place {
 func you(name string, paths ...string) Place {
 	return Place{Name: name, Kind: Only, By: "you", Paths: paths}
 }
+
+// work is a folder where an agent works. Nobody looks for unsaved work in it, so only the owner of the Mac can say that it can go.
 func work(maker string, levels int, path string) Place {
-	return Place{Name: "Work folders", Kind: Again, By: "app", Maker: maker, Paths: []string{path}, Copies: levels, Work: true}
+	return Place{Name: "Work folders", Kind: Only, By: "app", Maker: maker, Paths: []string{path}, Copies: levels}
 }
 func logs(maker string, paths ...string) Place {
 	return Place{Name: "Session logs", Kind: Only, By: "app", Maker: maker, Paths: paths, Logs: true}
@@ -109,7 +110,7 @@ func known() []Place {
 // Places is what the settings add, and then the fixed list. Of two with the same folder the first one gives the name.
 func Places(cfg *config.Config) (all []Place) {
 	for _, s := range cfg.Storage.Places {
-		p := Place{Name: s.Name, Kind: s.Kind, By: "you", Paths: []string{s.Path}, Work: true, Mine: true}
+		p := Place{Name: s.Name, Kind: s.Kind, By: "you", Paths: []string{s.Path}, Mine: true}
 		if by, maker, ok := strings.Cut(s.Maker, ": "); ok {
 			p.By, p.Maker = by, maker
 		}
@@ -144,19 +145,22 @@ var guarded = []string{
 	"library/suggestions", "library/trial", "library/weather",
 }
 
-// isIn compares as the disk of a Mac does: large and small letters are the same.
-func isIn(path, folder string) bool {
-	return strings.HasPrefix(strings.ToLower(path)+"/", strings.ToLower(folder)+"/")
+// sameName gives one name to what is one folder on the disk of a Mac: large and small letters are the same there, and each home folder has
+// a second name where macOS keeps all that is not macOS.
+func sameName(path string) string {
+	path = strings.ToLower(path)
+	for strings.HasPrefix(path+"/", "/system/volumes/data/users/") {
+		path = strings.TrimPrefix(path, "/system/volumes/data")
+	}
+	return path
 }
 
-// dataDisk is where macOS keeps all that is not macOS. Each home folder has a second name there.
-const dataDisk = "/System/Volumes/Data"
+func isIn(path, folder string) bool {
+	return strings.HasPrefix(sameName(path)+"/", sameName(folder)+"/")
+}
 
 // isGuarded says that a look into path could make macOS ask, or shows what Apple's own programs keep.
 func isGuarded(path, home string) bool {
-	for isIn(path, dataDisk+"/Users") {
-		path = path[len(dataDisk):]
-	}
 	if strings.Contains(strings.ToLower(path)+"/", ".photoslibrary/") || isIn(path, home+"/library") && strings.Contains(strings.ToLower(path), "/com.apple.") {
 		return true
 	}

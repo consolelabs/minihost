@@ -95,9 +95,9 @@ func (e Env) openFolders(ctx context.Context) (all []string, ok bool) {
 
 var escaped = regexp.MustCompile(`\\x[0-9a-f]{2}`)
 
-// plain puts the bytes that lsof wrote as \xe1 back, in small letters. Both sides go through it, so a name that really has such letters still fits.
+// plain puts the bytes that lsof wrote as \xe1 back, as sameName does. Both sides go through it, so a name that really has such letters still fits.
 func plain(path string) string {
-	return strings.ToLower(escaped.ReplaceAllStringFunc(path, func(x string) string {
+	return sameName(escaped.ReplaceAllStringFunc(path, func(x string) string {
 		b, _ := hex.DecodeString(x[2:])
 		return string(b)
 	}))
@@ -188,6 +188,9 @@ func (p Place) groups(r *result, inUse func(Part) bool) (all []Group) {
 	for _, kind := range []string{Again, Costly, Only} {
 		g := Group{ID: p.ID + "/" + kind, Name: p.Name, By: p.By, Maker: p.Maker, Kind: kind}
 		for _, part := range r.Parts {
+			if p.Kind == Only { // the owner can say so after the measurement
+				part.Kind = Only
+			}
 			if part.Kind != kind {
 				continue
 			}

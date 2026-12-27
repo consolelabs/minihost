@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -293,54 +292,38 @@ func TestAFileInTwoPlacesCountsOnce(t *testing.T) {
 	near(t, "rest", r.Rest.Bytes, 53*mb)
 }
 
-func TestWorkThatIsNowhereElseIsTheOnlyCopy(t *testing.T) {
-	git, err := exec.LookPath("git")
-	if err != nil {
-		t.Skip("no git here")
-	}
-	m := newMac(t, Place{Name: "work", Kind: Again, Paths: []string{"~/work"}, Copies: 1, Work: true},
-		Place{Name: "added", Kind: Again, Paths: []string{"~/added"}, Copies: 1, Work: true, Mine: true}, Place{Name: "logs", Kind: Only, Paths: []string{"~/logs"}, Logs: true},
-		Place{Name: "in logs", Kind: Again, Paths: []string{"~/logs/x"}, Mine: true})
-	m.Git = git
-	do := m.do
-	do("init", "-q", "--bare", "far.git")
-	do("clone", "-q", "far.git", "work/saved")
-	m.put("work/saved/file", 2*mb)
-	m.commit("work/saved")
-	for _, name := range []string{"work/unsaved", "work/unpushed", "work/stash", "added/saved", "added/unsaved"} {
-		do("clone", "-q", "far.git", name)
-	}
-	do("clone", "-q", "far.git", "main")
-	do("-C", "main", "worktree", "add", "-q", "--detach", "../work/tree", "HEAD")
-	m.put("work/unsaved/new", mb)
-	m.put("added/unsaved/new", mb)
-	for name, files := range map[string][]string{"work/env": {".env"}, "work/env-deep": {"api/.env.test"}, "work/log": {"x.log", "node_modules/a/.env"}, "work/tracked": {"x.log", ".env.example"}} {
-		do("clone", "-q", "far.git", name)
-		must(t, os.WriteFile(filepath.Join(m.Home, name, ".git/info/exclude"), []byte(".env*\n*.log\nnode_modules\n"), 0o644))
-		for _, f := range files {
-			m.put(name+"/"+f, 1)
+// Mini Host believes the owner of the Mac, but for logs of agents.
+func TestTheKindOfAPlace(t *testing.T) {
+	for _, one := range []struct{ path, says, want string }{
+		{"~/.codex/worktrees/one", "", Only}, {"~/.codex/worktrees", Again, Again}, {"~/copies", Again, Again}, {"~/copies", Costly, Costly}, {"~/copies", "", Only},
+		{"~/.claude/projects", Again, Only}, {"~/.claude/projects/x", Again, Only},
+	} {
+		m, cfg := newMac(t), config.BuiltIn("mac")
+		cfg.Storage.Places = []config.StoragePlaceSpec{{Name: "Mine", Path: one.path, Kind: one.says}}
+		m.Places = Places(cfg)
+		m.put(strings.TrimPrefix(one.path, "~/")+"/repo/new", 2*mb)
+		m.put(strings.TrimPrefix(one.path, "~/")+"/repo/.git/HEAD", 1)
+		if r := m.measure(); r.group("mine:"+one.path+"/"+one.want).Bytes < 2*mb {
+			t.Errorf("%+v: %+v", one, r.Groups)
+		}
+		m.Places[0].Kind = Only // the owner says another word later
+		if g := m.report().group("mine:" + one.path + "/only"); g.Bytes < 2*mb || len(g.Paths) != 0 {
+			t.Errorf("%+v: it is the only copy now: %+v", one, g)
 		}
 	}
-	do("-C", "work/tracked", "add", "-f", ".env.example") // git has this one, so it is not ignored
-	do("-C", "work/tracked", "commit", "-qm", "example")
-	do("-C", "work/tracked", "push", "-q", "origin", "HEAD:example")
-	do("-C", "work/unpushed", "commit", "-q", "--allow-empty", "-m", "two")
-	m.put("work/stash/file", mb)
-	do("-C", "work/stash", "stash", "-q")
-	m.put("work/no-git/0", 2*mb)
-	m.put("added/no-git/0", 2*mb)
-	m.put("logs/x/0", 2*mb)
-	r := m.measure()
-	for id, want := range map[string]int{"work/again": 4, "work/only": 6, "added/again": 2, "added/only": 1} {
-		if got := r.group(id).Copies; got != want {
-			t.Errorf("%s: %d copies, want %d", id, got, want)
+	m := newMac(t)
+	m.Places = Places(config.BuiltIn("mac"))
+	for _, path := range []string{".codex/worktrees/a", ".cursor/worktrees/a/b", "conductor/workspaces/a/b", "orca/workspaces/a/b"} {
+		m.put(path+"/file", 2*mb)
+	}
+	kept := m.measure()
+	for _, name := range []string{"Codex", "Cursor", "Conductor", "Orca"} {
+		if k, _ := m.load(); len(k.Places["Work folders@"+name].Parts) != 1 || k.Places["Work folders@"+name].Parts[0].Kind != Only {
+			t.Errorf("%s: %+v", name, kept.Groups)
 		}
 	}
-	if len(r.group("work/only").Paths) != 0 || r.group("in logs/only").Bytes == 0 {
-		t.Errorf("%+v", r.Groups)
-	}
-	if m.Git, m.now = "", m.now.AddDate(0, 0, 1); m.measure().group("work/again").Copies != 0 {
-		t.Error("without git nobody is sure")
+	if !isIn("/System/Volumes/Data/Users/noa/.claude/projects/x", "/Users/noa/.claude/projects") {
+		t.Error("logs under the second name of the home folder are logs too")
 	}
 }
 
