@@ -1,0 +1,6 @@
+{
+  "board": "WideVm",
+  "section": "machines",
+  "things": "machines",
+  "pick": "machine:this"
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.noa.host.caddy</string>
+  <key>AssociatedBundleIdentifiers</key>
+  <array>
+    <string>com.noa.minihost</string>
+  </array>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/libexec/mini-root/caddy/com.noa.host.caddy</string>
+    <string>/usr/local/libexec/mini-root/caddy/start-mini-caddy</string>
+  </array>
+  <key>StandardErrorPath</key>
+  <string>/var/log/mini-root/caddy/mini-caddy.stderr.log</string>
+  <key>StandardOutPath</key>
+  <string>/var/log/mini-root/caddy/mini-caddy.stdout.log</string>
+</dict>
+</plist>

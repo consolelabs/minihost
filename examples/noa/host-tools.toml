@@ -1,0 +1,75 @@
+# The scripts, files and texts of this home. Mini Host reads them next to minihost.toml. A line that starts with "# name =" is off.
+# To turn one on: put your file there, and remove the "# " in front. Mini Host works without this whole file too, but then no address is barred.
+format = 1
+min_cli = "0.1.0"
+base = "." # the paths below start here, seen from this folder
+
+# Scripts that Mini Host starts. None is needed, and none comes with Mini Host: each part without one says "not set up on this host".
+[run]
+# jobs = "tools/home/mini-jobs" # starts, stops and shows jobs
+# job_systems = "tools/watch/job-systems" # says which system a job belongs to
+# duplicate_jobs = "tools/home/duplicate-jobs" # finds jobs that are there twice
+# tailnet = "tools/home/mini-tailnet-doctor" # checks the nodes of Tailscale
+# tailscale_admin = "tools/home/tailscale-admin" # asks the admin page of Tailscale
+# disk_links = "tools/home/disk-link-check" # shows each outside disk with its cable and speed
+# tunnel = "tools/home/cloudflare-tunnel-run" # shows the state of the tunnels
+# router = "tools/router" # asks the router, a folder of Python modules
+# snapshot = "tools/home/snapshot-now.sh" # makes a snapshot of the disk before a change
+
+# Files that it only reads.
+[read]
+# host_map = "host-map.json" # the other machines, the ports and the tunnels that nobody can read from the Mac: change the example first
+# root_manifest = "tools/home/root-helper/payloads.manifest" # the root programs and their checksums
+# systems = "tools/watch/systems.json" # the systems of this home, and their jobs
+# clusters = "tools/watch/clusters.json" # groups of machines
+# brewfile = "tools/home/Brewfile" # the list of Homebrew
+# agent_pins = "tools/home/agent-pins.txt" # the versions of the coding agents
+# ollama_models = "tools/home/ollama-models.txt" # the models to keep
+# ingress = "tools/home/front-door" # the starter of the tunnel
+# caddyfile = "tools/home/Caddyfile" # the sites of Caddy
+# connect_check = "tools/connect/connect-read-check.sh" # reads one item through 1Password Connect
+# server_user = "tools/home/service-account.sh" # makes the account for services
+# system_settings = "tools/home/system-settings" # the settings that a root job keeps
+
+# Texts for a person. Mini Host shows them and never runs one. Without one it says what helps on any Mac, so turn on only what you have.
+# {root} is the folder that base leads to, the other words in braces come from minihost.toml.
+[say]
+# reclaim_disk = "{root}/tools/home/free-space"
+# harden_root_wall = "sudo bash tools/home/close-root-folders --apply"
+# root_helper_verb = "add the step to tools/home/root-helper/"
+# revert_caddy = "bash tools/home/root-helper/pin && sudo bash tools/home/root-helper/install"
+# revert_caddy_reason = "Caddy goes back in git first, then the root helper takes it"
+# agent_upgrade = "tools/home/agent-upgrade --to v{version}"
+# container_upgrade = "tools/home/container-upgrade"
+# restore_root_helper = "/usr/bin/env -i HOME={home} /bin/bash {root}/tools/home/root-helper/install"
+# restore_root_wall = "sudo bash {root}/tools/home/close-root-folders --apply"
+# password_file = "sudo python3 {root}/tools/home/password-file.py"
+# password_file_missing = "write it with password-file.py, which needs python3 from the Command Line Tools and asks for the login password of {user}"
+# password_file_wrong = "write it again with password-file.py, which asks for the login password of {user}"
+# service_account = "sudo bash {root}/tools/home/service-account.sh"
+# sshd_keys_only = "sudo bash {root}/tools/home/sshd-keys --key {key} --operator {user}"
+# sshd_unfinished = "a run of sshd-keys did not end ({file}); try a login with a key ({check}), then run it again"
+# thunderbolt_disk = "Desk box"
+# thunderbolt_volume = "Projects"
+# thunderbolt_cable = "Move the box to the port at the back, or: sudo bash {root}/tools/home/own-box"
+# connect_files = "Put the files in place as {root}/tools/home/connect.md says (credentials from {credentials_ref}, token from {token_ref})"
+# watchkeeper_agent = "bash {home}/watch/install.sh --host-id {host} --op-ref op://example/watch-{host}/key --apply"
+# install_root_helper = "sudo bash tools/home/root-helper/install"
+# Needed. Names, addresses and networks that Mini Host never connects to and never takes as a device. "none" when there are none. Without this line the CLI stops.
+never_connect = "work-gateway 203.0.113.1 203.0.113.0/24"
+# The log in which the jobs of the runner write each step: the end of its path.
+step_log = "house-notes/launchd.log"
+# The account that runs the services: a user of minihost.toml with uid, group and gid.
+service_user = "runner"
+# The Orca automation that gets a failed job. Without it the app has no "Hand to agent".
+# watch_automation = "the-id-of-the-automation"
+# The id that the app had before so.console.minihost.
+old_app_id = "com.noa.minihost"
+# What the root helper starts and stops besides so.console. (how the labels start), and the jobs whose parts it does.
+root_jobs = "com.noa.work."
+root_subjobs = "com.noa.work.assistant"
+# Words of the app. page: the line below its name. system: a short title. sign: a system with this word gets the sign of another word. word: how to write it in a job title.
+"page.overview" = "Noa-Mini, M4"
+"system.House notes" = "House"
+"sign.house notes" = "household"
+"word.nas" = "NAS"

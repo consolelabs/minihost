@@ -1,0 +1,61 @@
+== nothing is there
+sys-computer-name: computer name is not set (want "noa-mini")
+    sudo scutil --set ComputerName noa-mini
+sys-local-hostname: local hostname is not set (want "Noa-Mini")
+    sudo scutil --set LocalHostName Noa-Mini
+sys-timezone: timezone is "", want "Europe/Lisbon"
+    sudo systemsetup -settimezone Europe/Lisbon
+sys-filevault-off: FileVault is not Off ()
+    Open System Settings -> Privacy & Security -> FileVault -> Turn Off (verify: fdesetup status)
+sys-power: power setting sleep is missing, want 0
+    sudo pmset -a autorestart 1 sleep 0 disksleep 0 powernap 0
+sys-power-autorestart: power setting autorestart is missing, want 1
+    sudo pmset -a autorestart 1
+sys-autologin: auto-login user is not set (want "noa")
+    sudo sysadminctl -autologin set -userName noa -password -
+usr-sshd-keys-only: sshd's effective config does not have PasswordAuthentication no: a line read before /etc/ssh/sshd_config.d/000-keys-only.conf wins, so check /etc/ssh/sshd_config and sshd_config.d; before that, confirm a key from another machine logs in (ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no noa@Noa-Mini.local true)
+    Take that line out of its file, then: sudo sshd -t
+net-tailscale-app: Tailscale.app is not installed (/Applications/Tailscale.app missing)
+    brew install --cask tailscale-app
+net-tailscaled-service: Homebrew tailscaled root service is not running (/var/run/tailscaled.socket missing)
+    sudo brew services start tailscale
+net-node-noa-mini: tailnet node "noa-mini" is not logged in on /var/run/tailscaled.socket (expected IP 100.0.0.10): 
+    sudo /opt/homebrew/bin/tailscale --socket /var/run/tailscaled.socket up --ssh --advertise-tags=tag:home
+net-node-mac-mini: Tailscale.app node "mac-mini" is not logged in (expected IP 198.51.100.11): 
+    open -a Tailscale
+dsk-internal: / 0% used (limit 80%)
+    
+dsk-projects: probe failed: disk-link-check exited 0 without a volume verdict
+    
+dsk-backup: encrypted volume Backup is locked or not mounted (/Volumes/Backup missing)
+    op read 'op://example/backup-disk/credential' | diskutil apfs unlockVolume Backup -stdinpassphrase
+sec-connect-credentials: 1Password Connect credential file /Users/noa/op-connect/1password-credentials.json is not staged
+    Put the files of 1Password Connect in place, for its user only (mode 0600): /Users/noa/op-connect/1password-credentials.json from op://example/connect-file/credential, /Users/noa/op-connect/.connect-token from op://example/connect-token/credential
+sec-connect-read: /bin/bash output lacks "connect-read-check: OK host="
+    
+dmn-estate-root: estate-root helper is not installed (/usr/local/libexec/estate-root missing)
+    Put the root helper of this Mac at /usr/local/libexec/estate-root, owned by root:wheel with mode 0755. Until then Mini Host changes nothing that needs root
+dmn-root-wall: root wall directory is not set up (/usr/local/libexec/mini-root missing)
+    sudo install -d -o root -g wheel -m 755 /usr/local/libexec/mini-root
+dmn-watchkeeper: Watchkeeper agent daemon is not installed (/Library/LaunchDaemons/so.console.watchkeeper.plist missing)
+    Install the agent of your Watchkeeper on this Mac as a LaunchDaemon, so that this file is there: /Library/LaunchDaemons/so.console.watchkeeper.plist
+== password file and sshd are missing
+sys-autologin: auto-login password file /etc/kcpassword is missing for "noa"; sysadminctl can exit 0 and write none, so turn automatic login on in System Settings, which writes it
+    Open System Settings -> Users & Groups -> Automatically log in as -> noa
+usr-sshd-keys-only: sshd still allows password login (/etc/ssh/sshd_config.d/000-keys-only.conf missing); before closing password login, confirm a key from another machine logs in (ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no noa@Noa-Mini.local true), then run the command
+    sudo sh -c 'back() { rm -f /etc/ssh/sshd_config.d/000-keys-only.conf && echo "It did not work: the new file is gone again." >&2; exit 1; }; trap back INT HUP TERM; printf "PasswordAuthentication no\nKbdInteractiveAuthentication no\n" > /etc/ssh/sshd_config.d/000-keys-only.conf && sshd -t && exit; back'
+== password file is open to all, a run of sshd did not end, the disk is on USB
+sys-autologin: auto-login password file /etc/kcpassword is not protected: mode is 0644, want 0600; set its owner and mode, or remove a link and turn automatic login on again
+    sudo chown root:wheel /etc/kcpassword && sudo chmod 600 /etc/kcpassword
+usr-sshd-keys-only: an earlier change of sshd did not end (/etc/ssh/000-keys-only.conf.pending present); confirm remote key login (ssh -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no noa@Noa-Mini.local true), then move that file away
+    sudo mv /etc/ssh/000-keys-only.conf.pending /etc/ssh/000-keys-only.conf.pending.old
+dsk-projects: volume Projects is not linked over Thunderbolt
+    Connect the disk of Projects to a Thunderbolt port of this Mac with a Thunderbolt cable
+== password file is a link, the disk is gone, the numbers are wrong
+sys-autologin: auto-login password file /etc/kcpassword is not protected: it is a link; set its owner and mode, or remove a link and turn automatic login on again
+    Remove the link with sudo rm /etc/kcpassword. Then: Open System Settings -> Users & Groups -> Automatically log in as -> noa
+dsk-projects: volume Projects not found
+    Connect the disk of Projects to a Thunderbolt port of this Mac with a Thunderbolt cable
+== the disk script gives no verdict
+dsk-projects: probe failed: disk-link-check exited 0 without a volume verdict
+    

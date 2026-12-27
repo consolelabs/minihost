@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-21T13:58:17Z",
+  "plan_id": "plan-20261221T135817Z-11fbf45f",
+  "host": "mini-noa",
+  "target": "all",
+  "diff_empty": false,
+  "duplicate_root_slot": false,
+  "steps": [
+    {"id": "s1","target": "disks","action": "reclaim_internal_disk","subject": "/","summary": "/ is 88% used (threshold <80%)","privilege": "human_gate","rollback_kind": "none","requires_bootout": false,"command_hint": "/Users/noa/tools/disk-reclaim"}
+  ],
+  "ignored_unmanaged": ["com.example.docker.helper","com.example.browser.Updater.wake","com.example.firewall.agent.daemon","com.example.updater.wake.system","com.example.keystone.daemon","com.example.edge.updater.wake","com.example.autoupdate.helper","com.example.music.startuphelper","com.example.store","com.example.store-daemon","com.example.meeting.daemon"],
+  "errors": []
+}

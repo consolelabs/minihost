@@ -1,0 +1,7 @@
+{
+  "board": "StaleNetwork",
+  "section": "network",
+  "things": "certificate",
+  "errors": {"topology": "timedOut"},
+  "topology": null
+}

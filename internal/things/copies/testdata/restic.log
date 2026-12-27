@@ -1,0 +1,6 @@
+[2026-12-22T04:00:02+0100] starting restic backup of 12 paths to /Volumes/backup/repo
+[2026-12-22T04:03:41+0100] Files:         120 new,    44 changed, 98211 unmodified
+Added to the repository: 322.711 MiB (134.664 MiB stored)
+snapshot 1a2b3c4d saved
+[2026-12-22T04:04:10+0100] OK snapshot=1a2b3c4d added=322.711 MiB duration=219s backup_rc=0 pre_failed=0
+[2026-12-23T04:04:12+0100] OK snapshot=5e6f7a8b added=12.001 MiB duration=199s backup_rc=0 pre_failed=0

@@ -1,0 +1,1 @@
+{"board": "CliCrashed", "section": "setup", "now": "2026-12-21T14:02:30Z", "status": {"checked_at": "2026-12-21T14:02:05Z"}, "topology": {"generated_at": "2026-12-21T14:02:05Z"}, "errors": {"plan": "stopped", "doctor": "stopped"}, "cards": ["plan", "doctor"]}

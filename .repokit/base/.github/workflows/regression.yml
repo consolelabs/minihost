@@ -1,0 +1,210 @@
+# Repokit harness: the scheduled regression run (CI-08). With the pre-push
+# hook on static checks and the PR test job on a warm test cache, the slow
+# suites run here, on the default branch, from a cold start: every 3 hours when
+# the branch moved since the last run, and every night whether it moved or
+# not. Runs on self-hosted runners only (CI-02), on the pr-shared pool (change
+# the labels below if your repo routes another pool). All jobs stay on
+# pr-shared; back the pool with ephemeral (JIT) runners where PR code should not
+# persist across runs. Only the default branch runs: a manual dispatch on another
+# branch is skipped by the check-main-moved job.
+#
+# A run builds and tests with bash scripts/check.sh --tests and
+# GOFLAGS=-count=1 (no Go test cache), with empty Go caches. Then it runs the repository
+# variable REPOKIT_REGRESSION_RUN when it is set: the suites too slow for a PR, such
+# as go test -race -count=1 ./..., desktop suites or UAT. Set it under
+# Settings > Secrets and variables > Actions > Variables. The older variable
+# REPOKIT_TRAIN_RUN still works: it runs when REPOKIT_REGRESSION_RUN is empty.
+#
+# A failing run opens one issue per failing commit range, labelled regression:
+# the range starts at the last green run. A later failure in the same range adds
+# a comment to that issue, and a green run closes it. Open issues with the older
+# label train are updated and closed the same way.
+#
+# This workflow replaces train.yml. A repo that still has train.yml deletes it
+# (repokit doctor says so), or both run on every schedule.
+name: regression
+
+on:
+  schedule:
+    - cron: "17 */3 * * *" # every 3 hours, skipped when the default branch has not moved
+    - cron: "43 19 * * *" # nightly, always runs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One regression run at a time; a queued run waits instead of cancelling the one on the rails.
+  group: regression
+  cancel-in-progress: false
+
+jobs:
+  check-main-moved:
+    # A dispatch on another branch would run that branch's code: skip it. A
+    # schedule run is always on the default branch, and its event carries no
+    # repository object, so it passes by event name.
+    if: github.event_name == 'schedule' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, pr-shared]
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.moved.outputs.run }}
+    steps:
+      - name: Check whether the default branch moved since the last regression run
+        id: moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          HEAD_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "schedule" ] || [ "$SCHEDULE" != "17 */3 * * *" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "regression: $EVENT ${SCHEDULE:-}: runs whether or not $BRANCH moved"
+            exit 0
+          fi
+          api_url="${GITHUB_API_URL:-https://api.github.com}"
+          repo="${GH_REPO:-${GITHUB_REPOSITORY:-}}"
+          auth_file="$(mktemp "${TMPDIR:-/tmp}/regression-auth.XXXXXX")"
+          trap 'rm -f "$auth_file"' EXIT
+          printf 'Authorization: Bearer %s\n' "$GH_TOKEN" > "$auth_file"
+          branch_q="$(jq -rn --arg b "$BRANCH" '$b | @uri')"
+          runs="$(curl -fsS -H "@$auth_file" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "$api_url/repos/$repo/actions/workflows/regression.yml/runs?branch=$branch_q&status=completed&per_page=20")"
+          last="$(jq -r --arg self "${RUN_ID:-}" \
+            '[.workflow_runs[] | select((.id | tostring) != $self and (.event == "schedule" or .event == "workflow_dispatch"))][0].head_sha // ""' <<<"$runs")"
+          if [ "$last" = "$HEAD_SHA" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "regression: $BRANCH is still at ${HEAD_SHA:0:7}, the last regression run's commit, so this run is skipped"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "regression: $BRANCH moved from ${last:0:7} to ${HEAD_SHA:0:7}"
+          fi
+
+  regression:
+    needs: check-main-moved
+    if: needs.check-main-moved.outputs.run == 'true'
+    runs-on: [self-hosted, pr-shared]
+    timeout-minutes: 180
+    env:
+      GOFLAGS: -count=1
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        if: hashFiles('go.mod') != ''
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          check-latest: false
+          cache: false
+      - name: Empty Go caches for a cold start
+        if: hashFiles('go.mod') != ''
+        run: |
+          echo "GOCACHE=$RUNNER_TEMP/regression-go-build" >> "$GITHUB_ENV"
+          echo "GOMODCACHE=$RUNNER_TEMP/regression-go-mod" >> "$GITHUB_ENV"
+      - name: Build and test (cache off)
+        run: bash scripts/check.sh --tests
+      - name: Slow suites (REPOKIT_REGRESSION_RUN)
+        env:
+          REGRESSION_RUN: ${{ vars.REPOKIT_REGRESSION_RUN }}
+          TRAIN_RUN: ${{ vars.REPOKIT_TRAIN_RUN }}
+        run: |
+          if [ -z "$REGRESSION_RUN" ] && [ -n "$TRAIN_RUN" ]; then
+            echo "regression: REPOKIT_TRAIN_RUN is the older name, rename it to REPOKIT_REGRESSION_RUN" >&2
+            REGRESSION_RUN="$TRAIN_RUN"
+          fi
+          if [ -z "$REGRESSION_RUN" ]; then
+            echo "regression: REPOKIT_REGRESSION_RUN is not set, so no slow suite ran"
+            exit 0
+          fi
+          bash -c "$REGRESSION_RUN"
+
+  report-regression:
+    needs: [check-main-moved, regression]
+    if: always() && needs.check-main-moved.outputs.run == 'true' && (needs.regression.result == 'success' || needs.regression.result == 'failure')
+    runs-on: [self-hosted, pr-shared]
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open, update or close the regression issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.regression.result }}
+          HEAD_SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          api_url="${GITHUB_API_URL:-https://api.github.com}"
+          repo="${GH_REPO:-${GITHUB_REPOSITORY:-}}"
+          auth_file="$(mktemp "${TMPDIR:-/tmp}/regression-auth.XXXXXX")"
+          trap 'rm -f "$auth_file"' EXIT
+          printf 'Authorization: Bearer %s\n' "$GH_TOKEN" > "$auth_file"
+          api() {
+            local args=(-fsS -X "$1" -H "@$auth_file"
+              -H "Accept: application/vnd.github+json"
+              -H "X-GitHub-Api-Version: 2022-11-28")
+            if [ "$#" -ge 3 ]; then
+              args+=(-H "Content-Type: application/json" --data-binary "$3")
+            fi
+            curl "${args[@]}" "$api_url$2"
+          }
+          api POST "/repos/$repo/labels" \
+            '{"name":"regression","color":"B60205","description":"the regression run found a failing commit range"}' \
+            >/dev/null 2>&1 || true
+          # Issues opened before the rename carry the label train: they are still read.
+          issues="$(api GET "/repos/$repo/issues?labels=regression&state=open&per_page=50")"
+          older="$(api GET "/repos/$repo/issues?labels=train&state=open&per_page=50" 2>/dev/null || echo '[]')"
+          issues="$(jq -n --argjson a "$issues" --argjson b "$older" '$a + $b | unique_by(.number)')"
+          if [ "$RESULT" = "success" ]; then
+            comment_payload="$(jq -n --arg body "The regression run is green at ${HEAD_SHA:0:7}: $RUN_URL" '{body: $body}')"
+            while IFS= read -r n; do
+              [ -n "$n" ] || continue
+              api POST "/repos/$repo/issues/$n/comments" "$comment_payload" >/dev/null
+              api PATCH "/repos/$repo/issues/$n" '{"state":"closed"}' >/dev/null
+            done < <(jq -r '.[] | select(.pull_request == null) | .number' <<<"$issues")
+            exit 0
+          fi
+          # An open regression issue is the failing range still open: add this run to it.
+          # Only a new failure opens one, ranged from the last green run. (A skipped
+          # 3-hourly run also ends green, but only at a sha whose run passed, or
+          # one whose failure left an issue open.)
+          n="$(jq -r '[.[] | select(.pull_request == null)][0].number // ""' <<<"$issues")"
+          if [ -n "$n" ]; then
+            comment_payload="$(jq -n --arg body "The regression run still fails on $BRANCH at ${HEAD_SHA:0:7}: $RUN_URL" '{body: $body}')"
+            api POST "/repos/$repo/issues/$n/comments" "$comment_payload" >/dev/null
+            exit 0
+          fi
+          branch_q="$(jq -rn --arg b "$BRANCH" '$b | @uri')"
+          green="$(api GET "/repos/$repo/actions/workflows/regression.yml/runs?branch=$branch_q&status=success&per_page=1" \
+            | jq -r '.workflow_runs[0].head_sha // ""')"
+          key="since ${green:0:7}"
+          [ -n "$green" ] || key="with no green run yet"
+          range="${green:+${green:0:7}..}${HEAD_SHA:0:7}"
+          commits=""
+          if [ -n "$green" ]; then
+            commits="$(api GET "/repos/$repo/compare/$green...$HEAD_SHA" 2>/dev/null \
+              | jq -r '.commits[] | "- " + .sha[0:7] + " " + (.commit.message | split("\n")[0])' 2>/dev/null \
+              | tail -n 50 || true)"
+          fi
+          body="The regression run failed on $BRANCH at ${HEAD_SHA:0:7}: $RUN_URL
+
+          Failing range: $range (from the last green run to this run).
+
+          ${commits:-The commits in the range could not be listed.}"
+          issue_payload="$(jq -n --arg title "regression: $BRANCH fails $key" --arg body "$body" \
+            '{title: $title, body: $body, labels: ["regression"]}')"
+          api POST "/repos/$repo/issues" "$issue_payload" >/dev/null

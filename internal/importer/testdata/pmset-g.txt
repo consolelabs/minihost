@@ -1,0 +1,6 @@
+System-wide power settings:
+Currently in use:
+ autorestart          1
+ powernap             0
+ disksleep            0
+ sleep                0

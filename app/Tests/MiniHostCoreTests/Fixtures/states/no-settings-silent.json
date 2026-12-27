@@ -1,0 +1,5 @@
+{
+  "board": "FirstFailed", "noSettings": true, "section": "overview", "now": "2026-12-27T07:50:00Z",
+  "status": null, "topology": null, "devices": null, "plan": null, "doctor": null, "loginItems": null, "applyDryRun": null,
+  "errors": {"status": "timedOut", "topology": "timedOut"}
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Which part uses which token</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.mh{--win:#FFFFFF;--can:#FFFFFF;--sur:#F7F7F7;--sur2:#FBFBFB;--side:#FAFAF9;--sub:rgba(0,0,0,.055);--sel:rgba(10,108,240,.12);--hov:rgba(0,0,0,.03);--hl:rgba(0,0,0,.07);--cb:rgba(0,0,0,.09);--i1:#262626;--i2:#3C3C3E;--i3:#67676C;--i4:#8A8A8E;--acc:#0A6CF0;--aci:#0058CC;--acs:rgba(10,108,240,.09);--okd:#2DB56B;--ok:#0F6B3A;--oks:rgba(20,138,76,.12);--wad:#D97706;--wa:#92400E;--was:rgba(217,119,6,.12);--atb:rgba(217,119,6,.055);--erd:#D93036;--er:#A81D22;--ers:rgba(217,48,54,.12);--teal:#0D9488;--tealink:#0F625C;--pur:#7C4DFF;--tbg:#11151D;--tin:#E6EDF3;--tdi:#9AA5B5;--tok:#5EF2B6;--twa:#FBBF24;--ter:#FF8085;--soft:rgba(0,0,0,.045);--ln:rgba(0,0,0,.065);--men:#FDFDFD;--fil:#0A6CF0;--pik:#FFFFFF;--dvb:#D6D6D9;--dim:rgba(0,0,0,.28)}
+.mh.dark{--win:#1B1B1D;--can:#1B1B1D;--sur:#262628;--sur2:#202022;--side:#232325;--sub:rgba(255,255,255,.08);--sel:rgba(64,146,255,.20);--hov:rgba(255,255,255,.05);--hl:rgba(255,255,255,.08);--cb:rgba(255,255,255,.10);--i1:#F2F2F4;--i2:#D0D0D4;--i3:#A1A1A7;--i4:#87878D;--acc:#2F86FF;--aci:#7DB7FF;--acs:rgba(64,146,255,.17);--okd:#3FCB82;--ok:#5EF2B6;--oks:rgba(69,241,166,.13);--wad:#F59E0B;--wa:#FBBF24;--was:rgba(245,158,11,.15);--atb:rgba(245,158,11,.08);--erd:#FF6B6B;--er:#FF8E8E;--ers:rgba(255,99,105,.15);--teal:#2DD4BF;--tealink:#5EEAD4;--pur:#A78BFA;--soft:rgba(255,255,255,.07);--ln:rgba(255,255,255,.075);--men:#2C2C2F;--fil:#1C6FE0;--pik:#48484C;--dvb:#5C5C61;--dim:rgba(0,0,0,.5)}
+.mh{--s-overview:linear-gradient(#0EA770,#098351);--s-jobs:linear-gradient(#1493FE,#0D6CFF);--s-network:linear-gradient(#7480F5,#545FE0);--s-home:linear-gradient(#5ECADE,#44B8D0);--s-setup:linear-gradient(#858585,#616161);--s-needsYou:linear-gradient(#F29720,#ED7017);--fs-title:20px;--fs-pane:16px;--fs-verdict:14.5px;--fs-row:13px;--fs-cell:12px;--fs-detail:11.5px;--fs-pill:11px;--fs-small:10.5px;--r-icon:6px;--r-button:8px;--r-item:8px;--r-card:11px;--r-pane:13px;--r-panel:14px;--r-window:12px;--sp-xs:4px;--sp-s:8px;--sp-m:12px;--sp-l:16px;--sp-page:20px}
+.mh{position:relative;overflow:hidden;font:12.5px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--i1);background:var(--can);-webkit-font-smoothing:antialiased;padding:30px 34px}
+.mh svg{display:block;flex:none}
+h1{font-size:20px;font-weight:700;letter-spacing:-.02em}.lead{color:var(--i3);font-size:13px;margin:3px 0 20px}
+.gt{font-size:12px;font-weight:600;color:var(--i2);margin:20px 0 8px}
+.card{background:var(--sur);border:1px solid var(--cb);border-radius:var(--r-card);overflow:hidden}
+.grid{display:grid;gap:12px}
+.nm{font:10.5px ui-monospace,"SF Mono",Menlo,monospace;color:var(--i3)}
+.sm{font-size:11.5px;color:var(--i3)}
+b{font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill:before{content:"";width:5.5px;height:5.5px;border-radius:9px;background:currentColor}
+.pill.ok{color:var(--ok);background:var(--oks)}.pill.warn{color:var(--wa);background:var(--was)}.pill.err{color:var(--er);background:var(--ers)}.pill.info{color:var(--aci);background:var(--acs)}.pill.mut{color:var(--i2);background:var(--sub)}
+.cr{display:grid;grid-template-columns:200px 210px 1fr;gap:16px;padding:10px 16px;border-top:1px solid var(--hl);align-items:center;min-height:46px}.cr:first-child{border-top:0;font-size:10.5px;font-weight:600;color:var(--i3);min-height:0}.cr b{font-size:12.5px}
+.tks{display:flex;flex-wrap:wrap;gap:5px}
+.tk{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 8px 2px 5px;border-radius:99px;border:1px solid var(--cb)}.tk i{width:11px;height:11px;border-radius:9px;border:1px solid var(--cb)}.nob{padding-left:8px;color:var(--i3)}
+</style></helmet>
+<div class="mh light" style="width:1060px;height:1110px">
+<h1>Which part uses which token</h1><p class="lead">As drawn, not all in the app yet. A colour changes everywhere at once. Corners and type sizes reach the boards, not the Swift views yet.</p>
+<div class="card">
+<div class="cr"><span>Part</span><span>Variants and states</span><span>Tokens</span></div>
+<div class="cr"><b>Window</b><span class="sm">page behind the cards</span><span class="tks"><span class="tk"><i style="background:var(--win)"></i>windowBG</span><span class="tk nob">space page <span data-val="space.page">20</span></span></span></div>
+<div class="cr"><b>Sidebar panel</b><span class="sm">floats 8 from the edges</span><span class="tks"><span class="tk"><i style="background:var(--side)"></i>sidebarBG</span><span class="tk"><i style="background:var(--cb)"></i>cardBorder</span><span class="tk nob">radius panel <span data-val="radius.panel">14</span></span></span></div>
+<div class="cr"><b>Sidebar row</b><span class="sm">normal, picked, with a count</span><span class="tks"><span class="tk"><i style="background:var(--sub)"></i>subtleBG</span><span class="tk"><i style="background:var(--i1)"></i>ink1</span><span class="tk"><i style="background:var(--wa)"></i>warnInk</span><span class="tk"><i style="background:var(--was)"></i>warnSoft</span><span class="tk nob">radius item <span data-val="radius.item">8</span></span><span class="tk nob">type pill <span data-val="type.pill">11</span></span></span></div>
+<div class="cr"><b>Machine button and menu</b><span class="sm">closed, open, one Mac</span><span class="tks"><span class="tk"><i style="background:var(--sub)"></i>subtleBG</span><span class="tk"><i style="background:var(--men)"></i>raisedBG</span><span class="tk"><i style="background:var(--fil)"></i>accentFill</span><span class="tk"><i style="background:var(--i3)"></i>ink3</span></span></div>
+<div class="cr"><b>SquircleIcon</b><span class="sm">one colour for a page, gray for Settings and About</span><span class="tks"><span class="tk nob">section colours</span><span class="tk nob">radius icon <span data-val="radius.icon">6</span></span></span></div>
+<div class="cr"><b>Page head</b><span class="sm">title, one line, search, tabs, refresh, pane button</span><span class="tks"><span class="tk"><i style="background:var(--i1)"></i>ink1</span><span class="tk"><i style="background:var(--i3)"></i>ink3</span><span class="tk"><i style="background:var(--soft)"></i>softBG</span><span class="tk"><i style="background:var(--aci)"></i>accentInk</span><span class="tk nob">type title <span data-val="type.title">20</span></span><span class="tk nob">type detail <span data-val="type.detail">11.5</span></span></span></div>
+<div class="cr"><b>Card in a list</b><span class="sm">one for each group</span><span class="tks"><span class="tk"><i style="background:var(--sur)"></i>surfaceBG</span><span class="tk nob">radius card <span data-val="radius.card">11</span></span></span></div>
+<div class="cr"><b>Row</b><span class="sm">normal, selected, old, two lines</span><span class="tks"><span class="tk"><i style="background:var(--i1)"></i>ink1</span><span class="tk"><i style="background:var(--i3)"></i>ink3</span><span class="tk"><i style="background:var(--acs)"></i>accentSoft</span><span class="tk"><i style="background:var(--ln)"></i>rowLine</span><span class="tk nob">type row <span data-val="type.row">13</span></span><span class="tk nob">type detail <span data-val="type.detail">11.5</span></span></span></div>
+<div class="cr"><b>State</b><span class="sm">ok, running, needs a look, failed, quiet</span><span class="tks"><span class="tk"><i style="background:var(--okd)"></i>okDot</span><span class="tk"><i style="background:var(--acc)"></i>accent</span><span class="tk"><i style="background:var(--wad)"></i>warnDot</span><span class="tk"><i style="background:var(--erd)"></i>errDot</span><span class="tk"><i style="background:var(--er)"></i>errInk</span><span class="tk"><i style="background:var(--i4)"></i>ink4</span><span class="tk"><i style="background:var(--i3)"></i>ink3</span><span class="tk nob">type cell <span data-val="type.cell">12</span></span></span></div>
+<div class="cr"><b>Button</b><span class="sm">plain, main, off, link</span><span class="tks"><span class="tk"><i style="background:var(--sub)"></i>subtleBG</span><span class="tk"><i style="background:var(--fil)"></i>accentFill</span><span class="tk"><i style="background:var(--i1)"></i>ink1</span><span class="tk"><i style="background:var(--aci)"></i>accentInk</span><span class="tk nob">radius button <span data-val="radius.button">8</span></span><span class="tk nob">type cell <span data-val="type.cell">12</span></span></span></div>
+<div class="cr"><b>Today strip</b><span class="sm">ran, failed, to come, now, not read</span><span class="tks"><span class="tk"><i style="background:var(--okd)"></i>okDot</span><span class="tk"><i style="background:var(--erd)"></i>errDot</span><span class="tk"><i style="background:var(--i4)"></i>ink4</span><span class="tk"><i style="background:var(--acc)"></i>accent</span><span class="tk"><i style="background:var(--wad)"></i>warnDot</span></span></div>
+<div class="cr"><b>Detail pane</b><span class="sm">job, stage, route, closed</span><span class="tks"><span class="tk"><i style="background:var(--sur)"></i>surfaceBG</span><span class="tk"><i style="background:var(--i3)"></i>ink3</span><span class="tk"><i style="background:var(--ln)"></i>rowLine</span><span class="tk nob">radius pane <span data-val="radius.pane">13</span></span><span class="tk nob">type pane <span data-val="type.pane">16</span></span></span></div>
+<div class="cr"><b>Log box</b><span class="sm">lines, the error, no file</span><span class="tks"><span class="tk"><i style="background:var(--win)"></i>windowBG</span><span class="tk"><i style="background:var(--i3)"></i>ink3</span><span class="tk"><i style="background:var(--er)"></i>errInk</span><span class="tk nob">radius item <span data-val="radius.item">8</span></span><span class="tk nob">type small <span data-val="type.small">10.5</span></span></span></div>
+<div class="cr"><b>Run dots</b><span class="sm">ok filled, failed cross, unknown ring</span><span class="tks"><span class="tk"><i style="background:var(--okd)"></i>okDot</span><span class="tk"><i style="background:var(--erd)"></i>errDot</span><span class="tk"><i style="background:var(--i4)"></i>ink4</span></span></div>
+<div class="cr"><b>UsageBar</b><span class="sm">under 80%, 80% or more</span><span class="tks"><span class="tk"><i style="background:var(--sub)"></i>subtleBG</span><span class="tk"><i style="background:var(--okd)"></i>okDot</span><span class="tk"><i style="background:var(--wad)"></i>warnDot</span><span class="tk"><i style="background:var(--wa)"></i>warnInk</span></span></div>
+<div class="cr"><b>Line above the content</b><span class="sm">amber, red, green, blue, gray</span><span class="tks"><span class="tk"><i style="background:var(--was)"></i>warnSoft</span><span class="tk"><i style="background:var(--ers)"></i>errSoft</span><span class="tk"><i style="background:var(--oks)"></i>okSoft</span><span class="tk"><i style="background:var(--acs)"></i>accentSoft</span><span class="tk"><i style="background:var(--soft)"></i>softBG</span><span class="tk nob">radius card <span data-val="radius.card">11</span></span></span></div>
+<div class="cr"><b>Confirm sheet</b><span class="sm">reading, ready, running, refused</span><span class="tks"><span class="tk"><i style="background:var(--win)"></i>windowBG</span><span class="tk"><i style="background:var(--dim)"></i>scrim</span><span class="tk"><i style="background:var(--fil)"></i>accentFill</span><span class="tk nob">radius window <span data-val="radius.window">12</span></span></span></div>
+<div class="cr"><b>Empty note, gray rows</b><span class="sm">one each</span><span class="tks"><span class="tk"><i style="background:var(--i3)"></i>ink3</span><span class="tk"><i style="background:var(--sub)"></i>subtleBG</span><span class="tk nob">type row <span data-val="type.row">13</span></span></span></div>
+<div class="cr"><b>Settings</b><span class="sm">switch, a choice of a few</span><span class="tks"><span class="tk"><i style="background:var(--fil)"></i>accentFill</span><span class="tk"><i style="background:var(--sub)"></i>subtleBG</span></span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1060,"height":1110}}'>
+class Component extends DCLogic { renderVals() { return {} } }
+</script>
+</body>
+</html>

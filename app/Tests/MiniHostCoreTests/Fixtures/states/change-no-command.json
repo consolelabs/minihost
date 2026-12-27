@@ -1,0 +1,1 @@
+{"board": "none", "section": "needsYou", "applyDryRun": {"schema_version": 1, "plan_id": "", "host": "mini-noa", "target": "all", "dry_run": true, "final_state": "idle", "steps": [], "applied": [], "reverted": [], "human_gate": null, "error_code": "unfinished_tx_exists", "error": "unfinished tx apply-20261221T135817Z: its journal cannot be read"}}

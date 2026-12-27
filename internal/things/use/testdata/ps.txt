@@ -1,0 +1,14 @@
+  PID STARTED                      TIME COMM
+    1 Wed Dec 23 08:00:01 2026  12:34.56 /sbin/launchd
+  650 Wed Dec 23 08:00:20 2026   1:02.03 /System/Library/PrivateFrameworks/ApplePushService.framework/apsd
+  680 Wed Dec 23 08:00:21 2026 125:00.00 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  900 Wed Dec 23 09:00:00 2026   0:10.00 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+  901 Wed Dec 23 09:00:00 2026   0:20.00 /Users/noa/Ứng dụng/Trình phát nhạc.app/Contents/MacOS/Trình phát nhạc
+  902 Wed Dec 23 09:00:00 2026   0:01.00 sshd: person@ttys001
+  903 Wed Dec 23 09:00:00 2026   0:01.00 worker --token=verysecret /Users/noa/x
+  904 Wed Dec 23 09:00:00 2026   0:01.00 postgres: person shop 192.0.2.7(5000) idle
+  905 Wed Dec 23 09:00:00 2026   0:01.00 mail person@example.com KEY=verysecret
+  906 Wed Dec 23 09:00:00 2026   0:01.00 /opt/person@example.com
+  907 Wed Dec 23 09:00:00 2026   0:01.00 -zsh
+this line is broken
+  908 Wed Dec 23 09:00:00 2026   0:01.00 /Applications/Cut

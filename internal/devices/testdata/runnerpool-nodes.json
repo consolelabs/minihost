@@ -1,0 +1,1 @@
+{"ok":true,"hub_url":"https://127.0.0.1:9443","nodes":[{"id":"node_air_fixture","name":"Noa-Air","profile":"shared","state":"ready","connected":true,"isolation_ok":true,"isolation_status":"ok"},{"id":"node_build_fixture","name":"build-mini","profile":"shared","state":"ready","connected":true,"isolation_ok":true,"isolation_status":"ok"}]}

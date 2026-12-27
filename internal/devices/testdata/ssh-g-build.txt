@@ -1,0 +1,3 @@
+user admin
+hostname build-mini
+port 22

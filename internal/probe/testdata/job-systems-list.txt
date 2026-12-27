@@ -1,0 +1,9 @@
+Workload clusters / House notes
+  job    com.noa.house.notes  owner: noa
+  stage  com.noa.house.notes/plants-check
+Platform clusters / Network and remote access
+  job    com.noa.host.caddy  owner: noa
+Platform clusters / Secrets and accounts
+  job    com.noa.host.1password-connect-tailnet  owner: noa
+Heartbeats with no launchd job
+  heartbeat  logs-sweep  owner: noa

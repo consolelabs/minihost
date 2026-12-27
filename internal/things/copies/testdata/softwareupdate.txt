@@ -1,0 +1,8 @@
+Software Update Tool
+
+Finding available software
+Software Update found the following new or updated software:
+* Label: macOS Tahoe 27.4-26E12
+	Title: macOS Tahoe 27.4, Version: 27.4, Size: 3141592KiB, Recommended: YES, Action: restart, 
+* Label: Command Line Tools for Xcode 27.1-27.1
+	Title: Command Line Tools for Xcode 27.1, Version: 27.1, Size: 923844KiB, Recommended: YES, 

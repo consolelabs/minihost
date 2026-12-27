@@ -1,0 +1,30 @@
+{
+  "board": "WideAgentConnected",
+  "section": "agent",
+  "things": "calm",
+  "settings": {
+    "schema_version": 1,
+    "read": {
+      "machines": true,
+      "jobs": true,
+      "logs": true,
+      "services": true,
+      "backups": true,
+      "devices_at_home": true
+    },
+    "prepare": true
+  },
+  "connection": {
+    "state": "connected",
+    "command": "claude mcp add --scope user mini-host -- '/Applications/Mini Host.app/Contents/Helpers/minihost-cli' agent serve",
+    "settings": "{}",
+    "ran": true
+  },
+  "asked": {
+    "at": "2026-12-23T07:46:00Z",
+    "tool": "jobs",
+    "part": "jobs",
+    "bytes": 2100
+  },
+  "copied": "Another agent"
+}

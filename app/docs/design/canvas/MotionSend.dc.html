@@ -1,0 +1,285 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Sending a job to the agent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+.mh{--win:#FFFFFF;--can:#FFFFFF;--sur:#F7F7F7;--sur2:#FBFBFB;--side:#FAFAF9;--sub:rgba(0,0,0,.055);--sel:rgba(10,108,240,.12);--hov:rgba(0,0,0,.03);--hl:rgba(0,0,0,.07);--cb:rgba(0,0,0,.09);--i1:#262626;--i2:#3C3C3E;--i3:#67676C;--i4:#8A8A8E;--acc:#0A6CF0;--aci:#0058CC;--acs:rgba(10,108,240,.09);--okd:#2DB56B;--ok:#0F6B3A;--oks:rgba(20,138,76,.12);--wad:#D97706;--wa:#92400E;--was:rgba(217,119,6,.12);--atb:rgba(217,119,6,.055);--erd:#D93036;--er:#A81D22;--ers:rgba(217,48,54,.12);--teal:#0D9488;--tealink:#0F625C;--pur:#7C4DFF;--tbg:#11151D;--tin:#E6EDF3;--tdi:#9AA5B5;--tok:#5EF2B6;--twa:#FBBF24;--ter:#FF8085;--soft:rgba(0,0,0,.045);--ln:rgba(0,0,0,.065);--men:#FDFDFD;--fil:#0A6CF0;--pik:#FFFFFF;--dvb:#D6D6D9;--dim:rgba(0,0,0,.28)}
+.mh.dark{--win:#1B1B1D;--can:#1B1B1D;--sur:#262628;--sur2:#202022;--side:#232325;--sub:rgba(255,255,255,.08);--sel:rgba(64,146,255,.20);--hov:rgba(255,255,255,.05);--hl:rgba(255,255,255,.08);--cb:rgba(255,255,255,.10);--i1:#F2F2F4;--i2:#D0D0D4;--i3:#A1A1A7;--i4:#87878D;--acc:#2F86FF;--aci:#7DB7FF;--acs:rgba(64,146,255,.17);--okd:#3FCB82;--ok:#5EF2B6;--oks:rgba(69,241,166,.13);--wad:#F59E0B;--wa:#FBBF24;--was:rgba(245,158,11,.15);--atb:rgba(245,158,11,.08);--erd:#FF6B6B;--er:#FF8E8E;--ers:rgba(255,99,105,.15);--teal:#2DD4BF;--tealink:#5EEAD4;--pur:#A78BFA;--soft:rgba(255,255,255,.07);--ln:rgba(255,255,255,.075);--men:#2C2C2F;--fil:#1C6FE0;--pik:#48484C;--dvb:#5C5C61;--dim:rgba(0,0,0,.5)}
+.mh{--s-overview:linear-gradient(#0EA770,#098351);--s-jobs:linear-gradient(#1493FE,#0D6CFF);--s-network:linear-gradient(#7480F5,#545FE0);--s-home:linear-gradient(#5ECADE,#44B8D0);--s-setup:linear-gradient(#858585,#616161);--s-needsYou:linear-gradient(#F29720,#ED7017);--fs-title:20px;--fs-pane:16px;--fs-verdict:14.5px;--fs-row:13px;--fs-cell:12px;--fs-detail:11.5px;--fs-pill:11px;--fs-small:10.5px;--r-icon:6px;--r-button:8px;--r-item:8px;--r-card:11px;--r-pane:13px;--r-panel:14px;--r-window:12px;--sp-xs:4px;--sp-s:8px;--sp-m:12px;--sp-l:16px;--sp-page:20px}
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.mh{position:relative;overflow:hidden;font:12.5px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--i1);background:var(--can);-webkit-font-smoothing:antialiased}
+.mh svg{display:block;flex:none}
+.ic{stroke:currentColor;fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.mh.window{width:1060px;height:720px;display:flex;background:var(--win)}
+.side{position:relative;margin:8px 0 8px 8px;width:213px;flex:none;border-radius:var(--r-panel);padding:0 9px 9px;background:var(--side);box-shadow:0 0 0 .5px var(--cb),0 3px 14px rgba(0,0,0,.05);display:flex;flex-direction:column}
+.lights{display:flex;gap:8px;height:36px;flex:none;align-items:center;padding-left:6px}
+.lights i{width:12px;height:12px;border-radius:9px;background:#FF5F57}
+.lights i+i{background:#FEBC2E}
+.lights i+i+i{background:#28C840}
+.dv{overflow:visible;display:block;flex:none}
+.sg{width:38px;flex:none;display:grid;place-items:center}
+.mh.dark{color-scheme:dark}
+.sel{display:flex;align-items:center;gap:9px;height:44px;flex:none;padding:0 9px 0 7px;border-radius:10px;margin-bottom:12px;background:var(--sub)}
+.sel b{display:block;font-size:13px;font-weight:600;line-height:1.25}
+.sel em{font-style:normal;font-size:11px;color:var(--i3);display:block}
+.sel .ud{margin-left:auto;color:var(--i3)}
+.sel.open{box-shadow:0 0 0 3px var(--acs)}
+.nav{display:flex;align-items:center;gap:9px;height:34px;flex:none;padding:0 9px;border-radius:8px;font-size:13px;margin-bottom:2px}
+.nav.on{background:var(--sub);font-weight:500}
+.foot{margin-top:auto}
+.foot .nav:last-child{margin-bottom:0}
+.sq{width:22px;height:22px;border-radius:var(--r-icon);display:grid;place-items:center;color:#fff;flex:none;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.28)}
+.sign{width:22px;height:22px;flex:none;display:grid;place-items:center}
+.sign.kind{color:var(--i2);background:var(--sub);border-radius:var(--r-icon)}
+.sign.white{border-radius:var(--r-icon);background-color:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.12)}
+.sk.sign{height:22px;border-radius:var(--r-icon)}
+.mi .sign{width:16px;height:16px;margin:0 -1px;background:none}
+.mi.hi .sign{color:#fff}
+.badge{margin-left:auto;font-size:11px;font-weight:500;background:var(--was);color:var(--wa);border-radius:9px;padding:1.5px 6.5px}
+.nmenu{position:absolute;left:9px;top:84px;width:300px;z-index:5;border-radius:12px;padding:5px;background:var(--men);box-shadow:0 0 0 .5px var(--cb),0 14px 40px rgba(0,0,0,.24)}
+.nmenu div{display:flex;align-items:center;height:30px;border-radius:7px;padding:0 9px 0 6px;gap:7px;font-size:13px}
+.nmenu .two{height:42px;line-height:1.25;white-space:nowrap}
+.nmenu small{display:block;font-size:11px;color:var(--i3)}
+.nmenu em .dot{display:inline-block;margin-right:6px}
+.nmenu .ck{width:14px}
+.nmenu em{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--i3)}
+.nmenu hr{border:0;border-top:1px solid var(--ln);margin:5px 9px}
+.nmenu .hi{background:var(--fil);color:#fff}
+.nmenu .hi em,.nmenu .hi small{color:#fff}
+.dot{width:7px;height:7px;border-radius:9px;flex:none;background:var(--okd)}
+.dot.run,.dot.info{background:var(--acc)}
+.dot.warn{background:var(--wad)}
+.dot.err{background:var(--erd)}
+.dot.mute{background:var(--i4)}
+.page{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:8px;padding:13px 20px 11px;height:65px;flex:none}
+.top>div:first-child{flex:1;min-width:0}
+.top h1{font-size:var(--fs-title);font-weight:700;letter-spacing:-.022em;line-height:1.15}
+.top p{font-size:11.5px;color:var(--i3);margin-top:1px}
+.q{width:150px;height:28px;flex:none;border-radius:var(--r-button);background:var(--soft);display:flex;align-items:center;gap:6px;padding:0 9px;color:var(--i3);font-size:12px}
+.q.on{color:var(--i1)}
+.tb{width:30px;height:28px;flex:none;border-radius:var(--r-button);display:grid;place-items:center;color:var(--i2)}
+.tb.on{background:var(--soft);color:var(--aci)}
+.tb.off{opacity:.4}
+.cols{flex:1;display:flex;min-height:0;gap:20px;padding:1px 20px 0}
+.ls{flex:1;min-width:0}
+.pn{width:258px;flex:none}
+.seg{display:inline-flex;background:var(--soft);border-radius:8px;padding:2px;margin-bottom:12px}
+.seg>span{font-size:11.5px;font-weight:500;padding:3.5px 12px;border-radius:6px;color:var(--i2);white-space:nowrap}
+.seg .on{background:var(--pik);color:var(--i1);box-shadow:0 .5px 2px rgba(0,0,0,.16)}
+.sh{display:flex;align-items:baseline;gap:7px;padding:0 12px 6px;font-size:12px;font-weight:600;color:var(--i2)}
+.sh em{font-style:normal;font-weight:400;color:var(--i3)}
+.sh .far{margin-left:auto}
+.cd{background:var(--sur);border-radius:var(--r-card);margin-bottom:16px;overflow:hidden}
+.rw{display:flex;align-items:center;min-height:36px;padding:0 12px;gap:10px;font-size:13px;position:relative}
+.rw+.rw:before{content:"";position:absolute;left:12px;right:0;top:0;border-top:1px solid var(--ln)}
+.lead2 .rw+.rw:before{left:44px}
+.rw.two{min-height:44px}
+.rw.low{min-height:32px}
+.rw .n{flex:1;min-width:0}
+.rw .n small{display:block;font-size:11.5px;color:var(--i3);margin-top:1px}
+.rw .w{width:58px;font-size:12px;color:var(--i3)}
+.rw .g{font-size:12px;color:var(--i3)}
+.rw .cv{color:var(--i4)}
+.rw .more{color:var(--aci)}
+.rw .bad{color:var(--er)}
+.rw.old .n{color:var(--i3)}
+.rw .nt{font-size:11.5px;color:var(--i3);margin-left:7px}
+.rw.on,.rw.hov{margin:4px;padding:0 8px;min-height:28px;border-radius:7px}
+.rw.on{background:var(--sub)}
+.rw.hov{background:var(--hov)}
+.rw.on:before,.rw.hov:before,.rw.on+.rw:before,.rw.hov+.rw:before{display:none}
+.rw.focus{box-shadow:0 0 0 1px var(--fil),0 0 0 4px var(--sel)}
+.s{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--i3);white-space:nowrap;flex:none}
+.s.err{color:var(--er);font-weight:500}
+.rw .s.j{width:96px}
+.rw .s.rt{width:48px}
+.ib{display:flex;gap:2px;color:var(--aci)}
+.ib i{width:24px;height:24px;display:grid;place-items:center;border-radius:6px}
+.ib .off{color:var(--i4);opacity:.6}
+.b{height:28px;border-radius:var(--r-button);background:var(--sub);padding:0 11px;font-size:12px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--i1);flex:none}
+.b.p{background:var(--fil);color:#fff}
+.b.off{opacity:.45}
+.b.link{background:none;padding:0;color:var(--aci);font-weight:400}
+.day{background:var(--sur);border-radius:var(--r-card);padding:11px 14px 8px;margin-bottom:14px}
+.day .dh{display:flex;align-items:baseline;gap:7px;font-size:12.5px;font-weight:600}
+.day .dh em{font-style:normal;font-weight:400;font-size:12px;color:var(--i3)}
+.day .dh .far{margin-left:auto}
+.day svg{width:100%;height:auto;margin-top:7px;overflow:visible}
+.day text{font:10px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;fill:var(--i3)}
+.day .nw{fill:var(--aci);font-weight:600}
+.day .er{fill:var(--er);font-weight:500}
+.pc{background:var(--sur);border-radius:var(--r-pane);padding:16px}
+.pc .hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pc .hd.jh{justify-content:flex-start;align-items:center;gap:12px;margin-bottom:13px}
+.pc .hd.jh+.u{margin-top:-5px}
+.pc .hd.jh .sign{zoom:2.364}
+.pc .hd.jh .sign.white{box-shadow:0 0 0 .21px rgba(0,0,0,.12)}
+.pc h2{font-size:var(--fs-pane);font-weight:650;letter-spacing:-.012em;line-height:1.25}
+.pc>.u{font-size:11.5px;color:var(--i3);margin:2px 0 11px}
+.say{display:flex;gap:7px;font-size:12px;line-height:1.4;color:var(--i2);margin-bottom:13px}
+.say .dot{margin-top:5px}
+.say.err{color:var(--er)}
+.go{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.go .b{flex:1;height:30px;padding:0 6px}
+.go .all{flex:1 0 100%}
+.kv{font-size:12px;margin-bottom:14px}
+.kv p{display:flex;justify-content:space-between;gap:12px;padding:6.5px 0;border-top:1px solid var(--ln);color:var(--i3)}
+.kv:last-child{margin-bottom:0}
+.kv b{font-weight:400;color:var(--i1);min-width:0;overflow-wrap:anywhere}
+.kv p>b:last-child{text-align:right}
+.lh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--i2);margin-bottom:6px}
+.lh em{font-style:normal;font-weight:400;color:var(--i3)}
+.lg{background:var(--win);border-radius:8px;padding:9px 10px;font:10.5px/1.6 ui-monospace,"SF Mono",Menlo,monospace;color:var(--i3)}
+.lg p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg .e{color:var(--er)}
+.lg.wrap p{white-space:normal;overflow-wrap:anywhere}
+.end{margin-top:12px;display:grid;gap:9px;justify-items:start}
+.end .b.link{height:auto;gap:6px}
+.end .id{font:10.5px/1.4 ui-monospace,"SF Mono",Menlo,monospace;color:var(--i3);overflow-wrap:anywhere}
+.runs{display:flex;gap:5px;align-items:center;position:relative}
+.runs i{width:7px;height:7px;border-radius:9px;background:var(--okd)}
+.runs i.u{background:none;border:1.5px solid var(--i4)}
+.runs i.x{width:8px;height:8px;border-radius:0;background:linear-gradient(45deg,transparent 41%,var(--erd) 41% 59%,transparent 59%),linear-gradient(-45deg,transparent 41%,var(--erd) 41% 59%,transparent 59%)}
+.tip{position:absolute;right:40px;top:20px;z-index:1;background:var(--men);border-radius:6px;padding:3px 7px;font-size:11px;color:var(--i1);white-space:nowrap;box-shadow:0 0 0 .5px var(--cb),0 3px 10px rgba(0,0,0,.18)}
+.line{display:flex;align-items:center;gap:9px;padding:8px 8px 8px 12px;border-radius:var(--r-card);background:var(--was);color:var(--wa);font-size:12px;line-height:1.4;margin-bottom:14px;min-height:44px}
+.line .x{flex:1;min-width:0}
+.line b{font-weight:600}
+.line .b{background:var(--win)}
+.line.e{background:var(--ers);color:var(--er)}
+.line.n{background:var(--soft);color:var(--i2)}
+.line.o{background:var(--oks);color:var(--ok)}
+.line.i{background:var(--acs);color:var(--aci)}
+.big{display:flex;align-items:center;gap:12px;padding:12px}
+.big .n{flex:1;min-width:0}
+.big b{font-size:var(--fs-verdict);font-weight:600;display:block}
+.big small{font-size:12px;color:var(--i3);display:block;margin-top:1px}
+.tile{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--sub);color:var(--i2)}
+.tile.warn{background:var(--was);color:var(--wa)}
+.tile.ok{background:var(--oks);color:var(--ok)}
+.met{line-height:1.25;font-size:12px}
+.met i{font-style:normal;font-size:10.5px;color:var(--i3);display:block}
+.use{padding:8px 12px 9px;position:relative}
+.use+.use:before{content:"";position:absolute;left:12px;right:0;top:0;border-top:1px solid var(--ln)}
+.use p{display:flex;justify-content:space-between;font-size:12.5px;gap:10px}
+.use small{font-size:11.5px;color:var(--i3)}
+.bar{height:6px;border-radius:9px;background:var(--sub);margin:5px 0 4px;overflow:hidden}
+.bar i{display:block;height:6px;border-radius:9px;background:var(--okd)}
+.bar.w i{background:var(--wad)}
+.cmd{font:11px/1.4 ui-monospace,"SF Mono",Menlo,monospace;color:var(--i3);background:var(--win);border-radius:7px;padding:6px 9px}
+.set{min-height:44px;padding:8px 14px;gap:12px}
+.set+.set:before{left:14px;right:14px}
+.set small{line-height:1.4}
+.sw{display:block;width:36px;height:21px;border-radius:20px;background:var(--fil);position:relative;flex:none}
+.sw:after{content:"";position:absolute;right:2px;top:2px;width:17px;height:17px;border-radius:20px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.pop{display:flex;align-items:center;gap:7px}
+.pop i{width:20px;height:20px;border-radius:20px;background:var(--sub);display:grid;place-items:center;color:var(--i2)}
+.mid{width:560px;margin:0 auto}
+.logo{display:flex;flex-direction:column;align-items:center;text-align:center;padding:76px 0 26px}
+.logo svg{filter:drop-shadow(0 6px 14px rgba(15,23,42,.22))}
+.logo h1{font-size:24px;font-weight:700;letter-spacing:-.025em;margin-top:15px}
+.logo p{font-size:13px;color:var(--i3);margin-top:3px}
+.none{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:44px 24px;color:var(--i3);font-size:12px}
+.none b{font-size:13px;font-weight:600;color:var(--i1)}
+.none .tile{margin-bottom:6px}
+.none .b{margin-top:8px}
+.sk{border-radius:5px;background:var(--sub);height:9px;display:block}
+.two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.two2 .rw{min-height:25px;font-size:11.5px}
+.two2 .rw:before{display:none}
+.veil{position:absolute;inset:0;background:var(--dim);display:grid;place-items:center;z-index:6}
+.sheet{background:var(--win);border-radius:var(--r-window);padding:20px;box-shadow:0 0 0 .5px var(--cb),0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:14px}
+.sheet h2{font-size:var(--fs-pane);font-weight:700;letter-spacing:-.012em;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sheet h2 span{font:10.5px ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:0;color:var(--i3)}
+.sheet .l{font-size:12px;color:var(--i2)}
+.sheet .cd,.sheet .line{margin:0}
+.acts{display:flex;gap:8px;justify-content:flex-end}
+.desk{width:1060px;height:720px;background:linear-gradient(150deg,#d9e2f0,#e9dfee)}
+.mh.dark.desk{background:linear-gradient(150deg,#0f1a28,#26162c)}
+.mbar{height:28px;background:var(--side);display:flex;align-items:center;gap:18px;padding:0 16px;font-size:13px}
+.menu{position:absolute;width:312px;padding:6px;border-radius:10px;background:var(--men);box-shadow:0 0 0 .5px var(--cb),0 10px 30px rgba(0,0,0,.22);font-size:13px}
+.mi{display:flex;align-items:center;gap:9px;height:26px;padding:0 9px;border-radius:5px}
+.mi .k{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--i3);font-size:12.5px}
+.mi.off{color:var(--i3)}
+.mi.hi{background:var(--fil);color:#fff}
+.mi.hi .k{color:#fff}
+.menu hr{border:0;border-top:1px solid var(--hl);margin:5px 9px}
+.aside{position:absolute;width:300px;font-size:12px;color:var(--i2)}
+.aside b{display:block;font-size:13px;color:var(--i1);margin-bottom:3px}
+.ms{margin:4px 0 13px}
+.ms b{font-size:13.5px;font-weight:600;display:block;line-height:1.3}
+.ms.err b{color:var(--er)}
+.ms p{font-size:12px;line-height:1.45;color:var(--i3);margin-top:3px}
+.ms .ln{display:block;font:11px/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:var(--i1);margin:1px 0 4px;overflow-wrap:anywhere}
+.ev{display:grid;grid-template-columns:20px 1fr auto;gap:8px;font-size:12px;align-items:center;height:29px;position:relative}
+.ev em{font-style:normal;color:var(--i3)}
+.ev i{width:20px;height:20px;border-radius:20px;display:grid;place-items:center;background:var(--oks);color:var(--ok)}
+.ev.x i{background:var(--ers);color:var(--er)}
+.ev.a i{background:var(--acs);color:var(--aci)}
+.ev.w i{background:var(--was);color:var(--wa)}
+.ev+.ev:before{content:"";position:absolute;left:9.5px;top:-5px;height:10px;border-left:1px solid var(--i4);opacity:.5}
+.lk{display:flex;justify-content:space-between;margin-top:11px;font-size:12px;color:var(--aci)}
+.lk span{display:flex;gap:6px;align-items:center}
+.bx{background:var(--win);border-radius:9px;padding:3px 11px;margin-bottom:12px;font-size:12px}
+.bx p{display:flex;justify-content:space-between;gap:10px;padding:7px 0;color:var(--i3)}
+.bx p+p{border-top:1px solid var(--ln)}
+.bx b{font-weight:400;color:var(--i1);text-align:right}
+.sheetpage{padding:30px 34px}
+.sheetpage>h1{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.sheetpage>.lead{color:var(--i3);font-size:12.5px;margin:3px 0 20px;max-width:980px}
+.sheetpage .gt{font-size:12px;font-weight:600;color:var(--i2);margin:0 0 7px}
+.sheetpage .why{font-size:12.5px;color:var(--i2);margin-top:9px}
+.sheetpage .sec{font-size:15px;font-weight:700;margin:24px 0 12px}
+.grid{display:grid;gap:22px;align-items:start}
+.frame{position:relative;border-radius:12px;background:var(--win);box-shadow:0 0 0 1px var(--cb);padding:16px;overflow:hidden}
+.frame.sidebar{padding:0;width:229px;display:flex}
+.small{position:relative;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px var(--cb)}
+.small>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.bd{padding:34px 38px;font-size:16px;line-height:22px}
+.bd>h1{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em}
+.ld{font-size:17px;line-height:24px;color:var(--i3);margin:4px 0 24px}
+.shot{position:relative;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px var(--cb),0 6px 20px rgba(15,23,42,.10);background:var(--sur)}
+.shot>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.hit{outline:5px solid var(--pur);outline-offset:3px}
+.way{display:flex;align-items:flex-start}
+.way .to{flex:none;text-align:center;font-weight:600;font-size:18px;line-height:23px;color:color-mix(in srgb,var(--pur) 84%,#000)}
+.way .to svg{margin:8px auto 0}
+.cp{margin-top:14px}.cp b{display:block;font-size:19px;line-height:25px;font-weight:600}.cp span{color:var(--i2);font-size:17px;line-height:23px}
+.tg{display:inline-block;border-radius:20px;padding:2px 12px;font-size:14px;line-height:20px;font-weight:600;margin-right:10px}
+.tg.code{color:var(--ok);background:var(--oks)}.tg.idea{color:var(--aci);background:var(--acs)}.tg.todo{color:var(--wa);background:var(--was)}
+.no{display:inline-block;border-radius:20px;padding:1px 9px;margin-left:8px;font-size:13px;line-height:18px;font-weight:600;color:var(--wa);background:var(--was);white-space:nowrap}
+.gap{font-size:16px;line-height:23px;color:var(--i2);margin:-16px 0 24px;max-width:2000px}.gap b{font-weight:600}
+.pics{display:grid;gap:30px}.paper{border-radius:12px;background:var(--side);position:relative;overflow:hidden}
+.mo{display:grid;grid-template-columns:1fr 560px;gap:36px;align-items:start}
+.fs{display:grid;grid-template-columns:repeat(3,336px);gap:24px 20px}
+.fs .cp b{font-size:16px;line-height:22px}.fs .cp span{font-size:15px;line-height:20px}.fs .cp{margin-top:10px}
+.lv h2{font-size:18px;line-height:24px;font-weight:600;margin-bottom:10px}
+.lv ul{padding-left:20px;margin-top:16px;color:var(--i2)}.lv li{margin-bottom:6px}
+.stage{position:relative;overflow:hidden;width:560px;height:350px;background:var(--win);font-size:12.5px;line-height:1.35}
+.stage>*{position:absolute}
+.fr>.stage *{animation-delay:var(--at)!important;animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.lv .stage *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+@keyframes spin{to{transform:rotate(1turn)}}.spin{animation:spin .8s steps(8) infinite}@keyframes send{0.000%{opacity:1}16.667%{opacity:1}16.683%{opacity:0}100.000%{opacity:0}}@keyframes sending{0.000%{opacity:0}16.667%{opacity:0}16.683%{opacity:.6}100.000%{opacity:.6}}@keyframes ask{0.000%{opacity:1}43.333%{opacity:1;animation-timing-function:ease-out}45.833%{opacity:0}100.000%{opacity:0}}@keyframes has{0.000%{opacity:0}43.333%{opacity:0;animation-timing-function:ease-out}45.833%{opacity:1}100.000%{opacity:1}}@keyframes cancel{0.000%{opacity:1}16.667%{opacity:1}16.683%{opacity:.45}100.000%{opacity:.45}}
+</style></helmet>
+<div class="mh light bd" style="width:1720px;height:810px">
+<h1>Sending a job to the agent</h1><p class="ld">Click, wait, and proof that it was sent.</p>
+<div class="mo"><div class="fs"><div><div class="shot" style="width:336px;height:210px"><div class="fr" style="transform:scale(.6);--at:-900ms"><div class="stage"><div style="left:151px;top:8px;width:258px;opacity:0;animation:ask 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s err"><i class="dot err"></i>Failed</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>Send this to the agent?</b><p>It goes to bot watch. You find the answer in Orca.</p></div><div class="bx"><p>Job<b>Photo check, on this Mac</b></p><p>Failed<b>Today 07:34, exit 1</b></p><p>Log<b>Only where it is</b></p></div><div class="go"><span style="display:grid;flex:1"><span class="b p" style="grid-area:1/1;opacity:0;animation:send 6000ms linear infinite">Send</span><span class="b p" style="grid-area:1/1;opacity:.6;animation:sending 6000ms linear infinite"><svg class="spin" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 1.6v3" opacity="1.00" transform="rotate(0 8 8)"/><path d="M8 1.6v3" opacity="0.89" transform="rotate(-45 8 8)"/><path d="M8 1.6v3" opacity="0.78" transform="rotate(-90 8 8)"/><path d="M8 1.6v3" opacity="0.67" transform="rotate(-135 8 8)"/><path d="M8 1.6v3" opacity="0.56" transform="rotate(-180 8 8)"/><path d="M8 1.6v3" opacity="0.45" transform="rotate(-225 8 8)"/><path d="M8 1.6v3" opacity="0.34" transform="rotate(-270 8 8)"/><path d="M8 1.6v3" opacity="0.23" transform="rotate(-315 8 8)"/></svg>Sending...</span></span><span class="b" style="animation:cancel 6000ms linear infinite">Cancel</span></div><div class="lk"><span>Show the exact text</span><span></span></div></div></div><div style="left:151px;top:8px;width:258px;animation:has 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s"><i class="dot run"></i>With the agent</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>The agent has it since 07:50</b><p>You can keep working. This card changes when the job runs again.</p></div><div class="go"><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg>Open Orca</span><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3v10L13 8z"/></svg>Run again</span></div><div class="ev a"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg></i><b style="font-weight:500">Sent to the agent</b><em>Today 07:50</em></div><div class="ev x"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></i><b style="font-weight:500">Failed</b><em>Today 07:34</em></div><div class="ev o"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.4 12 13 4.4"/></svg></i><b style="font-weight:500">Worked</b><em>Yesterday 07:34</em></div><div class="lk"><span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L12.2 5v9.2H4zM6 7.4h4.2M6 9.8h4.2"/></svg>Open Log</span><span>Details<svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.6 10.4 8 6 12.4"/></svg></span></div></div></div></div></div></div><div class="cp"><b>Before</b><span>The card asks, with the three facts.</span></div></div>
+<div><div class="shot" style="width:336px;height:210px"><div class="fr" style="transform:scale(.6);--at:-1500ms"><div class="stage"><div style="left:151px;top:8px;width:258px;opacity:0;animation:ask 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s err"><i class="dot err"></i>Failed</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>Send this to the agent?</b><p>It goes to bot watch. You find the answer in Orca.</p></div><div class="bx"><p>Job<b>Photo check, on this Mac</b></p><p>Failed<b>Today 07:34, exit 1</b></p><p>Log<b>Only where it is</b></p></div><div class="go"><span style="display:grid;flex:1"><span class="b p" style="grid-area:1/1;opacity:0;animation:send 6000ms linear infinite">Send</span><span class="b p" style="grid-area:1/1;opacity:.6;animation:sending 6000ms linear infinite"><svg class="spin" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 1.6v3" opacity="1.00" transform="rotate(0 8 8)"/><path d="M8 1.6v3" opacity="0.89" transform="rotate(-45 8 8)"/><path d="M8 1.6v3" opacity="0.78" transform="rotate(-90 8 8)"/><path d="M8 1.6v3" opacity="0.67" transform="rotate(-135 8 8)"/><path d="M8 1.6v3" opacity="0.56" transform="rotate(-180 8 8)"/><path d="M8 1.6v3" opacity="0.45" transform="rotate(-225 8 8)"/><path d="M8 1.6v3" opacity="0.34" transform="rotate(-270 8 8)"/><path d="M8 1.6v3" opacity="0.23" transform="rotate(-315 8 8)"/></svg>Sending...</span></span><span class="b" style="animation:cancel 6000ms linear infinite">Cancel</span></div><div class="lk"><span>Show the exact text</span><span></span></div></div></div><div style="left:151px;top:8px;width:258px;animation:has 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s"><i class="dot run"></i>With the agent</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>The agent has it since 07:50</b><p>You can keep working. This card changes when the job runs again.</p></div><div class="go"><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg>Open Orca</span><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3v10L13 8z"/></svg>Run again</span></div><div class="ev a"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg></i><b style="font-weight:500">Sent to the agent</b><em>Today 07:50</em></div><div class="ev x"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></i><b style="font-weight:500">Failed</b><em>Today 07:34</em></div><div class="ev o"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.4 12 13 4.4"/></svg></i><b style="font-weight:500">Worked</b><em>Yesterday 07:34</em></div><div class="lk"><span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L12.2 5v9.2H4zM6 7.4h4.2M6 9.8h4.2"/></svg>Open Log</span><span>Details<svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.6 10.4 8 6 12.4"/></svg></span></div></div></div></div></div></div><div class="cp"><b>Sending</b><span>Button off, spinner. As long as it takes.</span></div></div>
+<div><div class="shot" style="width:336px;height:210px"><div class="fr" style="transform:scale(.6);--at:-2680ms"><div class="stage"><div style="left:151px;top:8px;width:258px;opacity:0;animation:ask 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s err"><i class="dot err"></i>Failed</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>Send this to the agent?</b><p>It goes to bot watch. You find the answer in Orca.</p></div><div class="bx"><p>Job<b>Photo check, on this Mac</b></p><p>Failed<b>Today 07:34, exit 1</b></p><p>Log<b>Only where it is</b></p></div><div class="go"><span style="display:grid;flex:1"><span class="b p" style="grid-area:1/1;opacity:0;animation:send 6000ms linear infinite">Send</span><span class="b p" style="grid-area:1/1;opacity:.6;animation:sending 6000ms linear infinite"><svg class="spin" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 1.6v3" opacity="1.00" transform="rotate(0 8 8)"/><path d="M8 1.6v3" opacity="0.89" transform="rotate(-45 8 8)"/><path d="M8 1.6v3" opacity="0.78" transform="rotate(-90 8 8)"/><path d="M8 1.6v3" opacity="0.67" transform="rotate(-135 8 8)"/><path d="M8 1.6v3" opacity="0.56" transform="rotate(-180 8 8)"/><path d="M8 1.6v3" opacity="0.45" transform="rotate(-225 8 8)"/><path d="M8 1.6v3" opacity="0.34" transform="rotate(-270 8 8)"/><path d="M8 1.6v3" opacity="0.23" transform="rotate(-315 8 8)"/></svg>Sending...</span></span><span class="b" style="animation:cancel 6000ms linear infinite">Cancel</span></div><div class="lk"><span>Show the exact text</span><span></span></div></div></div><div style="left:151px;top:8px;width:258px;animation:has 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s"><i class="dot run"></i>With the agent</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>The agent has it since 07:50</b><p>You can keep working. This card changes when the job runs again.</p></div><div class="go"><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg>Open Orca</span><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3v10L13 8z"/></svg>Run again</span></div><div class="ev a"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg></i><b style="font-weight:500">Sent to the agent</b><em>Today 07:50</em></div><div class="ev x"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></i><b style="font-weight:500">Failed</b><em>Today 07:34</em></div><div class="ev o"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.4 12 13 4.4"/></svg></i><b style="font-weight:500">Worked</b><em>Yesterday 07:34</em></div><div class="lk"><span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L12.2 5v9.2H4zM6 7.4h4.2M6 9.8h4.2"/></svg>Open Log</span><span>Details<svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.6 10.4 8 6 12.4"/></svg></span></div></div></div></div></div></div><div class="cp"><b>Sent, 150 ms</b><span>The card fades to its next state.</span></div></div>
+<div><div class="shot" style="width:336px;height:210px"><div class="fr" style="transform:scale(.6);--at:-4500ms"><div class="stage"><div style="left:151px;top:8px;width:258px;opacity:0;animation:ask 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s err"><i class="dot err"></i>Failed</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>Send this to the agent?</b><p>It goes to bot watch. You find the answer in Orca.</p></div><div class="bx"><p>Job<b>Photo check, on this Mac</b></p><p>Failed<b>Today 07:34, exit 1</b></p><p>Log<b>Only where it is</b></p></div><div class="go"><span style="display:grid;flex:1"><span class="b p" style="grid-area:1/1;opacity:0;animation:send 6000ms linear infinite">Send</span><span class="b p" style="grid-area:1/1;opacity:.6;animation:sending 6000ms linear infinite"><svg class="spin" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 1.6v3" opacity="1.00" transform="rotate(0 8 8)"/><path d="M8 1.6v3" opacity="0.89" transform="rotate(-45 8 8)"/><path d="M8 1.6v3" opacity="0.78" transform="rotate(-90 8 8)"/><path d="M8 1.6v3" opacity="0.67" transform="rotate(-135 8 8)"/><path d="M8 1.6v3" opacity="0.56" transform="rotate(-180 8 8)"/><path d="M8 1.6v3" opacity="0.45" transform="rotate(-225 8 8)"/><path d="M8 1.6v3" opacity="0.34" transform="rotate(-270 8 8)"/><path d="M8 1.6v3" opacity="0.23" transform="rotate(-315 8 8)"/></svg>Sending...</span></span><span class="b" style="animation:cancel 6000ms linear infinite">Cancel</span></div><div class="lk"><span>Show the exact text</span><span></span></div></div></div><div style="left:151px;top:8px;width:258px;animation:has 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s"><i class="dot run"></i>With the agent</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>The agent has it since 07:50</b><p>You can keep working. This card changes when the job runs again.</p></div><div class="go"><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg>Open Orca</span><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3v10L13 8z"/></svg>Run again</span></div><div class="ev a"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg></i><b style="font-weight:500">Sent to the agent</b><em>Today 07:50</em></div><div class="ev x"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></i><b style="font-weight:500">Failed</b><em>Today 07:34</em></div><div class="ev o"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.4 12 13 4.4"/></svg></i><b style="font-weight:500">Worked</b><em>Yesterday 07:34</em></div><div class="lk"><span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L12.2 5v9.2H4zM6 7.4h4.2M6 9.8h4.2"/></svg>Open Log</span><span>Details<svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.6 10.4 8 6 12.4"/></svg></span></div></div></div></div></div></div><div class="cp"><b>After</b><span>With the agent. The number in the sidebar goes down.</span></div></div>
+</div><div class="lv"><h2><span class="tg todo">Not in the app yet</span>Moving, about 6 seconds, in a loop</h2><div class="shot" style="width:560px;height:350px"><div class="stage"><div style="left:151px;top:8px;width:258px;opacity:0;animation:ask 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s err"><i class="dot err"></i>Failed</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>Send this to the agent?</b><p>It goes to bot watch. You find the answer in Orca.</p></div><div class="bx"><p>Job<b>Photo check, on this Mac</b></p><p>Failed<b>Today 07:34, exit 1</b></p><p>Log<b>Only where it is</b></p></div><div class="go"><span style="display:grid;flex:1"><span class="b p" style="grid-area:1/1;opacity:0;animation:send 6000ms linear infinite">Send</span><span class="b p" style="grid-area:1/1;opacity:.6;animation:sending 6000ms linear infinite"><svg class="spin" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 1.6v3" opacity="1.00" transform="rotate(0 8 8)"/><path d="M8 1.6v3" opacity="0.89" transform="rotate(-45 8 8)"/><path d="M8 1.6v3" opacity="0.78" transform="rotate(-90 8 8)"/><path d="M8 1.6v3" opacity="0.67" transform="rotate(-135 8 8)"/><path d="M8 1.6v3" opacity="0.56" transform="rotate(-180 8 8)"/><path d="M8 1.6v3" opacity="0.45" transform="rotate(-225 8 8)"/><path d="M8 1.6v3" opacity="0.34" transform="rotate(-270 8 8)"/><path d="M8 1.6v3" opacity="0.23" transform="rotate(-315 8 8)"/></svg>Sending...</span></span><span class="b" style="animation:cancel 6000ms linear infinite">Cancel</span></div><div class="lk"><span>Show the exact text</span><span></span></div></div></div><div style="left:151px;top:8px;width:258px;animation:has 6000ms linear infinite"><div class="pc"><div class="hd jh"><span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/></svg></span><div><h2>Photo check</h2><span class="s"><i class="dot run"></i>With the agent</span></div></div><div class="u">Home backup, on Mini</div><div class="ms"><b>The agent has it since 07:50</b><p>You can keep working. This card changes when the job runs again.</p></div><div class="go"><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg>Open Orca</span><span class="b"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3v10L13 8z"/></svg>Run again</span></div><div class="ev a"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/></svg></i><b style="font-weight:500">Sent to the agent</b><em>Today 07:50</em></div><div class="ev x"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></i><b style="font-weight:500">Failed</b><em>Today 07:34</em></div><div class="ev o"><i><svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.4 12 13 4.4"/></svg></i><b style="font-weight:500">Worked</b><em>Yesterday 07:34</em></div><div class="lk"><span><svg class="ic" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.8h5.2L12.2 5v9.2H4zM6 7.4h4.2M6 9.8h4.2"/></svg>Open Log</span><span>Details<svg class="ic" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.6 10.4 8 6 12.4"/></svg></span></div></div></div></div></div><ul><li>The card changes in place. Nothing opens over the page.</li><li>Both buttons are off while it sends. It says With the agent only after the send worked.</li><li>If it failed, the card says Not sent, why, and offers Try again.</li><li>After 30 seconds with no answer it says Not sure it was sent, and does not send twice.</li><li>With Reduce Motion the same changes happen at once, with no movement.</li></ul></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1720,"height":810}}'>
+class Component extends DCLogic { renderVals() { return {} } }
+</script>
+</body>
+</html>

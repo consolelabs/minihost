@@ -1,0 +1,1 @@
+{"systems":[{"id":"secrets","kind":"plat","label":"Secrets and accounts"},{"id":"net","kind":"plat","label":"Network and remote access"}],"jobs":{"com.noa.host.1password-connect":"secrets","com.noa.host.caddy":"net"},"owners":{"com.noa.host.1password-connect":"noa","com.noa.host.caddy":"runner"}}

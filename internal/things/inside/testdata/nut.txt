@@ -1,0 +1,6 @@
+battery.charge: 100
+battery.runtime: 1870
+device.serial: canary-secret
+ups.load: 23
+ups.model: Smart-UPS 1500
+ups.status: OL CHRG

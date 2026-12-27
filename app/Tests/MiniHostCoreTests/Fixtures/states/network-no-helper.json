@@ -1,0 +1,7 @@
+{
+  "board": "CliMissing",
+  "section": "network",
+  "things": "first",
+  "errors": {"topology": "missing"},
+  "topology": null
+}

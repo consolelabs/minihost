@@ -1,0 +1,16 @@
+{
+  "board": "WideMapNoRouter",
+  "section": "network",
+  "things": "seen",
+  "topology": {"generated_at": "2026-12-23T07:50:00Z", "network": {
+    "collected_at": "2026-12-23T07:45:00Z",
+    "cache_age_sec": 0,
+    "wan": {"state": "up", "public_ip": "203.0.113.7", "isp": "", "double_nat": false, "ont_model": "", "router_wan_ip": "", "router_wan_proto": "", "link_internet": 2, "lan_interface": "en0", "lan_ip": "192.0.2.10", "forwarded_udp_ports": [], "udp_direct": true, "preferred_derp": "", "source": "sample", "mode": "live"},
+    "speed": {"cached_at": "2026-12-23T07:45:00Z", "stale": false, "download_mbps": 940, "upload_mbps": 880, "source": "sample", "mode": "live"},
+    "latency": {"gateway_ms": 2.1, "cloudflare_1_1_1_1_ms": 29.2, "source": "sample", "mode": "live"},
+    "dns": {"verdict": "ok", "router_ip": "192.0.2.1", "source": "sample", "mode": "live", "dot_enabled": true, "dnssec_enabled": false, "dot_servers": [], "local_resolvers": []},
+    "mesh": {"state": "blind", "main_router": "", "online_clients_total": 0, "offline_clients_known": 0, "nodes": [], "source": "sample", "mode": "live", "note": ""},
+    "tailscale_peers": [],
+    "tunnels": []
+  }}
+}

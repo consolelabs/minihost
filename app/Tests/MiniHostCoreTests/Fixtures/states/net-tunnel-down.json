@@ -1,0 +1,49 @@
+{
+  "board": "NetTunnelDown",
+  "section": "network",
+  "tab": "routes",
+  "topology": {
+    "network": {
+      "collected_at": "2026-12-21T13:58:24Z",
+      "cache_age_sec": 0,
+      "wan": {"state": "up", "public_ip": "203.0.113.42", "isp": "Noa Fiber", "double_nat": true, "ont_model": "Example ONT", "router_wan_ip": "203.0.113.2", "router_wan_proto": "dhcp", "link_internet": 2, "lan_interface": "en1", "lan_ip": "192.0.2.10", "forwarded_udp_ports": [41641, 51811], "udp_direct": true, "preferred_derp": "sin", "source": "tailscale_netcheck+asus_nvram+ipconfig", "mode": "live"},
+      "speed": {"stale": true, "download_mbps": null, "upload_mbps": null, "dl_responsiveness_rpm": null, "ul_responsiveness_rpm": null, "base_rtt_ms": null, "source": "networkQuality -c", "mode": "cached_6h"},
+      "latency": {"gateway_ms": 9.1, "cloudflare_1_1_1_1_ms": 54.1, "preferred_derp_ms": 74.7, "source": "ping+tailscale_netcheck", "mode": "live_5m"},
+      "dns": {"verdict": "ok", "router_ip": "192.0.2.1", "dot_enabled": true, "dnssec_enabled": false, "dot_servers": ["1.1.1.1 (cloudflare-dns.com)", "1.0.0.1 (cloudflare-dns.com)", "2606:4700:4700::1111 (cloudflare-dns.com)", "2606:4700:4700::1001 (cloudflare-dns.com)", "8.8.8.8 (dns.google)", "8.8.4.4 (dns.google)"], "local_resolvers": ["198.51.100.100", "1.0.0.1", "1.1.1.1", "127.0.0.1"], "source": "asus_mesh_dns+scutil", "mode": "live_5m"},
+      "mesh": {
+        "state": "ok",
+        "main_router": "Cellar",
+        "cpu_pct": 7.1,
+        "ram_used_mb": 198,
+        "ram_total_mb": 512,
+        "uptime_sec": 2012400,
+        "online_clients_total": 28,
+        "offline_clients_known": 12,
+        "nodes": [
+          {"alias": "Cellar", "role": "root", "online": true, "backhaul": "root", "rssi_dbm": null, "firmware": "388_10001", "update_pending": false, "online_clients": 9},
+          {"alias": "Upstairs", "role": "node", "online": true, "backhaul": "5G wireless", "rssi_dbm": -42, "signal_grade": "excellent", "firmware": "388_10002", "update_pending": false, "online_clients": 6},
+          {"alias": "Garage", "role": "node", "online": true, "backhaul": "5G wireless", "rssi_dbm": -67, "signal_grade": "fair", "firmware": "388_10002", "update_pending": false, "online_clients": 2},
+          {"alias": "Attic", "role": "node", "online": true, "backhaul": "5G wireless", "rssi_dbm": -46, "signal_grade": "excellent", "firmware": "388_10002", "update_pending": false, "online_clients": 4},
+          {"alias": "Bedroom", "role": "node", "online": true, "backhaul": "5G wireless", "rssi_dbm": -66, "signal_grade": "fair", "firmware": "386_10001", "update_pending": false, "online_clients": 7}
+        ],
+        "source": "asus_mesh_status+clients",
+        "mode": "live_5m",
+        "note": "per-node CPU/RAM/temp not exposed by AiMesh API; counts only, zero client MACs or names"
+      },
+      "tailscale_peers": [
+        {"node": "noa-headset", "ip": "198.51.100.15", "via_local": "mac-mini", "online": false, "path": "offline", "relay": "sin", "rtt_ms": null, "last_seen": "2026-11-24T05:51:16.1Z", "source": "tailscale_status+ping", "mode": "live_5m"},
+        {"node": "noa-air", "ip": "198.51.100.12", "via_local": "mac-mini", "online": true, "path": "direct", "relay": "sin", "rtt_ms": 11, "last_seen": "0001-01-01T00:00:00Z", "source": "tailscale_status+ping", "mode": "live_5m"},
+        {"node": "noa-ipad-mini", "ip": "198.51.100.14", "via_local": "mac-mini", "online": true, "path": "direct", "relay": "sin", "rtt_ms": 698, "last_seen": "0001-01-01T00:00:00Z", "source": "tailscale_status+ping", "mode": "live_5m"},
+        {"node": "noa-phone", "ip": "198.51.100.13", "via_local": "mac-mini", "online": true, "path": "direct", "relay": "sin", "rtt_ms": 11, "last_seen": "0001-01-01T00:00:00Z", "source": "tailscale_status+ping", "mode": "live_5m"},
+        {"node": "build-mini", "ip": "198.51.100.21", "via_local": "mac-mini", "online": false, "path": "offline", "relay": "", "rtt_ms": null, "last_seen": "2026-12-05T09:02:41.1Z", "source": "tailscale_status+ping", "mode": "live_5m"},
+        {"node": "build-mini", "ip": "198.51.100.20", "via_local": "mac-mini", "online": true, "path": "direct", "relay": "sin", "rtt_ms": 60, "last_seen": "2026-12-21T10:07:49.1Z", "source": "tailscale_status+ping", "mode": "live_5m"},
+        {"node": "work-gateway", "ip": "198.51.100.30", "via_local": "mac-mini", "online": true, "path": "derp", "relay": "tok", "rtt_ms": null, "last_seen": "0001-01-01T00:00:00Z", "source": "tailscale_status+ping", "mode": "live_5m"}
+      ],
+      "tunnels": [
+        {"name": "mini-wiki", "job": "com.noa.host.cloudflare-tunnel", "subjob": "wiki-tunnel-serve", "state": "up", "pid": 4201, "restarts": 0, "routes": ["wiki.example.com"], "source": "cloudflare-tunnel-run", "mode": "live_60s"},
+        {"name": "mini-ingress", "job": "com.noa.host.cloudflare-tunnel", "subjob": "ingress-tunnel-serve", "state": "down", "pid": 4202, "restarts": 4, "routes": ["talk.example.org", "mini-ssh.noa.example", "mini-mcp.noa.example"], "source": "cloudflare-tunnel-run", "mode": "live_60s"},
+        {"name": "example-assistant", "job": "com.example.assistant", "subjob": "tunnel-serve", "state": "up", "pid": 4203, "restarts": 0, "routes": ["chat.example.com"], "source": "assistant_supervise", "mode": "live_60s"}
+      ]
+    }
+  }
+}

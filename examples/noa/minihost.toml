@@ -1,0 +1,510 @@
+# The made-up home of Noa: every part of the settings. How to make it yours stands in README.md.
+# A part without the word "needed" can go as a whole. A line that starts with "# name =" is off: it names a file that does not come with
+# Mini Host. Remove the "# " when you have such a file. Its path starts at this folder.
+schema_version = 2
+
+# Needed. This Mac. `minihost import` finds all of it. systems_file may be missing on the disk: it says which system each job belongs to.
+[host]
+name = "noa-mini"
+local_hostname = "Studio-mini"
+timezone = "Europe/Lisbon"
+lan_interface = "en0"
+lan_ip = "192.0.2.10"
+autologin_user = "noa"
+filevault = false
+systems_file = "tools/watch/systems.json"
+
+# Your machines. The first one is this Mac (primary_host). Leave out the others when you have none.
+# The words op://example/item/field say where a secret is in 1Password. A secret itself never stands here: Mini Host refuses the file.
+[[devices]]
+id = "home"
+role = "host"
+roles = ["host", "runnerpool-hub"]
+state = "joined"
+tailnet = "noa-home.ts.net"
+tailscale_name = "noa-mini"
+tailscale_ip = "198.51.100.10"
+secondary_ts = "noa-mini-app"
+ssh_alias = "noa-home"
+ssh_user = "noa"
+ssh_key_ref = "op://example/home-login/public-key"
+tags = ["tag:home-server"]
+expected_services = ["com.noa.host.caddy", "com.noa.host.1password-connect", "so.console.runnerpool"]
+primary_host = true
+[[devices]]
+id = "laptop"
+fleet_access = "jobs"
+fleet_key_ref = "op://example/laptop-reader/private key"
+role = "client"
+roles = ["client", "workstation"]
+state = "joined"
+tailnet = "noa-home.ts.net"
+tailscale_name = "noa-laptop"
+tailscale_ip = "198.51.100.12"
+ssh_alias = "laptop"
+ssh_user = "noa"
+ssh_key_ref = "op://example/laptop-login/public-key"
+expected_services = ["so.console.runnerpool"]
+[[devices]]
+id = "build-mini"
+fleet_access = "runnerpool"
+role = "runnerpool-node"
+roles = ["runnerpool-node", "runnerpool-hub"]
+state = "joined"
+tailnet = "work-team.ts.net"
+tailscale_name = "build-mini"
+tailscale_ip = "198.51.100.20"
+share_mode = "one-way-share"
+ssh_alias = "build-mini"
+ssh_user = "admin"
+ssh_key_ref = "op://example/agent-login/public-key"
+tags = ["tag:build-servers"]
+runnerpool_hub = "https://127.0.0.1:8400"
+expected_services = ["build.runnerpool-node", "build.runnerpool-build-hub", "build.runnerpool-linux-net-isolation"]
+
+# Two networks that must never meet, and the names of the other side. Leave it out when you have no such rule.
+[[devices.isolation]]
+from = "home"
+to = "work-gateway"
+expected = "absent"
+also_named = ["work-gw"]
+reason = "the network of the work and the one at home stay apart"
+
+# Only for `minihost fleet`: a monitor that knows the machines that this Mac must not ask itself.
+[fleet]
+watchkeeper_url = "https://watch.noa.example"
+
+# Needed. The inside disk, and how full it may get.
+[storage.internal]
+mount = "/"
+max_used_pct = 80
+
+# Your outside disks: change the names, leave out what you do not have. tier is a word of your own.
+[[storage.external]]
+id = "projects"
+tier = "work"
+volume = "Projects"
+mount = "/Volumes/Projects"
+required_bus = "Thunderbolt"
+owners_enabled = true
+[[storage.external]]
+id = "timemachine"
+tier = "backup"
+volume = "TimeMachine"
+mount = "/Volumes/TimeMachine"
+required_bus = "USB"
+quota_gb = 1500
+owners_enabled = true
+[[storage.external]]
+id = "backup"
+tier = "backup"
+volume = "Backup"
+mount = "/Volumes/Backup"
+required_bus = "USB"
+owners_enabled = true
+encrypted = true
+passphrase_ref = "op://example/backup-disk/credential"
+[[storage.external]]
+id = "archive"
+tier = "archive"
+volume = "Archive"
+mount = "/Volumes/Archive"
+required_bus = "USB"
+owners_enabled = true
+
+# A link on the inside disk to something large on an outside one.
+[[storage.symlinks]]
+path = "~/.lume/test-mac"
+target = "/Volumes/Projects/lume/test-mac"
+note = "a virtual machine is too large for the inside disk"
+
+# What must be installed. `minihost import` lists what is there now.
+[packages]
+# brewfile_source = "tools/home/Brewfile"
+brew_taps = ["example/tap", "hashicorp/tap"]
+brew_formulae = ["hashicorp/tap/packer", "helix", "lilypond", "restic", "stockfish", "tailscale"]
+brew_casks = ["1password", "example/tap/handout", "tailscale-app"]
+mas_apps = ["Xcode=497799835"]
+uv_tools = ["ruff"]
+cargo_crates = ["cargo-nextest"]
+npm_globals = ["prettier"]
+vscode_exts = ["golang.go"]
+# agent_pins_file = "tools/home/agent-pins.txt"
+# ollama_pins = "tools/home/ollama-models.txt"
+[packages.brew_formula_opts]
+lilypond = { link = false }
+helix = { args = ["HEAD"] }
+tailscale = { restart_service = "changed" }
+
+# Tailscale. Leave out all parts with this name when you do not use it. One node is enough: brew-tailscaled is the one of
+# Homebrew, app is the one of the App Store or the download. serve is what `tailscale serve` must show.
+[network.tailscale]
+tailnet = "noa-home.ts.net"
+peer_probe_ip = "198.51.100.12"
+magic_dns = true
+auth_key_ref = "op://example/tailscale-authkey/credential"
+[network.tailscale.acl]
+source = "tailscale-admin-console"
+policy_url = "https://login.tailscale.com/admin/acls"
+api_token_ref = "op://example/tailscale-api-key/credential"
+ssh_rules_note = "only Noa may log in with ssh"
+[[network.tailscale.nodes]]
+name = "noa-mini"
+kind = "brew-tailscaled"
+socket = "/var/run/tailscaled.socket"
+expected_ip = "198.51.100.10"
+tags = ["tag:home-server"]
+ssh = true
+accept_routes = false
+auth_key_ref = "op://example/tailscale-authkey/credential"
+[[network.tailscale.nodes]]
+name = "noa-mini-app"
+kind = "app"
+expected_ip = "198.51.100.11"
+bound_ports = [8100, 8200]
+[[network.tailscale.serve]]
+node = "noa-mini"
+proto = "tcp"
+listen_port = 443
+target = "tcp://127.0.0.1:443"
+tailnet_only = true
+[network.tailscale.funnel]
+enabled = false
+routes = []
+[network.tailscale.exit_node]
+advertise = false
+use_exit_node = ""
+allow_lan_access = true
+
+# The router and the names of your home.
+[network.dns]
+router_ip = "192.0.2.1"
+dot_enabled = true
+dnssec_enabled = false
+dot_upstreams = ["1.1.1.1 (cloudflare-dns.com)"]
+router_cred_ref = "op://example/Router"
+local_resolvers = ["198.51.100.100", "1.1.1.1"]
+colima_docker_dns = ["1.1.1.1"]
+[[network.dns.records]]
+zone = "noa.example"
+name = "*.noa.example"
+type = "A"
+value = "198.51.100.10"
+proxied = false
+note = "an address inside the tailnet, so nobody outside can open it"
+
+# Tunnels of Cloudflare: one that starts with a token, and one with a file of its own.
+[[network.cloudflare_tunnels]]
+name = "front-door"
+job = "so.console.minihost.cloudflare-tunnel"
+subjob = "front-door-run"
+account_scope = "personal"
+token_ref = "op://example/tunnel-token/credential"
+token_file = "~/.cloudflared/front-door-token"
+ingress = ["ssh.noa.example"]
+[[network.cloudflare_tunnels]]
+name = "board"
+job = "com.noa.host.board-tunnel"
+account_scope = "personal"
+config_file = "~/.cloudflared/config.yml"
+ingress = ["board.noa.example"]
+
+# The web server Caddy and its sites.
+[network.caddy]
+# config_source = "tools/home/Caddyfile"
+secrets_env = "/Users/noa/.caddy/secrets.env"  # secret-scan: allow a path
+cf_dns_token_ref = "op://example/caddy-dns-token/credential"
+basic_auth_ref = "op://example/assistant-dashboard-basic-auth/credential"
+[[network.caddy.sites]]
+host = "*.noa.example"
+bind = "127.0.0.1:443"
+tls = "acme-dns01-cloudflare"
+routes = ["assistant.noa.example->127.0.0.1:8300"]
+auth = "basic_auth"
+unknown_action = "abort"
+[[network.caddy.sites]]
+host = "http://*.noa.example"
+bind = "127.0.0.1:80"
+redirect = "https://{host}{uri}"
+
+# A server of 1Password Connect on this Mac.
+[secrets.onepassword_connect]
+runtime = "apple-container"
+loopback_url = "http://127.0.0.1:8200"
+tailnet_url = "http://198.51.100.11:8200"
+daemon_job = "com.noa.host.1password-connect"
+forwarder_job = "com.noa.host.1password-connect-tailnet"
+credentials_file = "/Users/noa/op-connect/1password-credentials.json"
+credentials_ref = "op://example/connect-file/credential"
+token_file = "/Users/noa/op-connect/.connect-token"
+token_ref = "op://example/connect-token/credential"
+vaults = ["example"]
+# verify_cmd = "tools/connect/connect-read-check.sh"
+
+# The accounts of this Mac. Most homes need only the first one.
+[[groups]]
+name = "staff"
+gid = 20
+[[groups]]
+name = "runners"
+gid = 510
+[[groups]]
+name = "guests"
+gid = 511
+[[users]]
+name = "noa"
+uid = 501
+group = "staff"
+gid = 20
+role = "operator"
+shell = "/bin/zsh"
+extra_groups = ["admin"]
+[[users]]
+name = "runner"
+uid = 510
+group = "runners"
+gid = 510
+role = "tenant"
+hidden = true
+refuse_staff = true
+home_mode = "0710"
+operator_acl = "noa"
+password_ref = "op://example/runner-login/password"  # secret-scan: allow a made-up reference
+# bootstrap_cmd = "tools/home/service-account.sh"
+[[users]]
+name = "guest"
+uid = 511
+group = "guests"
+gid = 511
+home_mode = "0700"
+
+# Little Snitch, and what it must let through.
+[firewall.little_snitch]
+installed = true
+app_path = "/Applications/Little Snitch.app"
+xpl_read_policy = "never"
+[[firewall.little_snitch.required_rules]]
+process = "/opt/homebrew/bin/cloudflared"
+direction = "outgoing"
+remote = "any"
+ports = "443,7844"
+action = "allow"
+note = "the tunnel"
+
+# Settings of macOS. Set them to what you want, or leave out a part.
+[system_settings.power]
+autorestart = 1
+sleep = 0
+disksleep = 0
+powernap = 0
+[system_settings.security]
+filevault = false
+autologin_user = "noa"
+sshd_keys_only = true
+sshd_key_path = "~/.ssh/id_ed25519"
+softwareupdate_auto_os = false
+[system_settings.sysctl]
+"kern.maxfiles" = 1048576
+"kern.maxfilesperproc" = 524288
+[system_settings.pf]
+enabled = true
+job = "so.console.minihost.system-settings"
+[[system_settings.pf.anchors]]
+subjob = "guest-rules"
+every = "empty"
+anchor = "noa.guests"
+loader = "/usr/local/libexec/guest-rules load"
+[system_settings.sudoers]
+managed_by = "human_gate"
+files = ["estate-root"]
+
+# Needed. Folders for programs that run as root. They may be missing on the disk. required_team is the Apple team that signs Mini Host.
+[root_wall]
+libexec_dir = "/usr/local/libexec/mini-root"
+log_dir = "/var/log/mini-root"
+estate_root_bin = "/usr/local/libexec/estate-root"
+required_team = "TEAM000000"
+
+# The app Mini Host.
+[app]
+pending_dir = "~/.local/state/minihost-app/minihost-root"
+bundle_id = "so.console.minihost"
+starter_path = "/Applications/Mini Host.app/Contents/MacOS/minihost"
+
+# Your jobs of launchd: `minihost import` lists them. ownership "managed" is yours to change, "tenant" is only looked at.
+# packaging "app-starter" starts the job through Mini Host, "direct" starts it as it is. plist_source is the file to install from.
+[[jobs]]
+label = "com.noa.work.assistant"
+domain = "system"
+user = "runner"
+ownership = "tenant"
+system_id = "work"
+packaging = "direct"
+plist_source = "/Library/LaunchDaemons/com.noa.work.assistant.plist"
+[[jobs]]
+label = "com.noa.models"
+domain = "gui/501"
+user = "noa"
+ownership = "managed"
+system_id = "models"
+packaging = "app-starter"
+plist_source = "~/Library/LaunchAgents/com.noa.models.plist"
+[[jobs]]
+label = "com.noa.photos"
+domain = "gui/501"
+user = "noa"
+ownership = "managed"
+system_id = "photos"
+packaging = "direct"
+plist_source = "~/Library/LaunchAgents/com.noa.photos.plist"
+[[jobs]]
+label = "com.noa.host.1password-connect"
+domain = "system"
+user = "runner"
+ownership = "managed"
+system_id = "secrets"
+packaging = "app-starter"
+associated_bundle_id = "com.noa.minihost"
+# plist_source = "tools/connect/com.noa.host.1password-connect.plist"
+[[jobs]]
+label = "com.noa.host.1password-connect-tailnet"
+domain = "gui/501"
+user = "noa"
+ownership = "managed"
+system_id = "secrets"
+packaging = "app-starter"
+associated_bundle_id = "com.noa.minihost"
+# plist_source = "tools/connect/com.noa.host.1password-connect-tailnet.plist"
+[[jobs]]
+label = "com.noa.host.backup"
+domain = "system"
+user = "root"
+ownership = "managed"
+system_id = "backup"
+packaging = "app-starter"
+active_guard = true
+# plist_source = "tools/backup/com.noa.host.backup.plist"
+[[jobs]]
+label = "com.noa.host.caddy"
+domain = "system"
+user = "root"
+ownership = "managed"
+system_id = "net"
+packaging = "app-starter"
+associated_bundle_id = "com.noa.minihost"
+estate_root_verb = "caddy-wall"
+heartbeat_file = "/etc/watchkeeper/caddy-heartbeat-url"
+# plist_source = "tools/home/com.noa.host.caddy.plist"
+[[jobs]]
+label = "so.console.minihost.upkeep"
+domain = "gui/501"
+user = "noa"
+ownership = "managed"
+system_id = "upkeep"
+packaging = "app-starter"
+associated_bundle_id = "com.noa.minihost"
+# plist_source = "tools/home/so.console.minihost.upkeep.plist"
+[[jobs]]
+label = "com.noa.host.cloudflare-tunnel"
+domain = "system"
+user = "root"
+ownership = "managed"
+system_id = "net"
+packaging = "app-starter"
+plist_source = "/Library/LaunchDaemons/com.noa.host.cloudflare-tunnel.plist"
+[[jobs]]
+label = "com.noa.host.system-settings"
+domain = "system"
+user = "root"
+ownership = "managed"
+system_id = "upkeep"
+packaging = "app-starter"
+plist_source = "/Library/LaunchDaemons/com.noa.host.system-settings.plist"
+[[jobs]]
+label = "com.noa.photos.import"
+domain = "gui/501"
+user = "noa"
+ownership = "managed"
+system_id = "photos"
+packaging = "app-starter"
+plist_source = "~/Library/LaunchAgents/com.noa.photos.import.plist"
+[[jobs]]
+label = "com.noa.probes"
+domain = "gui/501"
+user = "noa"
+ownership = "managed"
+system_id = "watch"
+packaging = "app-starter"
+plist_source = "~/Library/LaunchAgents/com.noa.probes.plist"
+
+# Where jobs are looked for, and whose jobs are none of your business. These two stand after the last job.
+[jobs.scopes]
+scan_dirs = ["~/Library/LaunchAgents", "/Library/LaunchDaemons"]
+[jobs.unmanaged_allowlist]
+prefixes = ["org.nixos.", "com.example."]
+labels = ["homebrew.mxcl.tailscale"]
+
+# Questions of your own, one of each kind.
+[[checks]]
+name = "op-connect-heartbeat"
+kind = "http"
+url = "http://198.51.100.11:8200/heartbeat"
+expect_status = 200
+[[checks]]
+name = "models"
+kind = "http"
+url = "http://127.0.0.1:8100/v1/models"
+expect_status = 200
+[[checks]]
+name = "containers-run"
+kind = "command"
+cmd = "container system status"
+expect_contains = "running"
+[[checks]]
+name = "mini-host-app-signature"
+kind = "codesign"
+path = "/Applications/Mini Host.app"
+team_id = "TEAM000000"
+
+# Who sends the alarms. Mini Host sends none.
+[monitoring]
+owner_plane = "watchkeeper"
+manage_sending = false
+
+# The copy with restic.
+[backup]
+# snapshot_helper = "tools/home/snapshot-now.sh"
+restic_repo = "/Volumes/Backup/noa"
+restic_bin = "/usr/local/libexec/mini-root/bin/restic"
+password_ref = "op://example/backup-disk/credential"  # secret-scan: allow a made-up reference
+sample_path = "/Users/noa/Brewfile"
+
+# Only for `minihost things`: files and names that it cannot find by itself.
+[things]
+cloudflared = "~/.cloudflared/config.yml"
+ups = "ups@localhost"
+caddyfile = "/usr/local/libexec/mini-root/caddy/Caddyfile"
+[[things.restic]]
+name = "restic"
+place = "itself" # an SSD on a cable of this Mac
+log = "/var/log/mini-root/restic-backup/restic-backup.log"
+test = "/var/log/mini-root/restic-backup/last-test"
+[[things.restic]]
+name = "laptop"
+place = "home" # another machine at home
+machine = "laptop" # the id of the device that is saved
+log = "~/backup/laptop.log"
+[[things.cluster]]
+name = "runners" # these machines do one job together
+machines = ["home", "build-mini"] # ids of [[devices]]
+agree = 1 # so many have to be up for it to work
+[[things.service]]
+name = "solar-api" # as in "services" of `minihost topology --json`
+title = "Roof power"
+line = "What the roof gives today"
+sign = "solar"
+[[things.service]]
+name = "assistant-family-dash"
+title = "Family helper"
+line = "Answers the whole family"
+sign = "assistant"

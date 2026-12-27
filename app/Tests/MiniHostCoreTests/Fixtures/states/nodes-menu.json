@@ -1,0 +1,7 @@
+{
+ "board": "NodesMenu",
+ "section": "jobs",
+ "fleet": {},
+ "pick": "stage:com.noa.backup/photo-check",
+ "showsNodes": true
+}

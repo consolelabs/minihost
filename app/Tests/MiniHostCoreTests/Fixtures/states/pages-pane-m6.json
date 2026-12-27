@@ -1,0 +1,6 @@
+{
+ "board": "NodesPane",
+ "section": "jobs",
+ "fleet": {},
+ "pick": "build-mini/hub:runner-node"
+}

@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Write the boards of the canvas row "Apple look, not chosen", small, on the page "9 Old options", from tokens-native.json and AUDIT.md.
+
+  make-boards           write the Apple*.dc.html boards into ../canvas, then run ../sync
+  make-boards --check   change nothing, exit 1 when a board differs
+"""
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CANVAS = HERE.parent / "canvas"
+OLD = {n: c | dict(zip(("light", "dark"), c.get("app", (c["light"], c["dark"])))) for n, c in json.loads((HERE.parent / "tokens.json").read_text())["colors"].items()}   # the app as it was
+NEW = json.loads((HERE / "tokens-native.json").read_text())
+SYSTEM = json.loads((HERE / "contrast" / "system-colors.json").read_text())["colors"]
+AUDIT = (HERE / "AUDIT.md").read_text()
+STYLE = """
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.mh{--win:0}
+.mh{position:relative;overflow:hidden;font:12.5px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--i1);background:var(--can);-webkit-font-smoothing:antialiased;padding:30px 34px}
+h1{font-size:20px;font-weight:700;letter-spacing:-.02em}.lead{color:var(--i3);margin:3px 0 20px;max-width:900px}
+h2{font-size:14px;font-weight:600}h3{font-size:12.5px;font-weight:600;color:var(--i2);margin:0 0 8px}
+.cols{display:grid;gap:22px}.card{background:var(--sur);border:1px solid var(--cb);border-radius:10px;overflow:hidden}.pad{padding:16px 18px}
+.row{display:grid;gap:14px;align-items:center;padding:8px 14px;border-top:1px solid var(--hl)}.row:first-child{border-top:0}.row.hd{font-weight:600;color:var(--i3);background:var(--sur2)}
+.tag{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;white-space:nowrap}.tag.ok{color:var(--ok);background:var(--oks)}.tag.change{color:var(--aci);background:var(--acs)}.tag.choose{color:var(--wa);background:var(--was)}.tag.settled{color:var(--i2);background:var(--sub)}
+.sw{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.sw i{width:26px;height:18px;border-radius:4px;border:1px solid var(--cb);flex:none}
+.shot{display:block;width:100%;border-radius:10px;border:1px solid var(--cb)}
+.wait{border:1.5px dashed var(--i4);border-radius:10px;display:grid;place-items:center;text-align:center;color:var(--i3);background:var(--sur2);padding:20px}.wait b{display:block;color:var(--i1);font-size:14px}
+.pick{border:2px solid var(--acc)}.muted{color:var(--i3)}li{margin:5px 0}ul{padding-left:18px}
+"""
+
+
+SMALL = 0.5   # nothing here is current, so no board is as large as a current one
+
+
+def board(title, lead, body, width, height):
+    return f"""<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>{STYLE}</style></helmet>
+<div class="mh light" style="width:{width}px;height:{height}px;zoom:{SMALL}">
+<h1>{title}</h1><p class="lead">{lead}</p>
+{body}
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":{round(width * SMALL)},"height":{round(height * SMALL)}}}}}'>
+class Component extends DCLogic {{ renderVals() {{ return {{}} }} }}
+</script>
+</body>
+</html>
+"""
+
+
+def cells(columns, rows, head):
+    line = lambda r, cls="": f'<div class="row{cls}" style="grid-template-columns:{columns}">' + "".join(f"<div>{c}</div>" for c in r) + "</div>"
+    return '<div class="card">' + line(head, " hd") + "".join(line(r) for r in rows) + "</div>"
+
+
+def audit_board():
+    """One line per AUDIT.md section: how many of each verdict. The words are short forms written here."""
+    words = {
+        "Type": "Apple's text styles. Nothing under 10 pt.",
+        "Colour": "System colours by role. Only state words, log box and logo stay fixed.",
+        "Spacing and corners": "System parts bring their own.",
+        "Sidebar": "Real split view. Coloured tiles stay, the check time moves.",
+        "Toolbar": "Section name as the title, Refresh as a symbol, system search.",
+        "Table": "Real table with groups on the job columns. Columns can be resized.",
+        "Inspector": "Same details, can be hidden, on Jobs and Topology.",
+        "Buttons": "System buttons, at least 20 pt high.",
+        "Sheets": "Return and Escape work. Rollback is not the blue button.",
+        "Menu bar extra and menus": "The menu stays. The window gets a menu bar.",
+        "App icon": "Three layers. The drawing stays, settled.",
+        "Dark mode and contrast": "Fix the main button in dark. Follow Increase Contrast.",
+        "Keyboard": "Arrows reach every row. Command-F filters.",
+        "VoiceOver": "Every button says which job it is for.",
+        "Window": "Same size. Panes can hide. macOS 26 and up, settled.",
+    }
+    rows, total = [], {"ok": 0, "change": 0, "choose": 0, "settled": 0}
+    for name, body in re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", AUDIT, re.S | re.M):
+        found = re.findall(r"\| (ok|change|choose|settled) \|", body)
+        if not found:
+            continue
+        for v in found:
+            total[v] += 1
+        tags = " ".join(f'<span class="tag {v}">{found.count(v)} {v}</span>' for v in total if v in found)
+        rows.append([f"<b>{name}</b>", words[name], tags])
+    lead = (f"{sum(total.values())} points checked: {total['ok']} already right, {total['change']} to change, {total['settled']} settled by the owner. Not chosen: today's look stays, this is a reference. "
+            "The look is close to Apple's. The build is drawn by hand, so macOS cannot help with keyboard, VoiceOver, accent colour or contrast.")
+    return board("Mini Host against Apple's guideline: the owner kept the own look", lead,
+                 cells("210px 1fr 250px", rows, ["Area", "What changes", "Points"])
+                 + '<p class="muted" style="margin-top:14px">Every point with file and line: docs/design/native/AUDIT.md</p>', 1060, 800)
+
+
+def css(value):
+    code, _, alpha = value.partition(" ")
+    return code if not alpha else "rgba(%d,%d,%d,%s)" % (*bytes.fromhex(code[1:]), alpha)
+
+
+def swatch(light, dark):
+    return (f'<span class="sw"><i style="background:linear-gradient({css(light)},{css(light)}),#fff"></i>'
+            f'<i style="background:linear-gradient({css(dark)},{css(dark)}),#1E1E1E"></i></span>')
+
+
+def tokens_board():
+    rows = []
+    for group in ("text", "surface", "control", "state", "map", "log"):
+        for name, token in NEW[group].items():
+            if not isinstance(token, dict) or name == "softOpacity":
+                continue
+            old = token.get("replaces", [])
+            before = " ".join(f'{swatch(OLD[o]["light"], OLD[o]["dark"])} {o}' for o in old[:2]) + (f" and {len(old) - 2} more" if len(old) > 2 else "")
+            if "fixed" in token:
+                pair, source = (token["fixed"]["light"], token["fixed"]["dark"]), '<span class="tag choose">fixed</span>'
+            else:
+                color = SYSTEM[token["system"]]
+                pair = (color["dark"],) * 2 if token.get("look") == "dark" else (color["light"], color["dark"])
+                if "opacity" in token:
+                    pair = tuple(f'{p.split()[0]} {float((p.split() + ["1"])[1]) * token["opacity"]:.2f}' for p in pair)
+                source = token["system"] + (f' at {token["opacity"]:.0%}' if "opacity" in token else "")
+            back = "#11151D" if group == "log" and name != "background" else None
+            new = swatch(*pair) if not back else f'<span class="sw"><i style="background:linear-gradient({css(pair[0])},{css(pair[0])}),{back}"></i></span>'
+            rows.append([f"<b>{group}.{name}</b>", before or '<span class="muted">new</span>', f"{new} {source}", html.escape(token["use"])])
+    lead = ("Left swatch light, right swatch dark. Today 83 fixed values. In the proposal 20 stay: four state colours in four looks, the log box and the logo. "
+            "Everything else is an Apple colour by name, so it follows the user's accent, contrast and later versions of macOS. The swatches show macOS 27.3.")
+    sizes = [[f"<b>{k}</b>", f"{v['was']}", (f"{v['style']}, {v['pt']} pt" if v["pt"] else "drawn by the window")] for k, v in NEW["type"].items()]
+    return board("Tokens, the first look and native: the owner kept the own colours", lead,
+                 cells("150px 330px 300px 1fr", rows, ["Role", "Today", "Native", "Used for"])
+                 + '<h2 style="margin:22px 0 8px">Text sizes</h2>' + cells("150px 330px 1fr", sizes, ["Role", "Today, pt", "Native, Apple text style"]), 1340, 1470)
+
+
+def choice(number, question, picked, a, b, pick, why, width=1060, height=720):
+    """picked: what the owner chose, for the title. pick: the letter of that way."""
+    def side(letter, title, body):
+        mine = letter == pick
+        return (f'<div class="card pad{" pick" if mine else ""}"><h2 style="margin-bottom:10px">{letter}. {title}'
+                + (' <span class="tag ok">The owner, 22 Dec</span>' if mine else "") + f"</h2>{body}</div>")
+    return board(f"Choice {number}, {question}: the owner picked {picked}", why,
+                 '<div class="cols" style="grid-template-columns:1fr 1fr">' + side("A", *a) + side("B", *b) + "</div>", width, height)
+
+
+def points(*items):
+    return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+
+def logo(size):
+    return f'<svg data-logo viewBox="0 0 32 32" width="{size}" height="{size}" aria-hidden="true"></svg>'
+
+
+def boards():
+    return {
+        "AppleAudit": audit_board(),
+        "AppleTokens": tokens_board(),
+        "AppleChoiceIcon": choice(
+            3, "app icon", "the Mac mini drawing",
+            ("Keep the Mac mini drawing", f'<div style="display:flex;gap:18px;align-items:end;margin-bottom:12px">{logo(128)}{logo(64)}{logo(32)}</div>' + points(
+                "Approved, and in use everywhere.",
+                "Apple's guideline rules out drawings of its products. Mini Host is private, so Apple never reviews it.",
+                "It still becomes a layered icon: tile, body, light.")),
+            ("A new drawing that is not the machine", '<div style="display:flex;gap:18px;align-items:end;margin-bottom:12px"><svg width="128" height="128" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#0D1117"/><circle cx="16" cy="16" r="8" fill="none" stroke="#E6EDF3" stroke-width="3.4"/><circle cx="16" cy="16" r="2.6" fill="#45F1A6"/></svg></div>' + points(
+                "Rough sketch only, to show the direction: the light, without the machine.",
+                "Free of Apple's rule, so safe for a public release.",
+                "A new logo round, and new boards on the Brand page.")),
+            "A", "The Mac mini drawing stays while the app is private. Way B comes back before any public release.", 1060, 460),
+        "AppleChoiceSystem": choice(
+            4, "oldest macOS", "macOS 26, for a native build",
+            ("macOS 26 and up", points(
+                "One look, all system parts, less code.",
+                "Mini Host runs on this Mac, which is on macOS 27.3.",
+                "An older Mac cannot open it any more.")),
+            ("Keep macOS 14", points(
+                "Older Macs still work.",
+                "Two looks to draw, test and keep right: Liquid Glass and the one before.",
+                "No Mac that runs Mini Host needs it today.")),
+            "A", "No native build is planned, so the app stays on macOS 14 and up.", 1060, 330),
+    }
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    sys.dont_write_bytecode = True
+    from importlib.machinery import SourceFileLoader
+    sync = SourceFileLoader("sync", str(HERE.parent / "sync")).load_module()
+    tokens = json.loads((HERE.parent / "tokens.json").read_text())
+    drawing = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE.parent / "logo.svg").read_text(), re.S).group(1))
+    differ = []
+    for name, text in boards().items():
+        path = CANVAS / f"{name}.dc.html"
+        text = sync.sync_board(path.name, text, sync.css_block(tokens), drawing, {})
+        if not path.exists() or path.read_text() != text:
+            differ.append(path.name)
+            if "--check" not in sys.argv:
+                path.write_text(text)
+    print(f"make-boards: {len(differ)} " + ("differ" if "--check" in sys.argv else "written"), *differ)
+    sys.exit(1 if differ and "--check" in sys.argv else 0)
+
+
+if __name__ == "__main__":
+    main()

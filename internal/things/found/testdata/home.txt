@@ -1,0 +1,191 @@
+$ route -n get default
+   route to: default
+destination: default
+       mask: default
+    gateway: 192.0.2.1
+  interface: en0
+      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>
+ recvpipe  sendpipe  ssthresh  rtt,msec    rttvar  hopcount      mtu     expire
+       0         0         0         0         0         0      1500         0 
+$ arp -an
+? (192.0.2.1) at 74:ac:b9:0:0:1 on en0 ifscope [ethernet]
+? (192.0.2.10) at 1c:f6:4c:0:0:10 on en0 ifscope permanent [ethernet]
+? (203.0.113.64) at be:d0:74:0:0:64 on bridge100 ifscope permanent [bridge]
+? (192.0.2.20) at 0:11:32:a:b:c on en0 ifscope [ethernet]
+? (192.0.2.30) at b8:27:eb:1:2:3 on en0 ifscope [ethernet]
+? (192.0.2.44) at f2:0:0:0:0:44 on en0 ifscope [ethernet]
+? (192.0.2.45) at 24:a:c4:0:0:45 on en0 ifscope [ethernet]
+? (192.0.2.77) at (incomplete) on en0 ifscope [ethernet]
+? (192.0.2.255) at ff:ff:ff:ff:ff:ff on en0 ifscope [ethernet]
+? (224.0.0.251) at 1:0:5e:0:0:fb on en0 ifscope permanent [ethernet]
+$ dns-sd -B _services._dns-sd._udp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _airplay
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _googlecast
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _hap
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _http
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _ipp
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _smb
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _ssh
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _workstation
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _spotify-connect
+ 0:07:05.231  Add        2  17 .                    _udp.local.          _sleep-proxy
+$ dns-sd -B _airplay._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _airplay._tcp.       Phòng khách Mac mini
+ 0:07:05.230  Add        3  14 local.               _airplay._tcp.       Phòng khách Mac mini
+$ dns-sd -B _googlecast._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _googlecast._tcp.    Chromecast-HD-0123456789abcdef0123456789abcdef
+ 0:07:05.230  Add        3  14 local.               _googlecast._tcp.    Chromecast-HD-0123456789abcdef0123456789abcdef
+ 0:07:05.230  Add        3  17 local.               _googlecast._tcp.    Google-Cast-Group-0123456789abcdef0123456789abcdef
+ 0:07:05.230  Add        3  14 local.               _googlecast._tcp.    Google-Cast-Group-0123456789abcdef0123456789abcdef
+$ dns-sd -B _hap._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _hap._tcp.           Homebridge 1A2B
+ 0:07:05.230  Add        3  14 local.               _hap._tcp.           Homebridge 1A2B
+$ dns-sd -B _http._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _http._tcp.          kho
+ 0:07:05.230  Add        3  14 local.               _http._tcp.          kho
+$ dns-sd -B _ipp._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _ipp._tcp.           HP LaserJet
+ 0:07:05.230  Add        3  14 local.               _ipp._tcp.           HP LaserJet
+$ dns-sd -B _smb._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _smb._tcp.           Phòng khách Mac mini
+ 0:07:05.230  Add        3  14 local.               _smb._tcp.           Phòng khách Mac mini
+ 0:07:05.230  Add        3  17 local.               _smb._tcp.           Kho ảnh & phim
+ 0:07:05.230  Add        3  14 local.               _smb._tcp.           Kho ảnh & phim
+$ dns-sd -B _ssh._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _ssh._tcp.           bridge
+ 0:07:05.230  Add        3  14 local.               _ssh._tcp.           bridge
+$ dns-sd -B _workstation._tcp local.
+Browsing for x
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 0:07:05.230  Add        3  17 local.               _workstation._tcp.   raspberrypi [b8:27:eb:01:02:03]
+ 0:07:05.230  Add        3  14 local.               _workstation._tcp.   raspberrypi [b8:27:eb:01:02:03]
+$ dns-sd -L Phòng khách Mac mini _airplay._tcp local.
+Lookup Phòng khách Mac mini._airplay._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  Phòng\032khách\032Mac\032mini._airplay._tcp.local. can be reached at Mac-mini.local.:445 (interface 17) Flags: 1
+ deviceid=1C:F6:4C:00:00:10 model=Mac16,10 srcvers=870.14.1 pk=secret
+
+$ dns-sd -L Phòng khách Mac mini _smb._tcp local.
+Lookup Phòng khách Mac mini._smb._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  Phòng\032khách\032Mac\032mini._smb._tcp.local. can be reached at Mac-mini.local.:445 (interface 17) Flags: 1
+
+$ dns-sd -L Kho ảnh & phim _smb._tcp local.
+Lookup Kho ảnh & phim._smb._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  Kho\032ảnh\032&\032phim._smb._tcp.local. can be reached at kho.local.:445 (interface 17) Flags: 1
+
+$ dns-sd -L kho _http._tcp local.
+Lookup kho._http._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  kho._http._tcp.local. can be reached at kho.local.:445 (interface 17) Flags: 1
+ vendor=Synology model=DS920+ serial=SERIAL99 version_major=7 admin_port=5000 mac_address=00:11:32:0a:0b:0c
+
+$ dns-sd -L Chromecast-HD-0123456789abcdef0123456789abcdef _googlecast._tcp local.
+Lookup Chromecast-HD-0123456789abcdef0123456789abcdef._googlecast._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  Chromecast-HD-0123456789abcdef0123456789abcdef._googlecast._tcp.local. can be reached at tv-1.local.:445 (interface 17) Flags: 1
+ id=0123456789abcdef0123456789abcdef md=Chromecast\ HD fn=Living\ Room\ TV ca=465413
+
+$ dns-sd -L Google-Cast-Group-0123456789abcdef0123456789abcdef _googlecast._tcp local.
+Lookup Google-Cast-Group-0123456789abcdef0123456789abcdef._googlecast._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  Google-Cast-Group-0123456789abcdef0123456789abcdef._googlecast._tcp.local. can be reached at tv-1.local.:445 (interface 17) Flags: 1
+ md=Google\ Cast\ Group fn=All\ Speakers ca=36
+
+$ dns-sd -L HP LaserJet _ipp._tcp local.
+Lookup HP LaserJet._ipp._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  HP\032LaserJet._ipp._tcp.local. can be reached at printer.local.:445 (interface 17) Flags: 1
+ txtvers=1 ty=HP\ LaserJet\ \(Office\) note=someone@example.com
+
+$ dns-sd -L raspberrypi [b8:27:eb:01:02:03] _workstation._tcp local.
+Lookup raspberrypi [b8:27:eb:01:02:03]._workstation._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  raspberrypi\032[b8:27:eb:01:02:03]._workstation._tcp.local. can be reached at raspberrypi.local.:445 (interface 17) Flags: 1
+
+$ dns-sd -L bridge _ssh._tcp local.
+Lookup bridge._ssh._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  bridge._ssh._tcp.local. can be reached at bridge.local.:445 (interface 17) Flags: 1
+
+$ dns-sd -L Homebridge 1A2B _hap._tcp local.
+Lookup Homebridge 1A2B._hap._tcp.local.
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+ 0:07:05.400  Homebridge\0321A2B._hap._tcp.local. can be reached at bridge.local.:445 (interface 17) Flags: 1
+ md=homebridge ci=2 sf=0
+
+$ dns-sd -G v4 mac-mini.local
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 0:07:05.230  Add  40000002      17  Mac-mini.local.                        192.0.2.10                                 120
+$ dns-sd -G v4 bridge.local
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 0:07:05.230  Add  40000002      17  bridge.local.                          192.0.2.52                                 120
+$ dns-sd -G v4 kho.local
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 0:07:05.230  Add  40000002      17  kho.local.                             192.0.2.20                                 120
+$ dns-sd -G v4 printer.local
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 0:07:05.230  Add  40000002      17  printer.local.                         192.0.2.51                                 120
+$ dns-sd -G v4 raspberrypi.local
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 0:07:05.230  Add  40000002      17  raspberrypi.local.                     192.0.2.30                                 120
+$ dns-sd -G v4 tv-1.local
+DATE: ---Thu 24 Dec 2026---
+ 0:07:05.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 0:07:05.230  Add  40000002      17  tv-1.local.                            192.0.2.50                                 120

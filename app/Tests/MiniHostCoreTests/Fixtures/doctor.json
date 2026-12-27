@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-21T13:58:12Z",
+  "host": "mini-noa",
+  "section": "all",
+  "summary": {"pass": 15,"warn": 6,"fail": 0,"skip": 1},
+  "findings": [
+    {"section": "backups","name": "backup-runner","status": "pass","message": "backup-runner status ok"},
+    {"section": "backups","name": "com.noa.host.backup","status": "pass","message": "0"},
+    {"section": "codesign","name": "mini-host-app-signature","status": "pass","message": "/Applications/Mini Host.app signed by EXAMPLE123"},
+    {"section": "codesign","name": "com.noa.models-bundle-id","status": "pass","message": "com.noa.minihost"},
+    {"section": "disks","name": "internal-capacity","status": "warn","message": "/ is 88% used (threshold <80%)"},
+    {"section": "disks","name": "projects-link","status": "pass","message": "Projects Projects linked over Thunderbolt"},
+    {"section": "dotfiles","name": "chezmoi","status": "warn","message": "30 drifted entries"},
+    {"section": "jobs","name": "duplicate-jobs","status": "pass","message": "duplicate-jobs: 34 jobs, each runs its own program or config"},
+    {"section": "jobs","name": "job-systems","status": "pass","message": "systems.json check ok"},
+    {"section": "jobs","name": "com.noa.watchkeeper-agent.plist.prev","status": "warn","code": "stale_plist_leftover","message": "/Library/LaunchDaemons/com.noa.watchkeeper-agent.plist.prev"},
+    {"section": "jobs","name": "com.noa.watchkeeper-agent.plist.retired","status": "warn","code": "stale_plist_leftover","message": "/Library/LaunchDaemons/com.noa.watchkeeper-agent.plist.retired"},
+    {"section": "littlesnitch","name": "app-presence","status": "pass","message": "Little Snitch.app present (.xpl unread)"},
+    {"section": "packages","name": "brew","status": "pass","message": "brew present"},
+    {"section": "packages","name": "brew-locks","status": "pass","message": "no active brew locks"},
+    {"section": "rootwall","name": "/usr/local/libexec/mini-root","status": "pass","message": "root-owned mode=755"},
+    {"section": "rootwall","name": "/usr/local/libexec/mini-root/.backup-20261101-030000","status": "skip","message": "root-only 0700 dir, skipped without root"},
+    {"section": "rootwall","name": "estate-root-verify","status": "warn","message": "skipped sudo -n estate-root verify (--no-sudo)"},
+    {"section": "secrets","name": "com.noa.host.1password-connect","status": "pass","message": "running"},
+    {"section": "secrets","name": "http://127.0.0.1:8090/heartbeat","status": "pass","message": "200 ok"},
+    {"section": "tailnet","name": "check","status": "pass","message": "Homebrew tailscaled up (node mini-noa)"},
+    {"section": "tailnet","name": "check","status": "pass","message": "Homebrew tailscaled runs the installed 1.104.7"},
+    {"section": "tailnet","name": "check","status": "warn","message": "server: home not readable from noa; rerun as server for the mosh checks"}
+  ],
+  "errors": []
+}

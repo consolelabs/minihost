@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "job": "com.noa.backup",
+  "state": "waits",
+  "by": "Bot watch",
+  "cause": "it may not read the disk",
+  "todo": "Allow it to read the disk",
+  "steps": [
+    "Open System Settings",
+    "Open Privacy & Security, then Full Disk Access",
+    "Turn on the switch of the backup"
+  ],
+  "since": "2026-12-27T01:05:00Z",
+  "at": "2026-12-27T01:05:00Z",
+  "says": [
+    {
+      "at": "2026-12-27T01:03:00Z",
+      "text": "Looking at the log"
+    },
+    {
+      "at": "2026-12-27T01:05:00Z",
+      "text": "Found the cause"
+    }
+  ]
+}

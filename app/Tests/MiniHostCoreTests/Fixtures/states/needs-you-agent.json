@@ -1,0 +1,36 @@
+{
+  "board": "WideAgentNeedsYou",
+  "section": "needsYou",
+  "status": {
+    "pending_scripts": []
+  },
+  "plan": {
+    "steps": []
+  },
+  "applyDryRun": {
+    "steps": [],
+    "human_gate": null,
+    "error_code": null,
+    "error": ""
+  },
+  "topology": {
+    "disks": []
+  },
+  "agentChange": {
+    "schema_version": 1,
+    "id": "KQ2M7VPXN4ZT",
+    "at": "2026-12-21T13:58:20Z",
+    "plan_id": "plan-20261221T135817Z-11fbf45f",
+    "title": "Run the photo job again",
+    "why": "It ended with exit 1 at 03:10. The disk is 83% full now.",
+    "steps": [
+      {
+        "action": "restart_job",
+        "subject": "com.noa.photos.import",
+        "summary": "user LaunchAgent last exit 1"
+      }
+    ]
+  },
+  "things": "calm",
+  "now": "2026-12-21T13:58:30Z"
+}

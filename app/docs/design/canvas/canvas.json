@@ -1,0 +1,5486 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-22T01:28:29Z"
+  },
+  "title": "Mini Host",
+  "designSystems": [],
+  "pages": [
+    {
+      "id": "p-review",
+      "name": "0 Review here"
+    },
+    {
+      "id": "p-map",
+      "name": "1 Map"
+    },
+    {
+      "id": "p-first",
+      "name": "2 First look"
+    },
+    {
+      "id": "p-jobs",
+      "name": "3 Jobs: the list"
+    },
+    {
+      "id": "p-logos",
+      "name": "3 Jobs: logos"
+    },
+    {
+      "id": "p-issue",
+      "name": "3 Jobs: one fails and gets fixed"
+    },
+    {
+      "id": "p-again",
+      "name": "3 Jobs: run again, and the other places"
+    },
+    {
+      "id": "p-net",
+      "name": "4 Mac: Network, All addresses"
+    },
+    {
+      "id": "p-setup",
+      "name": "4 Mac: Setup, apply, undo"
+    },
+    {
+      "id": "p-needs",
+      "name": "5 Needs you"
+    },
+    {
+      "id": "p-nodes",
+      "name": "6 More than one Mac"
+    },
+    {
+      "id": "p-settings",
+      "name": "7 Settings, About"
+    },
+    {
+      "id": "p-other",
+      "name": "8 For someone else: the first start"
+    },
+    {
+      "id": "p-other-day",
+      "name": "8 For someone else: every day"
+    },
+    {
+      "id": "p-other-fails",
+      "name": "8 For someone else: a job fails, changes"
+    },
+    {
+      "id": "p-other-later",
+      "name": "8 For someone else: a job of the whole Mac"
+    },
+    {
+      "id": "p-other-machines",
+      "name": "8 For someone else: other machines"
+    },
+    {
+      "id": "p-other-machines-day",
+      "name": "8 For someone else: machines, every day"
+    },
+    {
+      "id": "p-other-machines-fail",
+      "name": "8 For someone else: a machine does not go through"
+    },
+    {
+      "id": "p-other-move",
+      "name": "8 For someone else: a new Mac, leave"
+    },
+    {
+      "id": "p-other-edge",
+      "name": "8 For someone else: edge cases"
+    },
+    {
+      "id": "p-wide-first",
+      "name": "10 Wider: first minutes"
+    },
+    {
+      "id": "p-wide-connect",
+      "name": "10 Wider: connect more"
+    },
+    {
+      "id": "p-wide-every",
+      "name": "10 Wider: every day"
+    },
+    {
+      "id": "p-wide-trouble",
+      "name": "10 Wider: trouble"
+    },
+    {
+      "id": "p-wide-new",
+      "name": "10 Wider: one more thing"
+    },
+    {
+      "id": "p-wide-how",
+      "name": "10 Wider: how it works"
+    },
+    {
+      "id": "p-wide-reports",
+      "name": "10 Wider: ports and reports"
+    },
+    {
+      "id": "p-ui-foundations",
+      "name": "Foundations"
+    },
+    {
+      "id": "p-brand",
+      "name": "Brand"
+    },
+    {
+      "id": "p-tech-machines",
+      "name": "Tech: state machines of the app"
+    },
+    {
+      "id": "p-tech-setup",
+      "name": "Tech: first start, add a machine"
+    },
+    {
+      "id": "p-tech-machines-mac",
+      "name": "Tech: state machines of the Mac"
+    },
+    {
+      "id": "p-tech-data",
+      "name": "Tech: data"
+    },
+    {
+      "id": "p-tech-types",
+      "name": "Tech: types"
+    },
+    {
+      "id": "p-tech-flows",
+      "name": "Tech: the whole, and flows"
+    },
+    {
+      "id": "p-tech-build",
+      "name": "Tech: build, release, run"
+    },
+    {
+      "id": "p-tech-tests",
+      "name": "Tech: tests"
+    },
+    {
+      "id": "p-dark-screens",
+      "name": "Dark: screens"
+    },
+    {
+      "id": "p-dark-states",
+      "name": "Dark: states"
+    },
+    {
+      "id": "p-dark-issue",
+      "name": "Dark: issue flow"
+    },
+    {
+      "id": "p-old",
+      "name": "9 Old options"
+    }
+  ],
+  "boards": {
+    "Decide.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1900,
+      "h": 1470,
+      "title": "Nothing is open now. Six screens are in the app since 26 December",
+      "page": "p-review"
+    },
+    "MapFlows.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2600,
+      "h": 1480,
+      "title": "Every flow and its boards",
+      "page": "p-map"
+    },
+    "MapFlowsOther.dc.html": {
+      "x": 2720,
+      "y": 0,
+      "w": 2600,
+      "h": 1420,
+      "title": "Every flow for someone else, and its boards",
+      "page": "p-map"
+    },
+    "OverviewLight.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Overview: in the app in part",
+      "page": "p-first"
+    },
+    "MenuBarLight.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 440,
+      "title": "Menu bar: in the app in part",
+      "page": "p-first"
+    },
+    "MenuTwoMachines.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 440,
+      "title": "Menu bar, rows of this Mac and of others: in the app in part",
+      "page": "p-first"
+    },
+    "FirstLoadOverview.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "First load, Overview: in the app",
+      "page": "p-first"
+    },
+    "CliMissing.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "CLI missing, no data yet: in the app",
+      "page": "p-first"
+    },
+    "ManyFailedOverview.dc.html": {
+      "x": 0,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Many, 40 failed on Overview: in the app in part",
+      "page": "p-first"
+    },
+    "StaleOverview.dc.html": {
+      "x": 1180,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Stale data, Overview: in the app in part",
+      "page": "p-first"
+    },
+    "StaleMenu.dc.html": {
+      "x": 2360,
+      "y": 2080,
+      "w": 1060,
+      "h": 440,
+      "title": "Stale data, menu bar: in the app in part",
+      "page": "p-first"
+    },
+    "OverviewNotSetUp.dc.html": {
+      "x": 0,
+      "y": 3120,
+      "w": 1060,
+      "h": 720,
+      "title": "No host file, Overview: in the app in part",
+      "page": "p-first"
+    },
+    "SetupNotSetUp.dc.html": {
+      "x": 1180,
+      "y": 3120,
+      "w": 1060,
+      "h": 720,
+      "title": "No host file, Setup: in the app in part",
+      "page": "p-first"
+    },
+    "JobsLight.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs: in the app in part",
+      "page": "p-jobs"
+    },
+    "JobsPaneClosed.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Detail pane closed, no job picked: in the app in part",
+      "page": "p-jobs"
+    },
+    "FirstLoadJobs.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "First load, Jobs: in the app",
+      "page": "p-jobs"
+    },
+    "EmptyJobs.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Empty, no jobs: in the app in part",
+      "page": "p-jobs"
+    },
+    "EmptySearch.dc.html": {
+      "x": 2360,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Empty, no match: in the app in part",
+      "page": "p-jobs"
+    },
+    "FewJobs.dc.html": {
+      "x": 3540,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Few, 3 jobs: in the app in part",
+      "page": "p-jobs"
+    },
+    "ManyJobs.dc.html": {
+      "x": 0,
+      "y": 1880,
+      "w": 1060,
+      "h": 720,
+      "title": "Many, 200 jobs and 40 failed: in the app in part",
+      "page": "p-jobs"
+    },
+    "JobsNoResult.dc.html": {
+      "x": 0,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "Never run, Not loaded, Unknown: in the app in part",
+      "page": "p-jobs"
+    },
+    "JobHistoryNone.dc.html": {
+      "x": 1180,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "Run history, none: in the app in part",
+      "page": "p-jobs"
+    },
+    "JobHistoryUnknown.dc.html": {
+      "x": 2360,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "Run history, one unknown result: in the app in part",
+      "page": "p-jobs"
+    },
+    "JobLogOld.dc.html": {
+      "x": 3540,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "Old log, last written 2 Dec: in the app in part",
+      "page": "p-jobs"
+    },
+    "BadRecordJobs.dc.html": {
+      "x": 0,
+      "y": 3760,
+      "w": 1060,
+      "h": 720,
+      "title": "One bad record, Jobs: in the app in part",
+      "page": "p-jobs"
+    },
+    "JourneyStale.dc.html": {
+      "x": 0,
+      "y": 4800,
+      "w": 3130,
+      "h": 704,
+      "title": "Old numbers, and what to do",
+      "page": "p-jobs"
+    },
+    "StaleJobs.dc.html": {
+      "x": 0,
+      "y": 5624,
+      "w": 1060,
+      "h": 720,
+      "title": "Stale data, Jobs: in the app in part",
+      "page": "p-jobs"
+    },
+    "RefreshingJobs.dc.html": {
+      "x": 1180,
+      "y": 5624,
+      "w": 1060,
+      "h": 720,
+      "title": "Stale data, Jobs, while Try again reads: in the app in part",
+      "page": "p-jobs"
+    },
+    "MotionRefresh.dc.html": {
+      "x": 0,
+      "y": 6464,
+      "w": 1720,
+      "h": 810,
+      "title": "Refresh",
+      "page": "p-jobs"
+    },
+    "MotionPane.dc.html": {
+      "x": 1840,
+      "y": 6464,
+      "w": 1720,
+      "h": 810,
+      "title": "The detail pane opens and closes",
+      "page": "p-jobs"
+    },
+    "JobsLogos.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs with logos: in the app in part",
+      "page": "p-logos"
+    },
+    "LogoApp.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "The logo of a job, from its app: in the app in part",
+      "page": "p-logos"
+    },
+    "LogoProgram.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "The logo of a job, from the program that runs: in the app in part",
+      "page": "p-logos"
+    },
+    "LogoWord.dc.html": {
+      "x": 3540,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "The logo of a job, from its name: in the app in part",
+      "page": "p-logos"
+    },
+    "LogoNone.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "The logo of a job, nothing found: in the app in part",
+      "page": "p-logos"
+    },
+    "LogoPick.dc.html": {
+      "x": 0,
+      "y": 1880,
+      "w": 1060,
+      "h": 720,
+      "title": "Change Logo: in the app in part",
+      "page": "p-logos"
+    },
+    "LogoPickNone.dc.html": {
+      "x": 1180,
+      "y": 1880,
+      "w": 1060,
+      "h": 720,
+      "title": "Change Logo, no logo with this name: in the app in part",
+      "page": "p-logos"
+    },
+    "LogoChosen.dc.html": {
+      "x": 2360,
+      "y": 1880,
+      "w": 1060,
+      "h": 720,
+      "title": "The logo of a job, chosen by you: in the app in part",
+      "page": "p-logos"
+    },
+    "JourneyHand.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 3936,
+      "h": 704,
+      "title": "A job fails: hand it to the agent",
+      "page": "p-issue"
+    },
+    "IssueFlowLight.dc.html": {
+      "x": 0,
+      "y": 824,
+      "w": 1756,
+      "h": 1430,
+      "title": "A failed job, every card: in the app in part",
+      "page": "p-issue"
+    },
+    "HandDetails.dc.html": {
+      "x": 0,
+      "y": 2574,
+      "w": 1060,
+      "h": 720,
+      "title": "A failed job, details open: in the app in part",
+      "page": "p-issue"
+    },
+    "HandAskLight.dc.html": {
+      "x": 1180,
+      "y": 2574,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, before it is sent: in the app in part",
+      "page": "p-issue"
+    },
+    "HandText.dc.html": {
+      "x": 2360,
+      "y": 2574,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, the exact text: in the app in part",
+      "page": "p-issue"
+    },
+    "HandRunningLight.dc.html": {
+      "x": 3540,
+      "y": 2574,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, sending: in the app in part",
+      "page": "p-issue"
+    },
+    "HandSent.dc.html": {
+      "x": 0,
+      "y": 3614,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, sent, bot watch did not take it yet: in the app in part",
+      "page": "p-issue"
+    },
+    "HandDoneLight.dc.html": {
+      "x": 1180,
+      "y": 3614,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, with the agent: in the app in part",
+      "page": "p-issue"
+    },
+    "HandFixedLight.dc.html": {
+      "x": 2360,
+      "y": 3614,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, fixed: in the app in part",
+      "page": "p-issue"
+    },
+    "HandAgainLight.dc.html": {
+      "x": 0,
+      "y": 4454,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, failed again: in the app in part",
+      "page": "p-issue"
+    },
+    "HandQuietLight.dc.html": {
+      "x": 1180,
+      "y": 4454,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, no news: in the app in part",
+      "page": "p-issue"
+    },
+    "HandAskAgain.dc.html": {
+      "x": 2360,
+      "y": 4454,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, before it is sent again: in the app in part",
+      "page": "p-issue"
+    },
+    "HandFailedLight.dc.html": {
+      "x": 0,
+      "y": 5494,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, not sent: in the app in part",
+      "page": "p-issue"
+    },
+    "HandUnsureLight.dc.html": {
+      "x": 1180,
+      "y": 5494,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, not sure it was sent: in the app in part",
+      "page": "p-issue"
+    },
+    "HandClosed.dc.html": {
+      "x": 2360,
+      "y": 5494,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, after Close on not sure: in the app in part",
+      "page": "p-issue"
+    },
+    "HandDismiss.dc.html": {
+      "x": 3540,
+      "y": 5494,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, dismiss after a Mac restart: in the app in part",
+      "page": "p-issue"
+    },
+    "HandTwo.dc.html": {
+      "x": 0,
+      "y": 6534,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, two steps of one parent: in the app in part",
+      "page": "p-issue"
+    },
+    "HandTwoSent.dc.html": {
+      "x": 1180,
+      "y": 6534,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, two steps with the agent: in the app in part",
+      "page": "p-issue"
+    },
+    "HandViewOnly.dc.html": {
+      "x": 2360,
+      "y": 6534,
+      "w": 1060,
+      "h": 720,
+      "title": "A failed job on a view-only machine: in the app in part",
+      "page": "p-issue"
+    },
+    "MotionSend.dc.html": {
+      "x": 0,
+      "y": 7574,
+      "w": 1720,
+      "h": 810,
+      "title": "Sending a job to the agent",
+      "page": "p-issue"
+    },
+    "JourneyRunAgain.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 3130,
+      "h": 704,
+      "title": "Run a job again",
+      "page": "p-again"
+    },
+    "SheetRunJobLight.dc.html": {
+      "x": 0,
+      "y": 824,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Run Job: in the app in part",
+      "page": "p-again"
+    },
+    "SheetRunParentLight.dc.html": {
+      "x": 1180,
+      "y": 824,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Run Parent: in the app in part",
+      "page": "p-again"
+    },
+    "RunRunning.dc.html": {
+      "x": 0,
+      "y": 1664,
+      "w": 1060,
+      "h": 720,
+      "title": "Run, running: in the app in part",
+      "page": "p-again"
+    },
+    "RunDone.dc.html": {
+      "x": 1180,
+      "y": 1664,
+      "w": 1060,
+      "h": 720,
+      "title": "Run, done: in the app in part",
+      "page": "p-again"
+    },
+    "RunFailed.dc.html": {
+      "x": 2360,
+      "y": 1664,
+      "w": 1060,
+      "h": 720,
+      "title": "Run, failed to start: in the app in part",
+      "page": "p-again"
+    },
+    "IssuePlacesLight.dc.html": {
+      "x": 0,
+      "y": 2704,
+      "w": 2058,
+      "h": 910,
+      "title": "A failed job, what the other places show: in the app in part",
+      "page": "p-again"
+    },
+    "OverviewAgent.dc.html": {
+      "x": 0,
+      "y": 3734,
+      "w": 1060,
+      "h": 720,
+      "title": "Overview, a job with the agent: in the app in part",
+      "page": "p-again"
+    },
+    "OverviewQuiet.dc.html": {
+      "x": 1180,
+      "y": 3734,
+      "w": 1060,
+      "h": 720,
+      "title": "Overview, no news from the agent: in the app in part",
+      "page": "p-again"
+    },
+    "OverviewAgain.dc.html": {
+      "x": 2360,
+      "y": 3734,
+      "w": 1060,
+      "h": 720,
+      "title": "Overview, a job failed again: in the app in part",
+      "page": "p-again"
+    },
+    "OverviewFixed.dc.html": {
+      "x": 3540,
+      "y": 3734,
+      "w": 1060,
+      "h": 720,
+      "title": "Overview, a job was fixed: in the app in part",
+      "page": "p-again"
+    },
+    "MenuAgent.dc.html": {
+      "x": 0,
+      "y": 4574,
+      "w": 1060,
+      "h": 440,
+      "title": "Menu bar, a job with the agent: in the app in part",
+      "page": "p-again"
+    },
+    "MenuQuiet.dc.html": {
+      "x": 1180,
+      "y": 4574,
+      "w": 1060,
+      "h": 440,
+      "title": "Menu bar, no news from the agent: in the app in part",
+      "page": "p-again"
+    },
+    "MotionFailed.dc.html": {
+      "x": 0,
+      "y": 5334,
+      "w": 1720,
+      "h": 810,
+      "title": "A job turns failed",
+      "page": "p-again"
+    },
+    "MotionSheet.dc.html": {
+      "x": 1840,
+      "y": 5334,
+      "w": 1720,
+      "h": 810,
+      "title": "Opening and closing a confirm sheet",
+      "page": "p-again"
+    },
+    "NetworkLight.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Network, top: in the app in part",
+      "page": "p-net"
+    },
+    "NetworkScrolledLight.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Network, scrolled: in the app in part",
+      "page": "p-net"
+    },
+    "NetOffline.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Network trouble, Mini offline: in the app",
+      "page": "p-net"
+    },
+    "NetNodeDown.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Network trouble, the Mini is off the tailnet: in the app",
+      "page": "p-net"
+    },
+    "NetTunnelDown.dc.html": {
+      "x": 2360,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Network trouble, a tunnel down: in the app",
+      "page": "p-net"
+    },
+    "NetRouterBlind.dc.html": {
+      "x": 3540,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Network trouble, router not answering: in the app",
+      "page": "p-net"
+    },
+    "StaleNetwork.dc.html": {
+      "x": 0,
+      "y": 1880,
+      "w": 1060,
+      "h": 720,
+      "title": "Stale data, Network: in the app",
+      "page": "p-net"
+    },
+    "AllAddressesLight.dc.html": {
+      "x": 0,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "All addresses, opened from Network: in the app",
+      "page": "p-net"
+    },
+    "CliBadJson.dc.html": {
+      "x": 1180,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "CLI sent broken data: in the app",
+      "page": "p-net"
+    },
+    "NoAddresses.dc.html": {
+      "x": 2360,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "Empty, no addresses: in the app",
+      "page": "p-net"
+    },
+    "ManyAddresses.dc.html": {
+      "x": 3540,
+      "y": 2920,
+      "w": 1060,
+      "h": 720,
+      "title": "Many, 60 long addresses: in the app",
+      "page": "p-net"
+    },
+    "SetupLight.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Setup, top: in the app in part",
+      "page": "p-setup"
+    },
+    "SetupScrolledLight.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Setup, scrolled: in the app in part",
+      "page": "p-setup"
+    },
+    "EmptyPlan.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Empty, no plan steps: in the app",
+      "page": "p-setup"
+    },
+    "CliCrashed.dc.html": {
+      "x": 3540,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "CLI crashed, old data stays: in the app",
+      "page": "p-setup"
+    },
+    "JourneyApply.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 3130,
+      "h": 673,
+      "title": "Plan and apply",
+      "page": "p-setup"
+    },
+    "SheetApplyLight.dc.html": {
+      "x": 0,
+      "y": 1833,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Apply Plan: in the app",
+      "page": "p-setup"
+    },
+    "ApplyRunning.dc.html": {
+      "x": 1180,
+      "y": 1833,
+      "w": 1060,
+      "h": 720,
+      "title": "Apply, running: in the app",
+      "page": "p-setup"
+    },
+    "ApplyDone.dc.html": {
+      "x": 2360,
+      "y": 1833,
+      "w": 1060,
+      "h": 720,
+      "title": "Apply, done: in the app",
+      "page": "p-setup"
+    },
+    "ApplyFailed.dc.html": {
+      "x": 0,
+      "y": 2673,
+      "w": 1060,
+      "h": 720,
+      "title": "Apply, failed: in the app",
+      "page": "p-setup"
+    },
+    "ApplyRefused.dc.html": {
+      "x": 1180,
+      "y": 2673,
+      "w": 1060,
+      "h": 720,
+      "title": "Apply, refused because the plan changed: in the app",
+      "page": "p-setup"
+    },
+    "SheetBlocked.dc.html": {
+      "x": 2360,
+      "y": 2673,
+      "w": 1060,
+      "h": 720,
+      "title": "Sheet, blocked by another run: in the app",
+      "page": "p-setup"
+    },
+    "SheetReasons.dc.html": {
+      "x": 3540,
+      "y": 2673,
+      "w": 1060,
+      "h": 830,
+      "title": "A sheet that cannot run, every reason: in the app",
+      "page": "p-setup"
+    },
+    "JourneyUndo.dc.html": {
+      "x": 0,
+      "y": 3823,
+      "w": 3130,
+      "h": 673,
+      "title": "Undo a change that stopped halfway",
+      "page": "p-setup"
+    },
+    "ApplyCutOff.dc.html": {
+      "x": 0,
+      "y": 4616,
+      "w": 1060,
+      "h": 720,
+      "title": "Apply, cut off halfway: in the app",
+      "page": "p-setup"
+    },
+    "SheetReading.dc.html": {
+      "x": 1180,
+      "y": 4616,
+      "w": 1060,
+      "h": 720,
+      "title": "Sheet, reading its plan: in the app",
+      "page": "p-setup"
+    },
+    "SheetRollbackLight.dc.html": {
+      "x": 2360,
+      "y": 4616,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Rollback Latest: in the app",
+      "page": "p-setup"
+    },
+    "RollbackRunning.dc.html": {
+      "x": 0,
+      "y": 5456,
+      "w": 1060,
+      "h": 720,
+      "title": "Rollback, running: in the app",
+      "page": "p-setup"
+    },
+    "RollbackDone.dc.html": {
+      "x": 1180,
+      "y": 5456,
+      "w": 1060,
+      "h": 720,
+      "title": "Rollback, done: in the app",
+      "page": "p-setup"
+    },
+    "RollbackFailed.dc.html": {
+      "x": 0,
+      "y": 6296,
+      "w": 1060,
+      "h": 720,
+      "title": "Rollback, failed: in the app",
+      "page": "p-setup"
+    },
+    "StuckChange.dc.html": {
+      "x": 1180,
+      "y": 6296,
+      "w": 1060,
+      "h": 720,
+      "title": "Rollback, a change that is stuck: in the app",
+      "page": "p-setup"
+    },
+    "NeedsYouLight.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Needs You: in the app in part",
+      "page": "p-needs"
+    },
+    "NeedsYouChosen.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Needs you, opened from the menu bar: in the app",
+      "page": "p-needs"
+    },
+    "EmptyNeedsYou.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Empty, nothing needs you: in the app",
+      "page": "p-needs"
+    },
+    "NeedsYouDisk.dc.html": {
+      "x": 3540,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Needs you, only a full disk: in the app",
+      "page": "p-needs"
+    },
+    "PasswordNeeded.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Password needed: in the app",
+      "page": "p-needs"
+    },
+    "PermissionTerminal.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Permission needed, Terminal blocked: in the app",
+      "page": "p-needs"
+    },
+    "NeedsYouStuck.dc.html": {
+      "x": 0,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Needs you, a stuck change: in the app",
+      "page": "p-needs"
+    },
+    "NeedsYouRestore.dc.html": {
+      "x": 1180,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Needs you, a restore waits: drawn, not in the app yet",
+      "page": "p-needs"
+    },
+    "DecideNodes.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 998,
+      "h": 795,
+      "title": "Decided for more than one machine: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodePicker.dc.html": {
+      "x": 0,
+      "y": 1115,
+      "w": 1632,
+      "h": 640,
+      "title": "Machine picker: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodesMenu.dc.html": {
+      "x": 0,
+      "y": 1875,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs, the open menu of machines: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodesJobsAir.dc.html": {
+      "x": 1180,
+      "y": 1875,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs, one machine: Air: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodesViewOnly.dc.html": {
+      "x": 2360,
+      "y": 1875,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs, a view-only machine: build-mini: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodesPane.dc.html": {
+      "x": 3540,
+      "y": 1875,
+      "w": 906,
+      "h": 725,
+      "title": "Detail pane that names the machine: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodeStates.dc.html": {
+      "x": 0,
+      "y": 2920,
+      "w": 1180,
+      "h": 700,
+      "title": "What a machine can say: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodesAsleep.dc.html": {
+      "x": 0,
+      "y": 3740,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs, the Air is asleep: in the app in part",
+      "page": "p-nodes"
+    },
+    "NodesNeedsYou.dc.html": {
+      "x": 1180,
+      "y": 3740,
+      "w": 1060,
+      "h": 720,
+      "title": "Needs You, a machine and Watchkeeper refused: in the app in part",
+      "page": "p-nodes"
+    },
+    "NetworkDevices.dc.html": {
+      "x": 0,
+      "y": 4780,
+      "w": 1060,
+      "h": 720,
+      "title": "Network, a device joins and one leaves: drawn, not in the app yet",
+      "page": "p-nodes"
+    },
+    "NodesOneMac.dc.html": {
+      "x": 1180,
+      "y": 4780,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs, only one Mac: in the app in part",
+      "page": "p-nodes"
+    },
+    "SettingsLight.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Settings: in the app in part",
+      "page": "p-settings"
+    },
+    "SettingsNoFile.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Settings, the settings file is missing: in the app in part",
+      "page": "p-settings"
+    },
+    "SettingsOneMac.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Settings, only one Mac: in the app in part",
+      "page": "p-settings"
+    },
+    "AboutLight.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "About: in the app in part",
+      "page": "p-settings"
+    },
+    "AboutToolOld.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "About, the command line tool does not match the app: in the app in part",
+      "page": "p-settings"
+    },
+    "OtherLayers.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1184,
+      "h": 560,
+      "title": "Three layers: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstPath.dc.html": {
+      "x": 0,
+      "y": 880,
+      "w": 1714,
+      "h": 560,
+      "title": "The first start, one click: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstScreen.dc.html": {
+      "x": 0,
+      "y": 1560,
+      "w": 1060,
+      "h": 720,
+      "title": "First open, one button: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstReads.dc.html": {
+      "x": 1180,
+      "y": 1560,
+      "w": 1060,
+      "h": 720,
+      "title": "First open, what it reads: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstSample.dc.html": {
+      "x": 2360,
+      "y": 1560,
+      "w": 1060,
+      "h": 720,
+      "title": "First open, sample data (Proposal): drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstFilling.dc.html": {
+      "x": 0,
+      "y": 2400,
+      "w": 1060,
+      "h": 720,
+      "title": "First read, after one second: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstFillingMore.dc.html": {
+      "x": 1180,
+      "y": 2400,
+      "w": 1060,
+      "h": 720,
+      "title": "First read, after four seconds: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstOverview.dc.html": {
+      "x": 2360,
+      "y": 2400,
+      "w": 1060,
+      "h": 720,
+      "title": "First day, one job failed: in the app in part",
+      "page": "p-other"
+    },
+    "FirstNone.dc.html": {
+      "x": 0,
+      "y": 3240,
+      "w": 1060,
+      "h": 720,
+      "title": "First day, a Mac with no jobs: in the app in part",
+      "page": "p-other"
+    },
+    "FirstMany.dc.html": {
+      "x": 1180,
+      "y": 3240,
+      "w": 1060,
+      "h": 720,
+      "title": "First day, a Mac with 60 jobs: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstJobs.dc.html": {
+      "x": 0,
+      "y": 4280,
+      "w": 1060,
+      "h": 720,
+      "title": "Names later, one quiet line in Jobs: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstGroups.dc.html": {
+      "x": 1180,
+      "y": 4280,
+      "w": 1060,
+      "h": 720,
+      "title": "Names later, the groups are only shown: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstKept.dc.html": {
+      "x": 2360,
+      "y": 4280,
+      "w": 1060,
+      "h": 720,
+      "title": "Names later, the groups are kept: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstPane.dc.html": {
+      "x": 0,
+      "y": 5120,
+      "w": 1060,
+      "h": 720,
+      "title": "Another name, the job is open: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstName.dc.html": {
+      "x": 1180,
+      "y": 5120,
+      "w": 1060,
+      "h": 720,
+      "title": "Another name, in the row itself: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstNamed.dc.html": {
+      "x": 2360,
+      "y": 5120,
+      "w": 1060,
+      "h": 720,
+      "title": "Another name, saved: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstJobsPlain.dc.html": {
+      "x": 0,
+      "y": 5960,
+      "w": 1060,
+      "h": 720,
+      "title": "Names later, the line is gone after Not now: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstSettings.dc.html": {
+      "x": 1180,
+      "y": 5960,
+      "w": 1060,
+      "h": 720,
+      "title": "Names later, the way back in Settings: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "FirstJobsMany.dc.html": {
+      "x": 2360,
+      "y": 5960,
+      "w": 1060,
+      "h": 720,
+      "title": "Names later, 60 jobs: drawn, not in the app yet",
+      "page": "p-other"
+    },
+    "OtherOverview.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, Overview: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "OtherJobs.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, Jobs: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "OtherNetwork.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, Network: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "OtherSetup.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, Setup, it only looks: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "OtherNeedsYou.dc.html": {
+      "x": 1180,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, nothing needs you: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "OtherSettings.dc.html": {
+      "x": 2360,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Settings of another person: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "MoreNotNow.dc.html": {
+      "x": 0,
+      "y": 1880,
+      "w": 1060,
+      "h": 720,
+      "title": "The first day, after Not now: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "MoreTwo.dc.html": {
+      "x": 1180,
+      "y": 1880,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, two machines: drawn, not in the app yet",
+      "page": "p-other-day"
+    },
+    "OtherMenu.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 440,
+      "title": "A job fails, the menu bar: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "OtherIssue.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "A job fails, copy the problem: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "OtherCopied.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "A job fails, copied: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "OtherProblems.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Where problems go: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "OtherCommand.dc.html": {
+      "x": 1180,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "A job fails, with a command of your own: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "OtherHanded.dc.html": {
+      "x": 2360,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "A job fails, a command has it: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "OtherSettingsCommand.dc.html": {
+      "x": 0,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Settings, a problem goes to a command: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "OtherCards.dc.html": {
+      "x": 1180,
+      "y": 1680,
+      "w": 1184,
+      "h": 950,
+      "title": "A failed job, for each choice: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageAsk.dc.html": {
+      "x": 0,
+      "y": 2950,
+      "w": 1060,
+      "h": 720,
+      "title": "Let it change things, the question: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageFirst.dc.html": {
+      "x": 1180,
+      "y": 2950,
+      "w": 1060,
+      "h": 720,
+      "title": "Let it change things, allowed: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageRun.dc.html": {
+      "x": 2360,
+      "y": 2950,
+      "w": 1060,
+      "h": 720,
+      "title": "A job fails, now it may run it again: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageRunAsk.dc.html": {
+      "x": 3540,
+      "y": 2950,
+      "w": 1060,
+      "h": 720,
+      "title": "Run it again, the question: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageJob.dc.html": {
+      "x": 0,
+      "y": 3790,
+      "w": 1060,
+      "h": 720,
+      "title": "A healthy job that you may change: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManagePreview.dc.html": {
+      "x": 1180,
+      "y": 3790,
+      "w": 1060,
+      "h": 720,
+      "title": "Change when a job runs, the preview: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageChanged.dc.html": {
+      "x": 2360,
+      "y": 3790,
+      "w": 1060,
+      "h": 720,
+      "title": "The job after the change: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageOn.dc.html": {
+      "x": 0,
+      "y": 4630,
+      "w": 1060,
+      "h": 786,
+      "title": "Setup, the last changes: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageBack.dc.html": {
+      "x": 1180,
+      "y": 4630,
+      "w": 1060,
+      "h": 786,
+      "title": "Take a change back: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageTaken.dc.html": {
+      "x": 2360,
+      "y": 4630,
+      "w": 1060,
+      "h": 786,
+      "title": "Setup, the change was taken back: drawn, not in the app yet",
+      "page": "p-other-fails"
+    },
+    "ManageMore.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 786,
+      "title": "Allow more, the question: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "ManageMoreOn.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 786,
+      "title": "Allow more, the third switch is on: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "ManageWholeOn.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 786,
+      "title": "Setup, jobs of the whole Mac are allowed: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "ManageJobs.dc.html": {
+      "x": 0,
+      "y": 906,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs, with those of the whole Mac: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "ManageWhole.dc.html": {
+      "x": 1180,
+      "y": 906,
+      "w": 1060,
+      "h": 720,
+      "title": "A job of the whole Mac: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "ManageRestart.dc.html": {
+      "x": 2360,
+      "y": 906,
+      "w": 1060,
+      "h": 720,
+      "title": "Restart a job of the whole Mac, the preview: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "ManagePassword.dc.html": {
+      "x": 0,
+      "y": 1746,
+      "w": 1060,
+      "h": 720,
+      "title": "A change that needs a password: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "ManageRestarted.dc.html": {
+      "x": 1180,
+      "y": 1746,
+      "w": 1060,
+      "h": 720,
+      "title": "The job was restarted: drawn, not in the app yet",
+      "page": "p-other-later"
+    },
+    "MachKinds.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1360,
+      "h": 640,
+      "title": "What each kind of machine can give: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "MachWords.dc.html": {
+      "x": 1480,
+      "y": 0,
+      "w": 1360,
+      "h": 560,
+      "title": "Which word of each system becomes which state: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "DockJobs.dc.html": {
+      "x": 0,
+      "y": 960,
+      "w": 1060,
+      "h": 720,
+      "title": "Docker on this Mac, the containers in Jobs: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "DockFailed.dc.html": {
+      "x": 1180,
+      "y": 960,
+      "w": 1060,
+      "h": 720,
+      "title": "Docker, a container that restarts all the time: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "DockStopped.dc.html": {
+      "x": 2360,
+      "y": 960,
+      "w": 1060,
+      "h": 720,
+      "title": "Docker, a container that somebody stopped: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "DockOff.dc.html": {
+      "x": 3540,
+      "y": 960,
+      "w": 1060,
+      "h": 720,
+      "title": "Docker does not run: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddAddress.dc.html": {
+      "x": 0,
+      "y": 2000,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine, first the address: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddAsking.dc.html": {
+      "x": 1180,
+      "y": 2000,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine, what kind is it: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddLinuxNeeds.dc.html": {
+      "x": 0,
+      "y": 3040,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Linux machine, what it needs: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddScript.dc.html": {
+      "x": 1180,
+      "y": 3040,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Linux machine, the script before it goes there: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddChecking.dc.html": {
+      "x": 2360,
+      "y": 3040,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Linux machine, the key is tried: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddLinuxReady.dc.html": {
+      "x": 3540,
+      "y": 3040,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Linux machine, what is read there: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddMacNeeds.dc.html": {
+      "x": 0,
+      "y": 4080,
+      "w": 1060,
+      "h": 720,
+      "title": "Add another Mac, what it needs: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddMacReady.dc.html": {
+      "x": 1180,
+      "y": 4080,
+      "w": 1060,
+      "h": 720,
+      "title": "Add another Mac, it sleeps sometimes: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddNasNeeds.dc.html": {
+      "x": 0,
+      "y": 5120,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Synology, what it needs: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddNasReady.dc.html": {
+      "x": 1180,
+      "y": 5120,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Synology, what is read there: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddTrueNeeds.dc.html": {
+      "x": 0,
+      "y": 5960,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a TrueNAS, with a second factor: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "AddTrueReady.dc.html": {
+      "x": 1180,
+      "y": 5960,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a TrueNAS, what is read there: drawn, not in the app yet",
+      "page": "p-other-machines"
+    },
+    "MachOverview.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, five machines: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachMenu.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, pick a machine: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachJobs.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, the jobs of every machine: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "LinOverview.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, a Linux machine: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "LinJobs.dc.html": {
+      "x": 1180,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "A service failed on a Linux machine: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "NasOverview.dc.html": {
+      "x": 0,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Every day, a Synology with a failed disk: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachNoAnswer.dc.html": {
+      "x": 1180,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "A server in the cloud does not answer: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "SettingsFive.dc.html": {
+      "x": 0,
+      "y": 2720,
+      "w": 1060,
+      "h": 720,
+      "title": "Settings with five machines: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachList.dc.html": {
+      "x": 1180,
+      "y": 2720,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, the list: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachRights.dc.html": {
+      "x": 0,
+      "y": 3560,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, what it may do on a Linux machine: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachRightsMac.dc.html": {
+      "x": 1180,
+      "y": 3560,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, what it may do on another Mac: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachRemove.dc.html": {
+      "x": 0,
+      "y": 4400,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, remove one: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "MachRemoved.dc.html": {
+      "x": 1180,
+      "y": 4400,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, one was removed: drawn, not in the app yet",
+      "page": "p-other-machines-day"
+    },
+    "AddWrong.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine, a wrong address: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddAsleep.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine, it does not answer: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddTwice.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine, it is there already: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddKeyRefused.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Linux machine, the key is refused: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddNotHeld.dc.html": {
+      "x": 1180,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Linux machine, it does not hold the key to one command: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddNasRefused.dc.html": {
+      "x": 2360,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a Synology, the reader is refused: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddUpOnly.dc.html": {
+      "x": 0,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine, only up or down: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddNoPlace.dc.html": {
+      "x": 1180,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine that has no place yet: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddCopied.dc.html": {
+      "x": 2360,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Add a machine, the request is copied: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "LinScriptGone.dc.html": {
+      "x": 0,
+      "y": 2720,
+      "w": 1060,
+      "h": 720,
+      "title": "A Linux machine, the script is gone: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "LinScriptChanged.dc.html": {
+      "x": 1180,
+      "y": 2720,
+      "w": 1060,
+      "h": 720,
+      "title": "A Linux machine, the script was changed: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "LinLineGone.dc.html": {
+      "x": 2360,
+      "y": 2720,
+      "w": 1060,
+      "h": 720,
+      "title": "A Linux machine, its line was removed: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "LinScriptOld.dc.html": {
+      "x": 0,
+      "y": 3560,
+      "w": 1060,
+      "h": 720,
+      "title": "A Linux machine, the script is too old: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddAgain.dc.html": {
+      "x": 0,
+      "y": 4400,
+      "w": 1060,
+      "h": 720,
+      "title": "Set up a machine again: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "AddAgainChecking.dc.html": {
+      "x": 1180,
+      "y": 4400,
+      "w": 1060,
+      "h": 720,
+      "title": "Set up a machine again, it is tried: drawn, not in the app yet",
+      "page": "p-other-machines-fail"
+    },
+    "MoveSave.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Save the profile: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "FirstProfile.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "A new Mac, opened with the profile: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "FirstBadFile.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "A new Mac, the file is not a profile: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "MoveArrived.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "A new Mac, what came over: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "MoveNeedsYou.dc.html": {
+      "x": 1180,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "A new Mac, what is left by hand: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "MoveOpen.dc.html": {
+      "x": 0,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "A profile is opened later: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "LeaveList.dc.html": {
+      "x": 0,
+      "y": 2720,
+      "w": 1060,
+      "h": 720,
+      "title": "Remove, what goes and what stays: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "LeaveLeft.dc.html": {
+      "x": 1180,
+      "y": 2720,
+      "w": 1060,
+      "h": 720,
+      "title": "Remove, one thing is left: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "LeaveDone.dc.html": {
+      "x": 0,
+      "y": 3560,
+      "w": 1060,
+      "h": 720,
+      "title": "Removed: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "LeaveKept.dc.html": {
+      "x": 1180,
+      "y": 3560,
+      "w": 1060,
+      "h": 720,
+      "title": "Removed, one thing is left there: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "FirstRemoved.dc.html": {
+      "x": 2360,
+      "y": 3560,
+      "w": 1060,
+      "h": 720,
+      "title": "First open again, after a removal that stopped halfway: drawn, not in the app yet",
+      "page": "p-other-move"
+    },
+    "EdgeCompanyDay.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Edge, a Mac of a company, Overview: drawn, not in the app yet",
+      "page": "p-other-edge"
+    },
+    "EdgeCompanySetup.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Edge, a Mac of a company, Setup: drawn, not in the app yet",
+      "page": "p-other-edge"
+    },
+    "EdgeLanguage.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Edge, macOS in German: drawn, not in the app yet",
+      "page": "p-other-edge"
+    },
+    "FirstLate.dc.html": {
+      "x": 0,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "First read, one disk is late: drawn, not in the app yet",
+      "page": "p-other-edge"
+    },
+    "FirstRefused.dc.html": {
+      "x": 1180,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "First read, macOS says no to a folder: drawn, not in the app yet",
+      "page": "p-other-edge"
+    },
+    "FirstFailed.dc.html": {
+      "x": 2360,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "First read, nothing could be read: in the app in part",
+      "page": "p-other-edge"
+    },
+    "EdgeYesGone.dc.html": {
+      "x": 0,
+      "y": 3120,
+      "w": 1060,
+      "h": 720,
+      "title": "Edge, opened again and the yes is gone: drawn, not in the app yet",
+      "page": "p-other-edge"
+    },
+    "EdgeCompanyNow.dc.html": {
+      "x": 1180,
+      "y": 3120,
+      "w": 1060,
+      "h": 720,
+      "title": "Edge, opened again and a company manages the Mac: drawn, not in the app yet",
+      "page": "p-other-edge"
+    },
+    "WideFirst.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Open the app and fill in nothing: in the app in part",
+      "page": "p-wide-first"
+    },
+    "WideScanHome.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "See each thing come up as it is found: in the app in part",
+      "page": "p-wide-first"
+    },
+    "WideSeen.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "See my things in one picture: in the app in part",
+      "page": "p-wide-first"
+    },
+    "WidePale.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Tell the app what the pale one is: in the app in part",
+      "page": "p-wide-first"
+    },
+    "WideWayIn.dc.html": {
+      "x": 2360,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "See the way from the internet into my home: in the app in part",
+      "page": "p-wide-first"
+    },
+    "WideRight.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Know what a right gives me: in the app in part",
+      "page": "p-wide-connect"
+    },
+    "WideBackups.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Know which machine never had a backup: in the app in part",
+      "page": "p-wide-connect"
+    },
+    "WideVm.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "See which virtual machine is in which machine: in the app in part",
+      "page": "p-wide-connect"
+    },
+    "WideUps.dc.html": {
+      "x": 2360,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Know what the UPS holds and what goes off first: in the app in part",
+      "page": "p-wide-connect"
+    },
+    "WideMenu.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 440,
+      "title": "Look at the menu bar and know that all is well: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideUpdates.dc.html": {
+      "x": 0,
+      "y": 760,
+      "w": 1060,
+      "h": 860,
+      "title": "Know which updates are safe and which I must read: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideUpdatesOpen.dc.html": {
+      "x": 1180,
+      "y": 760,
+      "w": 1060,
+      "h": 1270,
+      "title": "Setup, the names behind Homebrew tools and the card Storage are open: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideCertificate.dc.html": {
+      "x": 2360,
+      "y": 760,
+      "w": 1060,
+      "h": 720,
+      "title": "Hear before a certificate ends: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideUse.dc.html": {
+      "x": 3540,
+      "y": 760,
+      "w": 1060,
+      "h": 720,
+      "title": "Know what costs a lot and is hardly used: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideMapMachine.dc.html": {
+      "x": 0,
+      "y": 2350,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, a machine is picked: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideMapWeb.dc.html": {
+      "x": 1180,
+      "y": 2350,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, the web server and one address are open: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHome.dc.html": {
+      "x": 0,
+      "y": 3390,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, everything on the Wi-Fi: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHomeOne.dc.html": {
+      "x": 1180,
+      "y": 3390,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, one device is picked: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHomeName.dc.html": {
+      "x": 2360,
+      "y": 3390,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, a device gets its name: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHomeAgain.dc.html": {
+      "x": 3540,
+      "y": 3390,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, a lost name is offered again: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHomeRaw.dc.html": {
+      "x": 0,
+      "y": 4230,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, a router that knows only makers and models: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHomeFind.dc.html": {
+      "x": 1180,
+      "y": 4230,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, a search also finds what is not here now: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHomeOld.dc.html": {
+      "x": 2360,
+      "y": 4230,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, the router gave no answer this time: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideAtHomeNone.dc.html": {
+      "x": 3540,
+      "y": 4230,
+      "w": 1060,
+      "h": 720,
+      "title": "Devices at home, the router was never read: in the app in part",
+      "page": "p-wide-every"
+    },
+    "WideBroken.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "See the broken thing and one thing to do: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideStops.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Know what stops when I turn a machine off: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WidePowerCut.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Have machines go off in the right order: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideWifi.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Know if my provider or my Wi-Fi is slow: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideTunnels.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Network, a name that comes in through a tunnel: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideGoodCopy.dc.html": {
+      "x": 2360,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Know where the newest good copy is: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideHub.dc.html": {
+      "x": 3540,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Know if one thing or the whole hub is silent: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideServerAway.dc.html": {
+      "x": 0,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, the rented server gives no answer: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideMemoryFull.dc.html": {
+      "x": 1180,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, one virtual machine takes too much memory: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideLaptop.dc.html": {
+      "x": 2360,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, the laptop: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideLaptopTwoAnswers.dc.html": {
+      "x": 3540,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Machines, two answers about the laptop: in the app in part",
+      "page": "p-wide-trouble"
+    },
+    "WideNewThing.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "See a new machine appear by itself: in the app in part",
+      "page": "p-wide-new"
+    },
+    "WideMapLook.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, the list after Look: in the app in part",
+      "page": "p-wide-new"
+    },
+    "WideGroups.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, all groups, three with a next step: in the app in part",
+      "page": "p-wide-new"
+    },
+    "WideGroupsFine.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, all groups, nothing waits: in the app in part",
+      "page": "p-wide-new"
+    },
+    "WideGroupsUnread.dc.html": {
+      "x": 2360,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, all groups, the map was not read: in the app in part",
+      "page": "p-wide-new"
+    },
+    "WideJourney.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 950,
+      "title": "The journey of one person, seven legs and their stories: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideWhere.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 650,
+      "title": "Where each kind stands in the app: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideDevices.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 1460,
+      "title": "All devices: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideRules.dc.html": {
+      "x": 0,
+      "y": 1780,
+      "w": 1060,
+      "h": 680,
+      "title": "Eight rules, each attribute has one way to show: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideScan.dc.html": {
+      "x": 1180,
+      "y": 1780,
+      "w": 1060,
+      "h": 700,
+      "title": "The five steps of a scan: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideLevels.dc.html": {
+      "x": 0,
+      "y": 2600,
+      "w": 1060,
+      "h": 776,
+      "title": "One thing, each attribute from low to high: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideLevelsTwo.dc.html": {
+      "x": 1180,
+      "y": 2600,
+      "w": 1060,
+      "h": 776,
+      "title": "One thing, from low to high, part two: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WidePlaces.dc.html": {
+      "x": 0,
+      "y": 3696,
+      "w": 1060,
+      "h": 1010,
+      "title": "The same thing in four places: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideStates.dc.html": {
+      "x": 1180,
+      "y": 3696,
+      "w": 1060,
+      "h": 770,
+      "title": "The eight states of a thing: drawn, not in the app yet",
+      "page": "p-wide-how"
+    },
+    "WideMap.dc.html": {
+      "x": 0,
+      "y": 5026,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, all is well: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapService.dc.html": {
+      "x": 1180,
+      "y": 5026,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, a service is picked: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapMoved.dc.html": {
+      "x": 2360,
+      "y": 5026,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, a machine was moved: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapOne.dc.html": {
+      "x": 0,
+      "y": 5866,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, one machine only: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapFour.dc.html": {
+      "x": 1180,
+      "y": 5866,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, 4 machines on the map: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapTwelve.dc.html": {
+      "x": 2360,
+      "y": 5866,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, 12 machines on the map: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapTwenty.dc.html": {
+      "x": 3540,
+      "y": 5866,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, 20 machines, so a kind is one tile: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapCluster.dc.html": {
+      "x": 0,
+      "y": 6706,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, a cluster of 20: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapNoRouter.dc.html": {
+      "x": 0,
+      "y": 7746,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, the router gives no answer: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapOld.dc.html": {
+      "x": 1180,
+      "y": 7746,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, old numbers: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WideMapList.dc.html": {
+      "x": 0,
+      "y": 8786,
+      "w": 1060,
+      "h": 720,
+      "title": "Home, the list with the same facts: in the app in part",
+      "page": "p-wide-how"
+    },
+    "WidePorts.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Ports on this Mac, opened from Network: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WidePortsNone.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Ports on this Mac, nothing found: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WideReport.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Reports, Summary: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WideReportMonth.dc.html": {
+      "x": 1180,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Reports, a month: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WideReportNetwork.dc.html": {
+      "x": 2360,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Reports, Network: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WideReportProtection.dc.html": {
+      "x": 3540,
+      "y": 1040,
+      "w": 1060,
+      "h": 720,
+      "title": "Reports, Protection: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WideReportFirstWeek.dc.html": {
+      "x": 0,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Reports, the first week with little data: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WideReportGap.dc.html": {
+      "x": 1180,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Reports, a gap in the measuring: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "WideReportNotMeasured.dc.html": {
+      "x": 2360,
+      "y": 2080,
+      "w": 1060,
+      "h": 720,
+      "title": "Reports, something cannot be measured: in the app in part",
+      "page": "p-wide-reports"
+    },
+    "CoverUI.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2000,
+      "h": 1475,
+      "title": "The app: cover",
+      "page": "p-ui-foundations"
+    },
+    "DesignLanguage.dc.html": {
+      "x": 0,
+      "y": 1795,
+      "w": 1754,
+      "h": 1110,
+      "title": "Design language",
+      "page": "p-ui-foundations"
+    },
+    "Colours.dc.html": {
+      "x": 0,
+      "y": 3225,
+      "w": 1060,
+      "h": 1118,
+      "title": "Colours",
+      "page": "p-ui-foundations"
+    },
+    "TypeSpacing.dc.html": {
+      "x": 1180,
+      "y": 3225,
+      "w": 1060,
+      "h": 835,
+      "title": "Type, spacing and corners",
+      "page": "p-ui-foundations"
+    },
+    "ComponentTokens.dc.html": {
+      "x": 0,
+      "y": 4663,
+      "w": 1060,
+      "h": 1110,
+      "title": "Which part uses which token",
+      "page": "p-ui-foundations"
+    },
+    "IconsPillsButtons.dc.html": {
+      "x": 1180,
+      "y": 4663,
+      "w": 1060,
+      "h": 1010,
+      "title": "Icons, states and buttons",
+      "page": "p-ui-foundations"
+    },
+    "CardsTable.dc.html": {
+      "x": 2360,
+      "y": 4663,
+      "w": 1060,
+      "h": 640,
+      "title": "Lists are cards",
+      "page": "p-ui-foundations"
+    },
+    "DetailSheetLog.dc.html": {
+      "x": 3540,
+      "y": 4663,
+      "w": 1168,
+      "h": 770,
+      "title": "Detail pane, log and confirm sheet",
+      "page": "p-ui-foundations"
+    },
+    "StateParts.dc.html": {
+      "x": 0,
+      "y": 5893,
+      "w": 1060,
+      "h": 590,
+      "title": "Shared state parts",
+      "page": "p-ui-foundations"
+    },
+    "TodayStrip.dc.html": {
+      "x": 1180,
+      "y": 5893,
+      "w": 1140,
+      "h": 435,
+      "title": "Today strip: in the app",
+      "page": "p-ui-foundations"
+    },
+    "StatesMatrix.dc.html": {
+      "x": 0,
+      "y": 6803,
+      "w": 1800,
+      "h": 1080,
+      "title": "State matrix",
+      "page": "p-ui-foundations"
+    },
+    "CoverBrand.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 820,
+      "title": "Brand: cover",
+      "page": "p-brand"
+    },
+    "BrandLogo.dc.html": {
+      "x": 0,
+      "y": 1140,
+      "w": 1060,
+      "h": 640,
+      "title": "Logo",
+      "page": "p-brand"
+    },
+    "BrandConstruction.dc.html": {
+      "x": 1180,
+      "y": 1140,
+      "w": 1060,
+      "h": 785,
+      "title": "Construction, clear space, smallest size",
+      "page": "p-brand"
+    },
+    "BrandIconSizes.dc.html": {
+      "x": 2360,
+      "y": 1140,
+      "w": 1060,
+      "h": 666,
+      "title": "App icon and menu bar",
+      "page": "p-brand"
+    },
+    "BrandWrongUse.dc.html": {
+      "x": 3540,
+      "y": 1140,
+      "w": 1060,
+      "h": 520,
+      "title": "Wrong uses",
+      "page": "p-brand"
+    },
+    "BrandColour.dc.html": {
+      "x": 0,
+      "y": 2245,
+      "w": 1060,
+      "h": 785,
+      "title": "Colour, and the job of each colour",
+      "page": "p-brand"
+    },
+    "BrandTypeIcons.dc.html": {
+      "x": 1180,
+      "y": 2245,
+      "w": 1060,
+      "h": 645,
+      "title": "Type and icons",
+      "page": "p-brand"
+    },
+    "BrandWords.dc.html": {
+      "x": 2360,
+      "y": 2245,
+      "w": 1060,
+      "h": 570,
+      "title": "Words and tone",
+      "page": "p-brand"
+    },
+    "BrandFamily.dc.html": {
+      "x": 0,
+      "y": 3350,
+      "w": 1060,
+      "h": 640,
+      "title": "Next to the family",
+      "page": "p-brand"
+    },
+    "BrandGraphics.dc.html": {
+      "x": 0,
+      "y": 4310,
+      "w": 1716,
+      "h": 1012,
+      "title": "Graphics",
+      "page": "p-brand"
+    },
+    "BrandDemoVideo.dc.html": {
+      "x": 0,
+      "y": 5642,
+      "w": 1948,
+      "h": 1430,
+      "title": "Demo video, 60 seconds",
+      "page": "p-brand"
+    },
+    "CoverTechnical.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 1355,
+      "title": "Tech: cover",
+      "page": "p-tech-machines"
+    },
+    "TechMap.dc.html": {
+      "x": 0,
+      "y": 1675,
+      "w": 2388,
+      "h": 1469,
+      "title": "Map: which board answers which question",
+      "page": "p-tech-machines"
+    },
+    "TechStateRun.dc.html": {
+      "x": 0,
+      "y": 3464,
+      "w": 1280,
+      "h": 1279,
+      "title": "Job run state",
+      "page": "p-tech-machines"
+    },
+    "TechStateRunTable.dc.html": {
+      "x": 1400,
+      "y": 3464,
+      "w": 1614,
+      "h": 1085,
+      "title": "Job run state: states and moves",
+      "page": "p-tech-machines"
+    },
+    "TechStateRefresh.dc.html": {
+      "x": 0,
+      "y": 4863,
+      "w": 1004,
+      "h": 591,
+      "title": "App refresh and stale data",
+      "page": "p-tech-machines"
+    },
+    "TechStateRefreshTable.dc.html": {
+      "x": 1124,
+      "y": 4863,
+      "w": 1619,
+      "h": 763,
+      "title": "App refresh and stale data: states and moves",
+      "page": "p-tech-machines"
+    },
+    "TechStateSheet.dc.html": {
+      "x": 0,
+      "y": 5746,
+      "w": 1306,
+      "h": 730,
+      "title": "Confirm sheet",
+      "page": "p-tech-machines"
+    },
+    "TechStateSheetTable.dc.html": {
+      "x": 1426,
+      "y": 5746,
+      "w": 1614,
+      "h": 921,
+      "title": "Confirm sheet: states and moves",
+      "page": "p-tech-machines"
+    },
+    "TechStateHandoff.dc.html": {
+      "x": 0,
+      "y": 6787,
+      "w": 1351,
+      "h": 1430,
+      "title": "Hand to agent",
+      "page": "p-tech-machines"
+    },
+    "TechStateHandoffAgain.dc.html": {
+      "x": 1471,
+      "y": 6787,
+      "w": 1280,
+      "h": 1298,
+      "title": "Hand to agent: second try and restart",
+      "page": "p-tech-machines"
+    },
+    "TechStateHandoffTable.dc.html": {
+      "x": 2871,
+      "y": 6787,
+      "w": 1613,
+      "h": 1322,
+      "title": "Hand to agent: states and moves, part 1 of 5",
+      "page": "p-tech-machines"
+    },
+    "TechStateHandoffTable2.dc.html": {
+      "x": 0,
+      "y": 8337,
+      "w": 1613,
+      "h": 1200,
+      "title": "Hand to agent: states and moves, part 2 of 5",
+      "page": "p-tech-machines"
+    },
+    "TechStateHandoffTable3.dc.html": {
+      "x": 1733,
+      "y": 8337,
+      "w": 1613,
+      "h": 903,
+      "title": "Hand to agent: states and moves, part 3 of 5",
+      "page": "p-tech-machines"
+    },
+    "TechStateHandoffTable4.dc.html": {
+      "x": 3466,
+      "y": 8337,
+      "w": 1613,
+      "h": 1101,
+      "title": "Hand to agent: states and moves, part 4 of 5",
+      "page": "p-tech-machines"
+    },
+    "TechStateHandoffTable5.dc.html": {
+      "x": 0,
+      "y": 9657,
+      "w": 1613,
+      "h": 997,
+      "title": "Hand to agent: states and moves, part 5 of 5",
+      "page": "p-tech-machines"
+    },
+    "TechStateNode.dc.html": {
+      "x": 0,
+      "y": 10774,
+      "w": 1004,
+      "h": 1279,
+      "title": "Node",
+      "page": "p-tech-machines"
+    },
+    "TechStateNodeTable.dc.html": {
+      "x": 1124,
+      "y": 10774,
+      "w": 1626,
+      "h": 1298,
+      "title": "Node: states and moves, part 1 of 2",
+      "page": "p-tech-machines"
+    },
+    "TechStateNodeTable2.dc.html": {
+      "x": 2870,
+      "y": 10774,
+      "w": 1626,
+      "h": 951,
+      "title": "Node: states and moves, part 2 of 2",
+      "page": "p-tech-machines"
+    },
+    "TechStateSetup.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1400,
+      "h": 1430,
+      "title": "First start, not in the app yet",
+      "page": "p-tech-setup"
+    },
+    "TechStateSetupStart.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1004,
+      "h": 749,
+      "title": "First start: opened again",
+      "page": "p-tech-setup"
+    },
+    "TechStateSetupTable.dc.html": {
+      "x": 0,
+      "y": 1550,
+      "w": 1610,
+      "h": 979,
+      "title": "First start: states and moves, not in the app yet, part 1 of 4",
+      "page": "p-tech-setup"
+    },
+    "TechStateSetupTable2.dc.html": {
+      "x": 1730,
+      "y": 1550,
+      "w": 1610,
+      "h": 798,
+      "title": "First start: states and moves, not in the app yet, part 2 of 4",
+      "page": "p-tech-setup"
+    },
+    "TechStateSetupTable3.dc.html": {
+      "x": 3460,
+      "y": 1550,
+      "w": 1610,
+      "h": 765,
+      "title": "First start: states and moves, not in the app yet, part 3 of 4",
+      "page": "p-tech-setup"
+    },
+    "TechStateSetupTable4.dc.html": {
+      "x": 0,
+      "y": 2649,
+      "w": 1610,
+      "h": 1031,
+      "title": "First start: states and moves, not in the app yet, part 4 of 4",
+      "page": "p-tech-setup"
+    },
+    "TechMatrixSetup.dc.html": {
+      "x": 0,
+      "y": 3800,
+      "w": 1201,
+      "h": 1431,
+      "title": "Test matrix: first start, not in the app yet, part 1 of 2",
+      "page": "p-tech-setup"
+    },
+    "TechMatrixSetup2.dc.html": {
+      "x": 1321,
+      "y": 3800,
+      "w": 1201,
+      "h": 1014,
+      "title": "Test matrix: first start, not in the app yet, part 2 of 2",
+      "page": "p-tech-setup"
+    },
+    "TechStateAdd.dc.html": {
+      "x": 0,
+      "y": 5551,
+      "w": 1544,
+      "h": 1469,
+      "title": "Add a machine, not in the app yet",
+      "page": "p-tech-setup"
+    },
+    "TechStateAddTable.dc.html": {
+      "x": 0,
+      "y": 7140,
+      "w": 1625,
+      "h": 941,
+      "title": "Add a machine: states and moves, not in the app yet, part 1 of 2",
+      "page": "p-tech-setup"
+    },
+    "TechStateAddTable2.dc.html": {
+      "x": 1745,
+      "y": 7140,
+      "w": 1625,
+      "h": 988,
+      "title": "Add a machine: states and moves, not in the app yet, part 2 of 2",
+      "page": "p-tech-setup"
+    },
+    "TechMatrixAdd.dc.html": {
+      "x": 3490,
+      "y": 7140,
+      "w": 1163,
+      "h": 1347,
+      "title": "Test matrix: add a machine, not in the app yet",
+      "page": "p-tech-setup"
+    },
+    "TechStateThing.dc.html": {
+      "x": 0,
+      "y": 8807,
+      "w": 1400,
+      "h": 1291,
+      "title": "A thing, in the app in part",
+      "page": "p-tech-setup"
+    },
+    "TechStateThingNotOurs.dc.html": {
+      "x": 1520,
+      "y": 8807,
+      "w": 1400,
+      "h": 730,
+      "title": "A thing at home: not yours",
+      "page": "p-tech-setup"
+    },
+    "TechStateThingTable.dc.html": {
+      "x": 0,
+      "y": 10218,
+      "w": 1613,
+      "h": 1422,
+      "title": "A thing at home: states and moves, in the app in part",
+      "page": "p-tech-setup"
+    },
+    "TechMatrixThing.dc.html": {
+      "x": 1733,
+      "y": 10218,
+      "w": 1031,
+      "h": 1248,
+      "title": "Test matrix: a thing at home, in the app in part",
+      "page": "p-tech-setup"
+    },
+    "TechStateApply.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1316,
+      "h": 703,
+      "title": "Apply: do and undo",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateApplyKilled.dc.html": {
+      "x": 1436,
+      "y": 0,
+      "w": 1010,
+      "h": 730,
+      "title": "Apply: killed or stuck",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateApplyTable.dc.html": {
+      "x": 2566,
+      "y": 0,
+      "w": 1610,
+      "h": 1199,
+      "title": "Apply: states and moves, part 1 of 2",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateApplyTable2.dc.html": {
+      "x": 0,
+      "y": 1319,
+      "w": 1610,
+      "h": 775,
+      "title": "Apply: states and moves, part 2 of 2",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateLock.dc.html": {
+      "x": 0,
+      "y": 2214,
+      "w": 1004,
+      "h": 452,
+      "title": "Apply lock",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateLockTable.dc.html": {
+      "x": 1124,
+      "y": 2214,
+      "w": 1628,
+      "h": 456,
+      "title": "Apply lock: states and moves",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateRestorePhase.dc.html": {
+      "x": 0,
+      "y": 2790,
+      "w": 1436,
+      "h": 610,
+      "title": "Restore phase",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateRestorePhaseTable.dc.html": {
+      "x": 1556,
+      "y": 2790,
+      "w": 1621,
+      "h": 877,
+      "title": "Restore phase: states and moves",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateHost.dc.html": {
+      "x": 0,
+      "y": 3787,
+      "w": 1369,
+      "h": 703,
+      "title": "Host: day to day",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateHostUpgrade.dc.html": {
+      "x": 1489,
+      "y": 3787,
+      "w": 1180,
+      "h": 425,
+      "title": "Host: upgrade",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateHostRestore.dc.html": {
+      "x": 2789,
+      "y": 3787,
+      "w": 1040,
+      "h": 730,
+      "title": "Host: restore",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateHostTable.dc.html": {
+      "x": 0,
+      "y": 4637,
+      "w": 1615,
+      "h": 1228,
+      "title": "Host: states and moves, part 1 of 2",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateHostTable2.dc.html": {
+      "x": 1735,
+      "y": 4637,
+      "w": 1615,
+      "h": 1067,
+      "title": "Host: states and moves, part 2 of 2",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateDevice.dc.html": {
+      "x": 0,
+      "y": 5985,
+      "w": 1070,
+      "h": 564,
+      "title": "Device",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateDeviceTable.dc.html": {
+      "x": 1190,
+      "y": 5985,
+      "w": 1614,
+      "h": 985,
+      "title": "Device: states and moves",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateJob.dc.html": {
+      "x": 0,
+      "y": 7090,
+      "w": 1417,
+      "h": 564,
+      "title": "Job: start and health",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateJobUpdate.dc.html": {
+      "x": 1537,
+      "y": 7090,
+      "w": 1010,
+      "h": 564,
+      "title": "Job: drift and update",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateJobRetire.dc.html": {
+      "x": 2667,
+      "y": 7090,
+      "w": 1004,
+      "h": 730,
+      "title": "Job: retire",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateJobTable.dc.html": {
+      "x": 0,
+      "y": 7940,
+      "w": 1625,
+      "h": 1261,
+      "title": "Job: states and moves, part 1 of 2",
+      "page": "p-tech-machines-mac"
+    },
+    "TechStateJobTable2.dc.html": {
+      "x": 1745,
+      "y": 7940,
+      "w": 1625,
+      "h": 1314,
+      "title": "Job: states and moves, part 2 of 2",
+      "page": "p-tech-machines-mac"
+    },
+    "TechDataDeclared.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1580,
+      "h": 1028,
+      "title": "Declared in git",
+      "page": "p-tech-data"
+    },
+    "TechDataStored.dc.html": {
+      "x": 1700,
+      "y": 0,
+      "w": 1580,
+      "h": 1148,
+      "title": "Stored on disk",
+      "page": "p-tech-data"
+    },
+    "TechDataLive.dc.html": {
+      "x": 3400,
+      "y": 0,
+      "w": 1580,
+      "h": 956,
+      "title": "Answered live, never stored",
+      "page": "p-tech-data"
+    },
+    "TechDataFacts.dc.html": {
+      "x": 0,
+      "y": 1268,
+      "w": 1854,
+      "h": 1048,
+      "title": "Where each fact comes from",
+      "page": "p-tech-data"
+    },
+    "TechDataFiles.dc.html": {
+      "x": 1974,
+      "y": 1268,
+      "w": 1409,
+      "h": 1305,
+      "title": "Lifetime of each stored file",
+      "page": "p-tech-data"
+    },
+    "TechDataSchemas.dc.html": {
+      "x": 3503,
+      "y": 1268,
+      "w": 1118,
+      "h": 507,
+      "title": "Schema versions",
+      "page": "p-tech-data"
+    },
+    "TechDataNodes.dc.html": {
+      "x": 0,
+      "y": 2693,
+      "w": 1580,
+      "h": 843,
+      "title": "Node, job, system and rights, not in the app yet",
+      "page": "p-tech-data"
+    },
+    "TechTypesConfig.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1164,
+      "h": 1436,
+      "title": "Desired state: hosts, devices and jobs",
+      "page": "p-tech-types"
+    },
+    "TechTypesConfigNetwork.dc.html": {
+      "x": 1284,
+      "y": 0,
+      "w": 1106,
+      "h": 1241,
+      "title": "Desired state: network",
+      "page": "p-tech-types"
+    },
+    "TechTypesConfigMachine.dc.html": {
+      "x": 2510,
+      "y": 0,
+      "w": 1277,
+      "h": 1457,
+      "title": "Desired state: disks, packages, users and secrets",
+      "page": "p-tech-types"
+    },
+    "TechTypesConfigSettings.dc.html": {
+      "x": 3907,
+      "y": 0,
+      "w": 1252,
+      "h": 1047,
+      "title": "Desired state: system settings and firewall",
+      "page": "p-tech-types"
+    },
+    "TechTypesStatus.dc.html": {
+      "x": 0,
+      "y": 1577,
+      "w": 1074,
+      "h": 1436,
+      "title": "Status snapshot",
+      "page": "p-tech-types"
+    },
+    "TechTypesDoctor.dc.html": {
+      "x": 1194,
+      "y": 1577,
+      "w": 1004,
+      "h": 843,
+      "title": "Doctor report",
+      "page": "p-tech-types"
+    },
+    "TechTypesPlan.dc.html": {
+      "x": 2318,
+      "y": 1577,
+      "w": 1073,
+      "h": 1059,
+      "title": "Plan, apply and rollback answers",
+      "page": "p-tech-types"
+    },
+    "TechTypesJournal.dc.html": {
+      "x": 3511,
+      "y": 1577,
+      "w": 1015,
+      "h": 1210,
+      "title": "Journal, lock and backups",
+      "page": "p-tech-types"
+    },
+    "TechTypesTopology.dc.html": {
+      "x": 0,
+      "y": 3133,
+      "w": 1386,
+      "h": 1392,
+      "title": "Topology report: the map",
+      "page": "p-tech-types"
+    },
+    "TechTypesNetwork.dc.html": {
+      "x": 1506,
+      "y": 3133,
+      "w": 1790,
+      "h": 1167,
+      "title": "Topology report: the live network",
+      "page": "p-tech-types"
+    },
+    "TechTypesDevice.dc.html": {
+      "x": 3416,
+      "y": 3133,
+      "w": 1164,
+      "h": 1016,
+      "title": "Device list and device changes",
+      "page": "p-tech-types"
+    },
+    "TechTypesRestore.dc.html": {
+      "x": 0,
+      "y": 4645,
+      "w": 1057,
+      "h": 1059,
+      "title": "Restore state and answer",
+      "page": "p-tech-types"
+    },
+    "TechTypesHistory.dc.html": {
+      "x": 1177,
+      "y": 4645,
+      "w": 1106,
+      "h": 1155,
+      "title": "Run history",
+      "page": "p-tech-types"
+    },
+    "TechTypesSwift.dc.html": {
+      "x": 2403,
+      "y": 4645,
+      "w": 2380,
+      "h": 1275,
+      "title": "Swift types that decode the answers",
+      "page": "p-tech-types"
+    },
+    "TechTypesSwiftTable.dc.html": {
+      "x": 0,
+      "y": 6040,
+      "w": 1207,
+      "h": 561,
+      "title": "Swift types and their Go twins",
+      "page": "p-tech-types"
+    },
+    "TechGoTypes.dc.html": {
+      "x": 1327,
+      "y": 6040,
+      "w": 1031,
+      "h": 1106,
+      "title": "Main Go types",
+      "page": "p-tech-types"
+    },
+    "TechSwiftTypes.dc.html": {
+      "x": 2478,
+      "y": 6040,
+      "w": 1128,
+      "h": 1073,
+      "title": "Main Swift types",
+      "page": "p-tech-types"
+    },
+    "TechOverview.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1254,
+      "h": 843,
+      "title": "Mini Host in one picture",
+      "page": "p-tech-flows"
+    },
+    "TechContext.dc.html": {
+      "x": 1374,
+      "y": 0,
+      "w": 1138,
+      "h": 1005,
+      "title": "minihost context",
+      "page": "p-tech-flows"
+    },
+    "TechContainers.dc.html": {
+      "x": 2632,
+      "y": 0,
+      "w": 1428,
+      "h": 914,
+      "title": "minihost containers",
+      "page": "p-tech-flows"
+    },
+    "TechComponents.dc.html": {
+      "x": 0,
+      "y": 1125,
+      "w": 1368,
+      "h": 966,
+      "title": "minihost CLI components",
+      "page": "p-tech-flows"
+    },
+    "TechSeqStatus.dc.html": {
+      "x": 0,
+      "y": 2411,
+      "w": 1096,
+      "h": 895,
+      "title": "Status refresh",
+      "page": "p-tech-flows"
+    },
+    "TechSeqApply.dc.html": {
+      "x": 1216,
+      "y": 2411,
+      "w": 1296,
+      "h": 1154,
+      "title": "Plan and apply",
+      "page": "p-tech-flows"
+    },
+    "TechSeqRollback.dc.html": {
+      "x": 2632,
+      "y": 2411,
+      "w": 1004,
+      "h": 911,
+      "title": "Rollback",
+      "page": "p-tech-flows"
+    },
+    "TechSeqRunJob.dc.html": {
+      "x": 3756,
+      "y": 2411,
+      "w": 1004,
+      "h": 791,
+      "title": "Run a job again",
+      "page": "p-tech-flows"
+    },
+    "TechSeqHand.dc.html": {
+      "x": 0,
+      "y": 3685,
+      "w": 1547,
+      "h": 1003,
+      "title": "Hand to agent",
+      "page": "p-tech-flows"
+    },
+    "TechSeqRestore.dc.html": {
+      "x": 1667,
+      "y": 3685,
+      "w": 1060,
+      "h": 973,
+      "title": "Restore a Mac",
+      "page": "p-tech-flows"
+    },
+    "TechFlowRestore.dc.html": {
+      "x": 2847,
+      "y": 3685,
+      "w": 1278,
+      "h": 689,
+      "title": "Restore phases and human gates",
+      "page": "p-tech-flows"
+    },
+    "TechSeqDeviceAdd.dc.html": {
+      "x": 0,
+      "y": 4808,
+      "w": 1296,
+      "h": 905,
+      "title": "Add a Mac",
+      "page": "p-tech-flows"
+    },
+    "TechSeqDeviceRemove.dc.html": {
+      "x": 1416,
+      "y": 4808,
+      "w": 1172,
+      "h": 848,
+      "title": "Remove a Mac",
+      "page": "p-tech-flows"
+    },
+    "TechSeqNodes.dc.html": {
+      "x": 2708,
+      "y": 4808,
+      "w": 1526,
+      "h": 1321,
+      "title": "How the nodes are read, not in the app yet",
+      "page": "p-tech-flows"
+    },
+    "TechChangePath.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1254,
+      "h": 1136,
+      "title": "The path of a change, as it is today",
+      "page": "p-tech-build"
+    },
+    "TechInstall.dc.html": {
+      "x": 1374,
+      "y": 0,
+      "w": 1254,
+      "h": 689,
+      "title": "Install, check, and go back",
+      "page": "p-tech-build"
+    },
+    "TechTime.dc.html": {
+      "x": 2748,
+      "y": 0,
+      "w": 975,
+      "h": 817,
+      "title": "Time",
+      "page": "p-tech-build"
+    },
+    "TechFailures.dc.html": {
+      "x": 3843,
+      "y": 0,
+      "w": 1403,
+      "h": 873,
+      "title": "Failure modes",
+      "page": "p-tech-build"
+    },
+    "TechUseCases.dc.html": {
+      "x": 0,
+      "y": 1456,
+      "w": 1004,
+      "h": 1347,
+      "title": "Who uses minihost",
+      "page": "p-tech-build"
+    },
+    "TechTrust.dc.html": {
+      "x": 1124,
+      "y": 1456,
+      "w": 1514,
+      "h": 989,
+      "title": "Trust boundaries",
+      "page": "p-tech-build"
+    },
+    "TechRightsNodes.dc.html": {
+      "x": 2758,
+      "y": 1456,
+      "w": 1428,
+      "h": 750,
+      "title": "What the app may do on which node",
+      "page": "p-tech-build"
+    },
+    "TechForward.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1347,
+      "h": 881,
+      "title": "How a design change is checked before any code",
+      "page": "p-tech-tests"
+    },
+    "TechMatrix.dc.html": {
+      "x": 1467,
+      "y": 0,
+      "w": 760,
+      "h": 732,
+      "title": "Test matrix, all machines",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixRun.dc.html": {
+      "x": 2347,
+      "y": 0,
+      "w": 1155,
+      "h": 732,
+      "title": "Test matrix: job run state",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixRefresh.dc.html": {
+      "x": 3622,
+      "y": 0,
+      "w": 969,
+      "h": 501,
+      "title": "Test matrix: app refresh",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixSheet.dc.html": {
+      "x": 0,
+      "y": 1001,
+      "w": 1170,
+      "h": 840,
+      "title": "Test matrix: confirm sheet",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixHandoff.dc.html": {
+      "x": 1290,
+      "y": 1001,
+      "w": 1399,
+      "h": 1431,
+      "title": "Test matrix: hand to agent, part 1 of 4",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixHandoff2.dc.html": {
+      "x": 2809,
+      "y": 1001,
+      "w": 1399,
+      "h": 1425,
+      "title": "Test matrix: hand to agent, part 2 of 4",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixHandoff3.dc.html": {
+      "x": 0,
+      "y": 2552,
+      "w": 1399,
+      "h": 1428,
+      "title": "Test matrix: hand to agent, part 3 of 4",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixHandoff4.dc.html": {
+      "x": 1519,
+      "y": 2552,
+      "w": 1399,
+      "h": 534,
+      "title": "Test matrix: hand to agent, part 4 of 4",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixApply.dc.html": {
+      "x": 3038,
+      "y": 2552,
+      "w": 1554,
+      "h": 1425,
+      "title": "Test matrix: apply, part 1 of 2",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixApply2.dc.html": {
+      "x": 0,
+      "y": 4100,
+      "w": 1554,
+      "h": 657,
+      "title": "Test matrix: apply, part 2 of 2",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixLock.dc.html": {
+      "x": 1674,
+      "y": 4100,
+      "w": 1295,
+      "h": 477,
+      "title": "Test matrix: apply lock",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixRestorePhase.dc.html": {
+      "x": 3089,
+      "y": 4100,
+      "w": 1197,
+      "h": 735,
+      "title": "Test matrix: restore phase",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixHost.dc.html": {
+      "x": 0,
+      "y": 4955,
+      "w": 1557,
+      "h": 1410,
+      "title": "Test matrix: host, part 1 of 2",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixHost2.dc.html": {
+      "x": 1677,
+      "y": 4955,
+      "w": 1557,
+      "h": 753,
+      "title": "Test matrix: host, part 2 of 2",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixDevice.dc.html": {
+      "x": 3354,
+      "y": 4955,
+      "w": 1426,
+      "h": 1278,
+      "title": "Test matrix: device",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixJob.dc.html": {
+      "x": 0,
+      "y": 6485,
+      "w": 1281,
+      "h": 1428,
+      "title": "Test matrix: job, part 1 of 2",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixJob2.dc.html": {
+      "x": 1401,
+      "y": 6485,
+      "w": 1281,
+      "h": 1062,
+      "title": "Test matrix: job, part 2 of 2",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixNode.dc.html": {
+      "x": 2802,
+      "y": 6485,
+      "w": 1451,
+      "h": 1422,
+      "title": "Test matrix: node, part 1 of 2",
+      "page": "p-tech-tests"
+    },
+    "TechMatrixNode2.dc.html": {
+      "x": 0,
+      "y": 8033,
+      "w": 1451,
+      "h": 906,
+      "title": "Test matrix: node, part 2 of 2",
+      "page": "p-tech-tests"
+    },
+    "OverviewDark.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Overview: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "MenuBarDark.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 440,
+      "title": "Menu bar: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "JobsDark.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Jobs: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "NetworkDark.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Network, top: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "NetworkScrolledDark.dc.html": {
+      "x": 1180,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "Network, scrolled: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "AllAddressesDark.dc.html": {
+      "x": 2360,
+      "y": 840,
+      "w": 1060,
+      "h": 720,
+      "title": "All addresses, opened from Network: in the app",
+      "page": "p-dark-screens"
+    },
+    "SetupDark.dc.html": {
+      "x": 0,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Setup, top: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "SetupScrolledDark.dc.html": {
+      "x": 1180,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Setup, scrolled: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "NeedsYouDark.dc.html": {
+      "x": 2360,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Needs You: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "SettingsDark.dc.html": {
+      "x": 3540,
+      "y": 1680,
+      "w": 1060,
+      "h": 720,
+      "title": "Settings: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "AboutDark.dc.html": {
+      "x": 0,
+      "y": 2520,
+      "w": 1060,
+      "h": 720,
+      "title": "About: in the app in part",
+      "page": "p-dark-screens"
+    },
+    "BrandLogoDark.dc.html": {
+      "x": 0,
+      "y": 3560,
+      "w": 1060,
+      "h": 640,
+      "title": "Logo",
+      "page": "p-dark-screens"
+    },
+    "BrandIconSizesDark.dc.html": {
+      "x": 1180,
+      "y": 3560,
+      "w": 1060,
+      "h": 666,
+      "title": "App icon and menu bar",
+      "page": "p-dark-screens"
+    },
+    "BrandFamilyDark.dc.html": {
+      "x": 2360,
+      "y": 3560,
+      "w": 1060,
+      "h": 640,
+      "title": "Next to the family",
+      "page": "p-dark-screens"
+    },
+    "SheetRunJobDark.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Run Job: in the app in part",
+      "page": "p-dark-states"
+    },
+    "SheetRunParentDark.dc.html": {
+      "x": 1180,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Run Parent: in the app in part",
+      "page": "p-dark-states"
+    },
+    "SheetApplyDark.dc.html": {
+      "x": 2360,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Apply Plan: in the app",
+      "page": "p-dark-states"
+    },
+    "SheetRollbackDark.dc.html": {
+      "x": 3540,
+      "y": 0,
+      "w": 1060,
+      "h": 720,
+      "title": "Confirm sheet, Rollback Latest: in the app",
+      "page": "p-dark-states"
+    },
+    "IssueFlowDark.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1756,
+      "h": 1430,
+      "title": "A failed job, every card: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "IssuePlacesDark.dc.html": {
+      "x": 0,
+      "y": 1550,
+      "w": 2058,
+      "h": 910,
+      "title": "A failed job, what the other places show: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandAskDark.dc.html": {
+      "x": 0,
+      "y": 2780,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, before it is sent: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandRunningDark.dc.html": {
+      "x": 1180,
+      "y": 2780,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, sending: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandDoneDark.dc.html": {
+      "x": 2360,
+      "y": 2780,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, with the agent: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandFixedDark.dc.html": {
+      "x": 3540,
+      "y": 2780,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, fixed: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandAgainDark.dc.html": {
+      "x": 0,
+      "y": 3620,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, failed again: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandQuietDark.dc.html": {
+      "x": 1180,
+      "y": 3620,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, no news: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandFailedDark.dc.html": {
+      "x": 2360,
+      "y": 3620,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, not sent: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "HandUnsureDark.dc.html": {
+      "x": 3540,
+      "y": 3620,
+      "w": 1060,
+      "h": 720,
+      "title": "Hand to agent, not sure it was sent: in the app in part",
+      "page": "p-dark-issue"
+    },
+    "AppleAudit.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 530,
+      "h": 400,
+      "title": "Mini Host against Apple's guideline: the owner kept the own look",
+      "page": "p-old"
+    },
+    "AppleTokens.dc.html": {
+      "x": 650,
+      "y": 0,
+      "w": 670,
+      "h": 735,
+      "title": "Tokens, the first look and native: the owner kept the own colours",
+      "page": "p-old"
+    },
+    "AppleChoiceIcon.dc.html": {
+      "x": 0,
+      "y": 855,
+      "w": 530,
+      "h": 230,
+      "title": "Choice 3, app icon: the owner picked the Mac mini drawing",
+      "page": "p-old"
+    },
+    "AppleChoiceSystem.dc.html": {
+      "x": 650,
+      "y": 855,
+      "w": 530,
+      "h": 165,
+      "title": "Choice 4, oldest macOS: the owner picked macOS 26, for a native build",
+      "page": "p-old"
+    }
+  },
+  "order": [
+    "Decide.dc.html",
+    "MapFlows.dc.html",
+    "MapFlowsOther.dc.html",
+    "OverviewLight.dc.html",
+    "MenuBarLight.dc.html",
+    "MenuTwoMachines.dc.html",
+    "FirstLoadOverview.dc.html",
+    "CliMissing.dc.html",
+    "ManyFailedOverview.dc.html",
+    "StaleOverview.dc.html",
+    "StaleMenu.dc.html",
+    "OverviewNotSetUp.dc.html",
+    "SetupNotSetUp.dc.html",
+    "JobsLight.dc.html",
+    "JobsPaneClosed.dc.html",
+    "FirstLoadJobs.dc.html",
+    "EmptyJobs.dc.html",
+    "EmptySearch.dc.html",
+    "FewJobs.dc.html",
+    "ManyJobs.dc.html",
+    "JobsNoResult.dc.html",
+    "JobHistoryNone.dc.html",
+    "JobHistoryUnknown.dc.html",
+    "JobLogOld.dc.html",
+    "BadRecordJobs.dc.html",
+    "JourneyStale.dc.html",
+    "StaleJobs.dc.html",
+    "RefreshingJobs.dc.html",
+    "MotionRefresh.dc.html",
+    "MotionPane.dc.html",
+    "JobsLogos.dc.html",
+    "LogoApp.dc.html",
+    "LogoProgram.dc.html",
+    "LogoWord.dc.html",
+    "LogoNone.dc.html",
+    "LogoPick.dc.html",
+    "LogoPickNone.dc.html",
+    "LogoChosen.dc.html",
+    "JourneyHand.dc.html",
+    "IssueFlowLight.dc.html",
+    "HandDetails.dc.html",
+    "HandAskLight.dc.html",
+    "HandText.dc.html",
+    "HandRunningLight.dc.html",
+    "HandSent.dc.html",
+    "HandDoneLight.dc.html",
+    "HandFixedLight.dc.html",
+    "HandAgainLight.dc.html",
+    "HandQuietLight.dc.html",
+    "HandAskAgain.dc.html",
+    "HandFailedLight.dc.html",
+    "HandUnsureLight.dc.html",
+    "HandClosed.dc.html",
+    "HandDismiss.dc.html",
+    "HandTwo.dc.html",
+    "HandTwoSent.dc.html",
+    "HandViewOnly.dc.html",
+    "MotionSend.dc.html",
+    "JourneyRunAgain.dc.html",
+    "SheetRunJobLight.dc.html",
+    "SheetRunParentLight.dc.html",
+    "RunRunning.dc.html",
+    "RunDone.dc.html",
+    "RunFailed.dc.html",
+    "IssuePlacesLight.dc.html",
+    "OverviewAgent.dc.html",
+    "OverviewQuiet.dc.html",
+    "OverviewAgain.dc.html",
+    "OverviewFixed.dc.html",
+    "MenuAgent.dc.html",
+    "MenuQuiet.dc.html",
+    "MotionFailed.dc.html",
+    "MotionSheet.dc.html",
+    "NetworkLight.dc.html",
+    "NetworkScrolledLight.dc.html",
+    "NetOffline.dc.html",
+    "NetNodeDown.dc.html",
+    "NetTunnelDown.dc.html",
+    "NetRouterBlind.dc.html",
+    "StaleNetwork.dc.html",
+    "AllAddressesLight.dc.html",
+    "CliBadJson.dc.html",
+    "NoAddresses.dc.html",
+    "ManyAddresses.dc.html",
+    "SetupLight.dc.html",
+    "SetupScrolledLight.dc.html",
+    "EmptyPlan.dc.html",
+    "CliCrashed.dc.html",
+    "JourneyApply.dc.html",
+    "SheetApplyLight.dc.html",
+    "ApplyRunning.dc.html",
+    "ApplyDone.dc.html",
+    "ApplyFailed.dc.html",
+    "ApplyRefused.dc.html",
+    "SheetBlocked.dc.html",
+    "SheetReasons.dc.html",
+    "JourneyUndo.dc.html",
+    "ApplyCutOff.dc.html",
+    "SheetReading.dc.html",
+    "SheetRollbackLight.dc.html",
+    "RollbackRunning.dc.html",
+    "RollbackDone.dc.html",
+    "RollbackFailed.dc.html",
+    "StuckChange.dc.html",
+    "NeedsYouLight.dc.html",
+    "NeedsYouChosen.dc.html",
+    "EmptyNeedsYou.dc.html",
+    "NeedsYouDisk.dc.html",
+    "PasswordNeeded.dc.html",
+    "PermissionTerminal.dc.html",
+    "NeedsYouStuck.dc.html",
+    "NeedsYouRestore.dc.html",
+    "DecideNodes.dc.html",
+    "NodePicker.dc.html",
+    "NodesMenu.dc.html",
+    "NodesJobsAir.dc.html",
+    "NodesViewOnly.dc.html",
+    "NodesPane.dc.html",
+    "NodeStates.dc.html",
+    "NodesAsleep.dc.html",
+    "NodesNeedsYou.dc.html",
+    "NetworkDevices.dc.html",
+    "NodesOneMac.dc.html",
+    "SettingsLight.dc.html",
+    "SettingsNoFile.dc.html",
+    "SettingsOneMac.dc.html",
+    "AboutLight.dc.html",
+    "AboutToolOld.dc.html",
+    "OtherLayers.dc.html",
+    "FirstPath.dc.html",
+    "FirstScreen.dc.html",
+    "FirstReads.dc.html",
+    "FirstSample.dc.html",
+    "FirstFilling.dc.html",
+    "FirstFillingMore.dc.html",
+    "FirstOverview.dc.html",
+    "FirstNone.dc.html",
+    "FirstMany.dc.html",
+    "FirstJobs.dc.html",
+    "FirstGroups.dc.html",
+    "FirstKept.dc.html",
+    "FirstPane.dc.html",
+    "FirstName.dc.html",
+    "FirstNamed.dc.html",
+    "FirstJobsPlain.dc.html",
+    "FirstSettings.dc.html",
+    "FirstJobsMany.dc.html",
+    "OtherOverview.dc.html",
+    "OtherJobs.dc.html",
+    "OtherNetwork.dc.html",
+    "OtherSetup.dc.html",
+    "OtherNeedsYou.dc.html",
+    "OtherSettings.dc.html",
+    "MoreNotNow.dc.html",
+    "MoreTwo.dc.html",
+    "OtherMenu.dc.html",
+    "OtherIssue.dc.html",
+    "OtherCopied.dc.html",
+    "OtherProblems.dc.html",
+    "OtherCommand.dc.html",
+    "OtherHanded.dc.html",
+    "OtherSettingsCommand.dc.html",
+    "OtherCards.dc.html",
+    "ManageAsk.dc.html",
+    "ManageFirst.dc.html",
+    "ManageRun.dc.html",
+    "ManageRunAsk.dc.html",
+    "ManageJob.dc.html",
+    "ManagePreview.dc.html",
+    "ManageChanged.dc.html",
+    "ManageOn.dc.html",
+    "ManageBack.dc.html",
+    "ManageTaken.dc.html",
+    "ManageMore.dc.html",
+    "ManageMoreOn.dc.html",
+    "ManageWholeOn.dc.html",
+    "ManageJobs.dc.html",
+    "ManageWhole.dc.html",
+    "ManageRestart.dc.html",
+    "ManagePassword.dc.html",
+    "ManageRestarted.dc.html",
+    "MachKinds.dc.html",
+    "MachWords.dc.html",
+    "DockJobs.dc.html",
+    "DockFailed.dc.html",
+    "DockStopped.dc.html",
+    "DockOff.dc.html",
+    "AddAddress.dc.html",
+    "AddAsking.dc.html",
+    "AddLinuxNeeds.dc.html",
+    "AddScript.dc.html",
+    "AddChecking.dc.html",
+    "AddLinuxReady.dc.html",
+    "AddMacNeeds.dc.html",
+    "AddMacReady.dc.html",
+    "AddNasNeeds.dc.html",
+    "AddNasReady.dc.html",
+    "AddTrueNeeds.dc.html",
+    "AddTrueReady.dc.html",
+    "MachOverview.dc.html",
+    "MachMenu.dc.html",
+    "MachJobs.dc.html",
+    "LinOverview.dc.html",
+    "LinJobs.dc.html",
+    "NasOverview.dc.html",
+    "MachNoAnswer.dc.html",
+    "SettingsFive.dc.html",
+    "MachList.dc.html",
+    "MachRights.dc.html",
+    "MachRightsMac.dc.html",
+    "MachRemove.dc.html",
+    "MachRemoved.dc.html",
+    "AddWrong.dc.html",
+    "AddAsleep.dc.html",
+    "AddTwice.dc.html",
+    "AddKeyRefused.dc.html",
+    "AddNotHeld.dc.html",
+    "AddNasRefused.dc.html",
+    "AddUpOnly.dc.html",
+    "AddNoPlace.dc.html",
+    "AddCopied.dc.html",
+    "LinScriptGone.dc.html",
+    "LinScriptChanged.dc.html",
+    "LinLineGone.dc.html",
+    "LinScriptOld.dc.html",
+    "AddAgain.dc.html",
+    "AddAgainChecking.dc.html",
+    "MoveSave.dc.html",
+    "FirstProfile.dc.html",
+    "FirstBadFile.dc.html",
+    "MoveArrived.dc.html",
+    "MoveNeedsYou.dc.html",
+    "MoveOpen.dc.html",
+    "LeaveList.dc.html",
+    "LeaveLeft.dc.html",
+    "LeaveDone.dc.html",
+    "LeaveKept.dc.html",
+    "FirstRemoved.dc.html",
+    "EdgeCompanyDay.dc.html",
+    "EdgeCompanySetup.dc.html",
+    "EdgeLanguage.dc.html",
+    "FirstLate.dc.html",
+    "FirstRefused.dc.html",
+    "FirstFailed.dc.html",
+    "EdgeYesGone.dc.html",
+    "EdgeCompanyNow.dc.html",
+    "WideFirst.dc.html",
+    "WideScanHome.dc.html",
+    "WideSeen.dc.html",
+    "WidePale.dc.html",
+    "WideWayIn.dc.html",
+    "WideRight.dc.html",
+    "WideBackups.dc.html",
+    "WideVm.dc.html",
+    "WideUps.dc.html",
+    "WideMenu.dc.html",
+    "WideUpdates.dc.html",
+    "WideUpdatesOpen.dc.html",
+    "WideCertificate.dc.html",
+    "WideUse.dc.html",
+    "WideMapMachine.dc.html",
+    "WideMapWeb.dc.html",
+    "WideAtHome.dc.html",
+    "WideAtHomeOne.dc.html",
+    "WideAtHomeName.dc.html",
+    "WideAtHomeAgain.dc.html",
+    "WideAtHomeRaw.dc.html",
+    "WideAtHomeFind.dc.html",
+    "WideAtHomeOld.dc.html",
+    "WideAtHomeNone.dc.html",
+    "WideBroken.dc.html",
+    "WideStops.dc.html",
+    "WidePowerCut.dc.html",
+    "WideWifi.dc.html",
+    "WideTunnels.dc.html",
+    "WideGoodCopy.dc.html",
+    "WideHub.dc.html",
+    "WideServerAway.dc.html",
+    "WideMemoryFull.dc.html",
+    "WideLaptop.dc.html",
+    "WideLaptopTwoAnswers.dc.html",
+    "WideNewThing.dc.html",
+    "WideMapLook.dc.html",
+    "WideGroups.dc.html",
+    "WideGroupsFine.dc.html",
+    "WideGroupsUnread.dc.html",
+    "WideJourney.dc.html",
+    "WideWhere.dc.html",
+    "WideDevices.dc.html",
+    "WideRules.dc.html",
+    "WideScan.dc.html",
+    "WideLevels.dc.html",
+    "WideLevelsTwo.dc.html",
+    "WidePlaces.dc.html",
+    "WideStates.dc.html",
+    "WideMap.dc.html",
+    "WideMapService.dc.html",
+    "WideMapMoved.dc.html",
+    "WideMapOne.dc.html",
+    "WideMapFour.dc.html",
+    "WideMapTwelve.dc.html",
+    "WideMapTwenty.dc.html",
+    "WideMapCluster.dc.html",
+    "WideMapNoRouter.dc.html",
+    "WideMapOld.dc.html",
+    "WideMapList.dc.html",
+    "WidePorts.dc.html",
+    "WidePortsNone.dc.html",
+    "WideReport.dc.html",
+    "WideReportMonth.dc.html",
+    "WideReportNetwork.dc.html",
+    "WideReportProtection.dc.html",
+    "WideReportFirstWeek.dc.html",
+    "WideReportGap.dc.html",
+    "WideReportNotMeasured.dc.html",
+    "CoverUI.dc.html",
+    "DesignLanguage.dc.html",
+    "Colours.dc.html",
+    "TypeSpacing.dc.html",
+    "ComponentTokens.dc.html",
+    "IconsPillsButtons.dc.html",
+    "CardsTable.dc.html",
+    "DetailSheetLog.dc.html",
+    "StateParts.dc.html",
+    "TodayStrip.dc.html",
+    "StatesMatrix.dc.html",
+    "CoverBrand.dc.html",
+    "BrandLogo.dc.html",
+    "BrandConstruction.dc.html",
+    "BrandIconSizes.dc.html",
+    "BrandWrongUse.dc.html",
+    "BrandColour.dc.html",
+    "BrandTypeIcons.dc.html",
+    "BrandWords.dc.html",
+    "BrandFamily.dc.html",
+    "BrandGraphics.dc.html",
+    "BrandDemoVideo.dc.html",
+    "CoverTechnical.dc.html",
+    "TechMap.dc.html",
+    "TechStateRun.dc.html",
+    "TechStateRunTable.dc.html",
+    "TechStateRefresh.dc.html",
+    "TechStateRefreshTable.dc.html",
+    "TechStateSheet.dc.html",
+    "TechStateSheetTable.dc.html",
+    "TechStateHandoff.dc.html",
+    "TechStateHandoffAgain.dc.html",
+    "TechStateHandoffTable.dc.html",
+    "TechStateHandoffTable2.dc.html",
+    "TechStateHandoffTable3.dc.html",
+    "TechStateHandoffTable4.dc.html",
+    "TechStateHandoffTable5.dc.html",
+    "TechStateNode.dc.html",
+    "TechStateNodeTable.dc.html",
+    "TechStateNodeTable2.dc.html",
+    "TechStateSetup.dc.html",
+    "TechStateSetupStart.dc.html",
+    "TechStateSetupTable.dc.html",
+    "TechStateSetupTable2.dc.html",
+    "TechStateSetupTable3.dc.html",
+    "TechStateSetupTable4.dc.html",
+    "TechMatrixSetup.dc.html",
+    "TechMatrixSetup2.dc.html",
+    "TechStateAdd.dc.html",
+    "TechStateAddTable.dc.html",
+    "TechStateAddTable2.dc.html",
+    "TechMatrixAdd.dc.html",
+    "TechStateThing.dc.html",
+    "TechStateThingNotOurs.dc.html",
+    "TechStateThingTable.dc.html",
+    "TechMatrixThing.dc.html",
+    "TechStateApply.dc.html",
+    "TechStateApplyKilled.dc.html",
+    "TechStateApplyTable.dc.html",
+    "TechStateApplyTable2.dc.html",
+    "TechStateLock.dc.html",
+    "TechStateLockTable.dc.html",
+    "TechStateRestorePhase.dc.html",
+    "TechStateRestorePhaseTable.dc.html",
+    "TechStateHost.dc.html",
+    "TechStateHostUpgrade.dc.html",
+    "TechStateHostRestore.dc.html",
+    "TechStateHostTable.dc.html",
+    "TechStateHostTable2.dc.html",
+    "TechStateDevice.dc.html",
+    "TechStateDeviceTable.dc.html",
+    "TechStateJob.dc.html",
+    "TechStateJobUpdate.dc.html",
+    "TechStateJobRetire.dc.html",
+    "TechStateJobTable.dc.html",
+    "TechStateJobTable2.dc.html",
+    "TechDataDeclared.dc.html",
+    "TechDataStored.dc.html",
+    "TechDataLive.dc.html",
+    "TechDataFacts.dc.html",
+    "TechDataFiles.dc.html",
+    "TechDataSchemas.dc.html",
+    "TechDataNodes.dc.html",
+    "TechTypesConfig.dc.html",
+    "TechTypesConfigNetwork.dc.html",
+    "TechTypesConfigMachine.dc.html",
+    "TechTypesConfigSettings.dc.html",
+    "TechTypesStatus.dc.html",
+    "TechTypesDoctor.dc.html",
+    "TechTypesPlan.dc.html",
+    "TechTypesJournal.dc.html",
+    "TechTypesTopology.dc.html",
+    "TechTypesNetwork.dc.html",
+    "TechTypesDevice.dc.html",
+    "TechTypesRestore.dc.html",
+    "TechTypesHistory.dc.html",
+    "TechTypesSwift.dc.html",
+    "TechTypesSwiftTable.dc.html",
+    "TechGoTypes.dc.html",
+    "TechSwiftTypes.dc.html",
+    "TechOverview.dc.html",
+    "TechContext.dc.html",
+    "TechContainers.dc.html",
+    "TechComponents.dc.html",
+    "TechSeqStatus.dc.html",
+    "TechSeqApply.dc.html",
+    "TechSeqRollback.dc.html",
+    "TechSeqRunJob.dc.html",
+    "TechSeqHand.dc.html",
+    "TechSeqRestore.dc.html",
+    "TechFlowRestore.dc.html",
+    "TechSeqDeviceAdd.dc.html",
+    "TechSeqDeviceRemove.dc.html",
+    "TechSeqNodes.dc.html",
+    "TechChangePath.dc.html",
+    "TechInstall.dc.html",
+    "TechTime.dc.html",
+    "TechFailures.dc.html",
+    "TechUseCases.dc.html",
+    "TechTrust.dc.html",
+    "TechRightsNodes.dc.html",
+    "TechForward.dc.html",
+    "TechMatrix.dc.html",
+    "TechMatrixRun.dc.html",
+    "TechMatrixRefresh.dc.html",
+    "TechMatrixSheet.dc.html",
+    "TechMatrixHandoff.dc.html",
+    "TechMatrixHandoff2.dc.html",
+    "TechMatrixHandoff3.dc.html",
+    "TechMatrixHandoff4.dc.html",
+    "TechMatrixApply.dc.html",
+    "TechMatrixApply2.dc.html",
+    "TechMatrixLock.dc.html",
+    "TechMatrixRestorePhase.dc.html",
+    "TechMatrixHost.dc.html",
+    "TechMatrixHost2.dc.html",
+    "TechMatrixDevice.dc.html",
+    "TechMatrixJob.dc.html",
+    "TechMatrixJob2.dc.html",
+    "TechMatrixNode.dc.html",
+    "TechMatrixNode2.dc.html",
+    "OverviewDark.dc.html",
+    "MenuBarDark.dc.html",
+    "JobsDark.dc.html",
+    "NetworkDark.dc.html",
+    "NetworkScrolledDark.dc.html",
+    "AllAddressesDark.dc.html",
+    "SetupDark.dc.html",
+    "SetupScrolledDark.dc.html",
+    "NeedsYouDark.dc.html",
+    "SettingsDark.dc.html",
+    "AboutDark.dc.html",
+    "BrandLogoDark.dc.html",
+    "BrandIconSizesDark.dc.html",
+    "BrandFamilyDark.dc.html",
+    "SheetRunJobDark.dc.html",
+    "SheetRunParentDark.dc.html",
+    "SheetApplyDark.dc.html",
+    "SheetRollbackDark.dc.html",
+    "IssueFlowDark.dc.html",
+    "IssuePlacesDark.dc.html",
+    "HandAskDark.dc.html",
+    "HandRunningDark.dc.html",
+    "HandDoneDark.dc.html",
+    "HandFixedDark.dc.html",
+    "HandAgainDark.dc.html",
+    "HandQuietDark.dc.html",
+    "HandFailedDark.dc.html",
+    "HandUnsureDark.dc.html",
+    "AppleAudit.dc.html",
+    "AppleTokens.dc.html",
+    "AppleChoiceIcon.dc.html",
+    "AppleChoiceSystem.dc.html"
+  ],
+  "notes": {
+    "row-p-review-0": {
+      "x": 0,
+      "y": -154,
+      "text": "Open choices\nNothing is open. The six screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
+      "page": "p-review",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-map-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Every flow\nWritten by ../map-board from the flow map: each flow, its boards, and how far each one is.",
+      "page": "p-map",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-first-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Overview and the menu bar\nWhat the owner sees first. All machines, 67 jobs. Names, times and counts are sample data.",
+      "page": "p-first",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-first-1": {
+      "x": 0,
+      "y": 910,
+      "text": "The first start, and no helper",
+      "page": "p-first",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-first-2": {
+      "x": 0,
+      "y": 1950,
+      "text": "Much is wrong, or the numbers are old",
+      "page": "p-first",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-first-3": {
+      "x": 0,
+      "y": 2990,
+      "text": "A Mac without host-tools.toml\nThe parts that nobody named say so in gray, and nothing counts as a fault.",
+      "page": "p-first",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-jobs-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Jobs",
+      "page": "p-jobs",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-jobs-1": {
+      "x": 0,
+      "y": 910,
+      "text": "First load, empty, few, many",
+      "page": "p-jobs",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-jobs-2": {
+      "x": 0,
+      "y": 2790,
+      "text": "What a job can say",
+      "page": "p-jobs",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-jobs-3": {
+      "x": 0,
+      "y": 4670,
+      "text": "Old numbers",
+      "page": "p-jobs",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-logos-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Jobs with logos, and why",
+      "page": "p-logos",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-logos-1": {
+      "x": 0,
+      "y": 1750,
+      "text": "Change Logo",
+      "page": "p-logos",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-issue-0": {
+      "x": 0,
+      "y": -130,
+      "text": "The way through\nOne card in the pane that changes in place. The purple ring is the click, the arrow says what it does.",
+      "page": "p-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-issue-1": {
+      "x": 0,
+      "y": 2444,
+      "text": "Before it is sent",
+      "page": "p-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-issue-2": {
+      "x": 0,
+      "y": 3484,
+      "text": "With the agent, and what comes back",
+      "page": "p-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-issue-3": {
+      "x": 0,
+      "y": 5364,
+      "text": "It was not sent, nobody knows, or the Mac restarted",
+      "page": "p-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-issue-4": {
+      "x": 0,
+      "y": 6404,
+      "text": "Two at once, and a machine that Mini Host can only look at",
+      "page": "p-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-issue-5": {
+      "x": 0,
+      "y": 7444,
+      "text": "Motion",
+      "page": "p-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-again-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Run it again",
+      "page": "p-again",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-again-1": {
+      "x": 0,
+      "y": 2574,
+      "text": "What the other places say about a failed job",
+      "page": "p-again",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-again-2": {
+      "x": 0,
+      "y": 5204,
+      "text": "Motion",
+      "page": "p-again",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-net-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Network",
+      "page": "p-net",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-net-1": {
+      "x": 0,
+      "y": 910,
+      "text": "Network trouble",
+      "page": "p-net",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-net-2": {
+      "x": 0,
+      "y": 2790,
+      "text": "All addresses, opened from Network",
+      "page": "p-net",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-setup-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Setup",
+      "page": "p-setup",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-setup-1": {
+      "x": 0,
+      "y": 910,
+      "text": "Apply",
+      "page": "p-setup",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-setup-2": {
+      "x": 0,
+      "y": 3693,
+      "text": "Undo a change that stopped halfway",
+      "page": "p-setup",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-needs-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Needs You",
+      "page": "p-needs",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-needs-1": {
+      "x": 0,
+      "y": 910,
+      "text": "A password",
+      "page": "p-needs",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-needs-2": {
+      "x": 0,
+      "y": 1950,
+      "text": "Something stopped and waits",
+      "page": "p-needs",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-nodes-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Decided\nBy the owner on 22 Dec.",
+      "page": "p-nodes",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-nodes-1": {
+      "x": 0,
+      "y": 985,
+      "text": "Pick a machine",
+      "page": "p-nodes",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-nodes-2": {
+      "x": 0,
+      "y": 2790,
+      "text": "A machine that does not answer",
+      "page": "p-nodes",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-nodes-3": {
+      "x": 0,
+      "y": 4650,
+      "text": "A device comes or goes, and only one Mac",
+      "page": "p-nodes",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-settings-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Settings",
+      "page": "p-settings",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-settings-1": {
+      "x": 0,
+      "y": 910,
+      "text": "About",
+      "page": "p-settings",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-0": {
+      "x": 0,
+      "y": -154,
+      "text": "What this is\nIn the app in part: the first day on a Mac without settings. The app on the Mac of somebody who is not the owner: look first, manage later. Noa is made up.",
+      "page": "p-other",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-1": {
+      "x": 0,
+      "y": 750,
+      "text": "1. First open\nSecond version. One button, then Overview with real data at once. No account, no root, no wizard.",
+      "page": "p-other",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-2": {
+      "x": 0,
+      "y": 4126,
+      "text": "2. Names and groups, later\nWhere the person sees them: one quiet line in Jobs, a name changed in its own row. Not now hides the line, Settings keeps the way back.",
+      "page": "p-other",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-day-0": {
+      "x": 0,
+      "y": -130,
+      "text": "3. Every day\nThe same pages with fewer parts.",
+      "page": "p-other-day",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-day-1": {
+      "x": 0,
+      "y": 1726,
+      "text": "Another machine, or not\nThe row at the end of Overview is gone after Not now, and after the second machine. Settings always has the way.",
+      "page": "p-other-day",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-fails-0": {
+      "x": 0,
+      "y": -130,
+      "text": "4. A job fails\nThe start is: copy the text. A command or a webhook is a choice in Settings.",
+      "page": "p-other-fails",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-fails-1": {
+      "x": 0,
+      "y": 2820,
+      "text": "5. Let it change things\nA second, separate yes. Every change is shown first, and can be taken back.",
+      "page": "p-other-fails",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-later-0": {
+      "x": 0,
+      "y": -130,
+      "text": "5. A job of the whole Mac\nA third switch, off at the start. macOS asks for the password each time.",
+      "page": "p-other-later",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-0": {
+      "x": 0,
+      "y": -130,
+      "text": "6. What has a place\nThe same words and the same cards for every kind. What a maker does not document is not promised.",
+      "page": "p-other-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-1": {
+      "x": 0,
+      "y": 830,
+      "text": "Docker on this Mac\nIt is found by itself. A container is a row in Jobs like every other job.",
+      "page": "p-other-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-2": {
+      "x": 0,
+      "y": 1870,
+      "text": "Add a machine, first the address\nOne sheet for every kind. The app finds out what it is.",
+      "page": "p-other-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-3": {
+      "x": 0,
+      "y": 2910,
+      "text": "A Linux machine, at home or in the cloud\nOne command. The key can run one small script that only reads, and the script can be opened first.",
+      "page": "p-other-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-4": {
+      "x": 0,
+      "y": 3950,
+      "text": "Another Mac",
+      "page": "p-other-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-5": {
+      "x": 0,
+      "y": 4990,
+      "text": "A NAS",
+      "page": "p-other-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-day-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Every day\nThe card at the top of the sidebar picks one machine, or all.",
+      "page": "p-other-machines-day",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-day-1": {
+      "x": 0,
+      "y": 2590,
+      "text": "The list, and what Mini Host may do\nEvery machine starts with only looking.",
+      "page": "p-other-machines-day",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-fail-0": {
+      "x": 0,
+      "y": -130,
+      "text": "While it is added",
+      "page": "p-other-machines-fail",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-machines-fail-1": {
+      "x": 0,
+      "y": 2590,
+      "text": "Later, something is wrong with the script or its line\nThe last numbers stay, in gray. The same command repairs all of them.",
+      "page": "p-other-machines-fail",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-move-0": {
+      "x": 0,
+      "y": -130,
+      "text": "7. A new Mac\nThe profile comes over. What it cannot carry stands on Needs You.",
+      "page": "p-other-move",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-move-1": {
+      "x": 0,
+      "y": 2590,
+      "text": "8. Leave\nWhat goes, what stays. The jobs keep running.",
+      "page": "p-other-move",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-edge-0": {
+      "x": 0,
+      "y": -130,
+      "text": "A Mac of a company",
+      "page": "p-other-edge",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-edge-1": {
+      "x": 0,
+      "y": 910,
+      "text": "Another language\nThe words of the app stay English. Dates and numbers follow the Mac.",
+      "page": "p-other-edge",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-edge-2": {
+      "x": 0,
+      "y": 1950,
+      "text": "The first read does not get everything",
+      "page": "p-other-edge",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-other-edge-3": {
+      "x": 0,
+      "y": 2990,
+      "text": "What was allowed does not count any more\nEach start looks at the yes and at who manages the Mac. If one is missing, the app only looks, and says so.",
+      "page": "p-other-edge",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-first-0": {
+      "x": 0,
+      "y": -154,
+      "text": "Open, then scan\nOne board for each story of ../wide/PLACES.md, in the order of the journey. ../wide-boards writes every board of the pages 10.",
+      "page": "p-wide-first",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-first-1": {
+      "x": 0,
+      "y": 910,
+      "text": "See my home",
+      "page": "p-wide-first",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-connect-0": {
+      "x": 0,
+      "y": -130,
+      "text": "One right at a time",
+      "page": "p-wide-connect",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-connect-1": {
+      "x": 0,
+      "y": 910,
+      "text": "Now the machines say more",
+      "page": "p-wide-connect",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-every-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Five seconds",
+      "page": "p-wide-every",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-every-1": {
+      "x": 0,
+      "y": 630,
+      "text": "When there is time",
+      "page": "p-wide-every",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-every-2": {
+      "x": 0,
+      "y": 2196,
+      "text": "The side panel of Home\nThe owner said yes to this panel. A machine with its services, and one level deeper a web server with its addresses.",
+      "page": "p-wide-every",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-every-3": {
+      "x": 0,
+      "y": 3260,
+      "text": "Devices at home\nA press on the router or on a Wi-Fi point opens it. The names stay on this Mac.",
+      "page": "p-wide-every",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-trouble-0": {
+      "x": 0,
+      "y": -130,
+      "text": "On the map",
+      "page": "p-wide-trouble",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-trouble-1": {
+      "x": 0,
+      "y": 910,
+      "text": "On its page",
+      "page": "p-wide-trouble",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-trouble-2": {
+      "x": 0,
+      "y": 1950,
+      "text": "On Machines, no story shows it",
+      "page": "p-wide-trouble",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-new-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Next month",
+      "page": "p-wide-new",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-new-1": {
+      "x": 0,
+      "y": 910,
+      "text": "All groups, the other form of Home\nNine groups, each with one next step. The two cards on top wait for their pages.",
+      "page": "p-wide-new",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-how-0": {
+      "x": 0,
+      "y": -154,
+      "text": "The journey, the places, the devices\nThe words of the first two come from ../wide/PLACES.md. The rules of the devices stand there too, under Device signs.",
+      "page": "p-wide-how",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-how-1": {
+      "x": 0,
+      "y": 1650,
+      "text": "How things are shown",
+      "page": "p-wide-how",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-how-2": {
+      "x": 0,
+      "y": 3566,
+      "text": "One thing\nThe same storage box in four places, and its eight states: sm-thing of the simulator.",
+      "page": "p-wide-how",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-how-3": {
+      "x": 0,
+      "y": 4896,
+      "text": "The map, more and less",
+      "page": "p-wide-how",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-how-4": {
+      "x": 0,
+      "y": 7616,
+      "text": "Not all is known",
+      "page": "p-wide-how",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-how-5": {
+      "x": 0,
+      "y": 8656,
+      "text": "The same facts without a picture",
+      "page": "p-wide-how",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-reports-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Ports on this Mac\nStates that no story shows. Use of each part stands on the page every day.",
+      "page": "p-wide-reports",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-reports-1": {
+      "x": 0,
+      "y": 910,
+      "text": "Reports",
+      "page": "p-wide-reports",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-wide-reports-2": {
+      "x": 0,
+      "y": 1950,
+      "text": "Reports, when data is missing",
+      "page": "p-wide-reports",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-ui-foundations-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Start here",
+      "page": "p-ui-foundations",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-ui-foundations-1": {
+      "x": 0,
+      "y": 1665,
+      "text": "Design language\nThe ideas behind the look, and the rules of the page. Everything below builds on them.",
+      "page": "p-ui-foundations",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-ui-foundations-2": {
+      "x": 0,
+      "y": 3095,
+      "text": "Tokens\nEvery shared value, named by its job.",
+      "page": "p-ui-foundations",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-ui-foundations-3": {
+      "x": 0,
+      "y": 4533,
+      "text": "Components\nEvery shared part. ../screen-boards draws them with the same styles as the pages.",
+      "page": "p-ui-foundations",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-ui-foundations-4": {
+      "x": 0,
+      "y": 6673,
+      "text": "What the app does today in each state\nRead from the Swift code. How each state looks stands on the pages before this one.",
+      "page": "p-ui-foundations",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-brand-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Start here",
+      "page": "p-brand",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-brand-1": {
+      "x": 0,
+      "y": 1010,
+      "text": "Logo\nComes from logo.svg, next to this canvas in docs/design.",
+      "page": "p-brand",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-brand-2": {
+      "x": 0,
+      "y": 2115,
+      "text": "Colour, type, words\nEvery value comes from tokens.json. The rules in short text: BRAND.md.",
+      "page": "p-brand",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-brand-3": {
+      "x": 0,
+      "y": 3220,
+      "text": "Family",
+      "page": "p-brand",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-brand-4": {
+      "x": 0,
+      "y": 4180,
+      "text": "Graphics\nDecided on 22 Dec: the logo on top, the app below it.",
+      "page": "p-brand",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-brand-5": {
+      "x": 0,
+      "y": 5512,
+      "text": "Demo video\nDecided on 22 Dec: a tour of about 60 seconds. The storyboard is here, the video is not made yet.",
+      "page": "p-brand",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-machines-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Start here",
+      "page": "p-tech-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-machines-1": {
+      "x": 0,
+      "y": 1545,
+      "text": "Map",
+      "page": "p-tech-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-machines-2": {
+      "x": 0,
+      "y": 3310,
+      "text": "State machines\nOne line per machine: the drawing first, then the table. Grey table rows keep the state: a refusal or no change.",
+      "page": "p-tech-machines",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-setup-0": {
+      "x": 0,
+      "y": -130,
+      "text": "First start\nDrawn, not in the app yet: the machine sm-setup of the pages 8, its table and its tests.",
+      "page": "p-tech-setup",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-setup-1": {
+      "x": 0,
+      "y": 5421,
+      "text": "Add a machine\nDrawn, not in the app yet: the machine sm-add of the sheet, its table and its tests.",
+      "page": "p-tech-setup",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-setup-2": {
+      "x": 0,
+      "y": 8677,
+      "text": "A thing at home\nIn the app in part: the machine sm-thing, its table and its tests.",
+      "page": "p-tech-setup",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-machines-mac-0": {
+      "x": 0,
+      "y": -154,
+      "text": "State machines\nOne line per machine: the drawing first, then the table. Grey table rows keep the state: a refusal or no change.",
+      "page": "p-tech-machines-mac",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-data-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Data\nRecords (ERD) by owner, where a fact comes from, how long a file lives.",
+      "page": "p-tech-data",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-types-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Types\nThe classes, checked against the code.",
+      "page": "p-tech-types",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-flows-0": {
+      "x": 0,
+      "y": -130,
+      "text": "C4\nThe whole thing in one picture, then closer each time. The code level is the classes in Data.",
+      "page": "p-tech-flows",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-flows-1": {
+      "x": 0,
+      "y": 2281,
+      "text": "Flows\nWho talks to whom, in order. Time runs down.",
+      "page": "p-tech-flows",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-build-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Build, release, run\nA grey part marked planned does not exist yet.",
+      "page": "p-tech-build",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-build-1": {
+      "x": 0,
+      "y": 1326,
+      "text": "Other views",
+      "page": "p-tech-build",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-tech-tests-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Verification\nWhich test proves which move. A gap is a move that nothing tests.",
+      "page": "p-tech-tests",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-dark-screens-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Pages\nThe same boards as on the pages before, in the dark theme. ../sync writes them.",
+      "page": "p-dark-screens",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-dark-screens-1": {
+      "x": 0,
+      "y": 3430,
+      "text": "Logo on dark",
+      "page": "p-dark-screens",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-dark-states-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Confirm sheets",
+      "page": "p-dark-states",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-dark-issue-0": {
+      "x": 0,
+      "y": -130,
+      "text": "Every card, and the other places",
+      "page": "p-dark-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-dark-issue-1": {
+      "x": 0,
+      "y": 2650,
+      "text": "The window",
+      "page": "p-dark-issue",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-old-0": {
+      "x": 0,
+      "y": -154,
+      "text": "Apple look, not chosen\nNothing on this page is current. A look with Apple parts only, as a reference. The owner kept the own look on 22 Dec.",
+      "page": "p-old",
+      "kind": "note",
+      "maxW": 900
+    }
+  },
+  "annotations": [],
+  "launch": {
+    "view": "canvas",
+    "page": "p-review"
+  }
+}

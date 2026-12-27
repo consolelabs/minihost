@@ -1,0 +1,1009 @@
+#!/usr/bin/env python3
+"""Build the boards of the pages "8 For someone else": Mini Host on the Mac of a person who is not the owner.
+
+  other-boards           write every board below
+  other-boards --check   change nothing, exit 1 when a board is out of step
+
+The frame, the styles and the parts come from screen-boards. The person is made up: Noa, with a Mac mini and a MacBook, no
+Tailscale, 14 jobs. screen-boards refuses a word of the big home on these boards. The walks through
+the boards stand in canvas/walks.json, and walk-check plays them. The drawn devices come from devices/drawn.json, which
+devices/draw.mjs writes.
+"""
+import json
+import re
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sb = SourceFileLoader("screen_boards", str(HERE / "screen-boards")).load_module()
+CANVAS, END, TODO = sb.CANVAS, sb.END, sb.TODO
+esc, ic, btn, state, fact, sh, cd, two, low, line, setting, choose, links, job, folded, group, packet = (
+    sb.esc, sb.ic, sb.btn, sb.state, sb.fact, sb.sh, sb.cd, sb.two, sb.low, sb.line, sb.setting, sb.choose, sb.links, sb.job, sb.folded, sb.group, sb.packet)
+sign, kind, NO_SIGN = sb.sign, sb.kind, sb.NO_SIGN
+
+sb.SHAPES["photo"] = ('<path d="M3.900 2.500h8.200a2.300 2.300 0 0 1 2.300 2.300v6.400a2.300 2.300 0 0 1-2.300 2.300H3.900a2.300 2.300 0 0 1-2.300-2.300V4.800a2.300 2.300 0 0 1 2.300-2.300zM5.300 4.700a1.300 1.300 0 1 0 .01 0z'
+                      'M3.200 11.700h9.600L9.700 7.300 7.500 10.300 6.200 8.800z"/>')
+sb.SHAPES["mug"] = sb.SHAPES["tool"]
+sb.TILE |= {"photo": "home", "mug": "setup"}
+sb.SYSTEMS |= {"Photos": "photo", "Orders": "save", "Website": "network", "Homebrew": "mug", "From other apps": "overview", "Example GmbH": "secret", "Docker": "rack", "Shop": "money", "Home": "house"}
+sb.NODE |= {"both": ("All machines", "2 machines, 1 asleep"), "sample": ("Sample Mac", "Sample data"), "reads": ("Studio mini", "Reading..."), "noa": ("Studio mini", "Mac mini, always on"), "all5": ("All machines", "5 machines, 1 asleep"), "garage": ("Garage box", "Linux, only looks"), "garage_no": ("Garage box", "Linux, not readable"), "all4": ("All machines", "4 machines, 1 asleep"), "attic": ("Attic NAS", "Synology, only looks"), "shop": ("Shop server", "Linux, no answer"),
+            "gone": ("Studio mini", "Not watched"), "moved": ("New mini", "Mac mini, always on"), "work": ("Work MacBook", "A laptop, managed"), "de": ("Studio mini", "Mac mini, always on")}
+sb.ALONE |= {"sample", "reads", "noa", "gone", "moved", "work", "de"}
+
+# The style of the devices, with the lights in the colours of Mini Host. Then what these pages take over from Runnerpool: a title and the name of a group are
+# half bold, the rest is regular, and every gray is neutral. The boards of the owner and tokens.json keep their values until the app gets this too.
+DRAWN = json.loads((HERE / "devices" / "drawn.json").read_text())
+CSS = f"""{sb.CSS}
+{DRAWN["css"]}
+.dl{{--d-ok:var(--okd);--d-run:var(--acc);--d-bad:var(--erd)}}.dl.plain,.dl.offline{{--led:transparent}}.dl.plain circle[opacity],.dl.offline circle[opacity]{{display:none}}
+.dev{{width:44px;height:34px;flex:none;display:grid;place-items:center;color:var(--i4)}}
+.top h1,.sheet h2,.pc h2,.hello h1{{font-weight:600!important}}.sel b,.nav.on,.badge,.seg>span,.s.err,.b,.big b,.line b,.ms b,.none b,.ev b,.day .nw,.day .er{{font-weight:400!important}}
+.sheet .rw+.rw:before{{left:12px;right:12px}}.sheet .rw.set{{padding-left:12px;padding-right:12px}}
+.mh.light{{--side:#FAFAFA;--i2:#3C3C3C;--i3:#676767;--i4:#8A8A8A}}"""
+SHOWN = set()   # the pictures that a board took
+
+
+def dev(machine, light="plain", size="row"):
+    """The drawn device of a machine. light: plain (none, no word stands there), ready, sleeps (no colour), trouble, offline (pale). Without a value it is the outline Not known"""
+    if DRAWN["machines"][machine]["dev"] == "unknown":
+        return f'<span class="dev">{DRAWN["unknown"]}</span>'
+    key = f'{DRAWN["machines"][machine]["dev"]} {light} {size}'
+    if key not in DRAWN["svg"]:
+        sys.exit(f"other-boards: no picture {key!r}, add it to USED in devices/draw.mjs")
+    SHOWN.add(key)
+    return DRAWN["svg"][key]
+
+
+def word(machine):
+    return DRAWN["machines"][machine]["word"]
+
+
+def lead(pic, row):
+    """The same row, with a picture before its name"""
+    return row.replace(">", ">" + pic, 1)
+
+
+ONE_BAD = {"jobs": 1}
+PLIST = "~/Library/LaunchAgents/com.noa.photos.import.plist"
+FOLDER = "~/Library/Application Support/Mini Host"
+PAST = (.5, 1, 3, 4, 5, 6, 7, 7.5)
+NEXT = (8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)
+
+
+def window(view, text, body, pane=None, key="", node="noa", counts=ONE_BAD, **more):
+    return sb.window(view, text, body, pane, f"other-{key}", node, counts, **more)
+
+
+# ---------- the end: one column in the middle, no pages in the sidebar any more
+def acts(*right, left=""):
+    return f'<div style="display:flex;gap:8px;align-items:center;margin-top:4px">{left}<span style="flex:1"></span>{"".join(right)}</div>'
+
+
+def start(key, title, text, *parts, node, wide=600, top=54):
+    body = (f'<div style="width:{wide}px;margin:0 auto;padding-top:{top}px"><h1 style="font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.2">{esc(title)}</h1>'
+            f'<p style="font-size:13px;color:var(--i3);margin:5px 0 20px">{esc(text)}</p>{"".join(parts)}</div>')
+    return window("start", "", body, None, key, node, {}, pages=(), top="")
+
+
+def said(text):
+    return f'<p style="font-size:12px;color:var(--i3);padding:0 12px;margin:-4px 0 18px;line-height:1.5">{esc(text)}</p>'
+
+
+# ---------- names and groups
+def field(text, width=190, on=False):
+    ring = "box-shadow:0 0 0 1px var(--fil),0 0 0 4px var(--sel)" if on else "box-shadow:0 0 0 1px var(--cb)"
+    return f'<span style="width:{width}px;height:28px;border-radius:7px;background:var(--win);display:flex;align-items:center;padding:0 9px;font-size:13px;flex:none;{ring}">{esc(text)}{"<i style=width:1px;height:15px;background:var(--fil);margin-left:1px></i>" if on else ""}</span>'
+
+
+SW_ON = sb.SWITCH
+SW_OFF = '<span class="sw" style="background:var(--i4);transform:scaleX(-1)"></span>'   # mirrored: the knob of an off switch is on the left
+FIRST_CSS = "position:absolute;left:230px;top:96px;width:600px;height:528px;border-radius:16px;background:var(--win);box-shadow:0 0 0 .5px var(--cb),0 30px 80px rgba(20,30,60,.28),0 6px 18px rgba(20,30,60,.10);overflow:hidden"
+DOES = "See every job on your Mac, and know when one fails."
+LOOK, READS = "Look at this Mac", "What it reads"
+
+
+# ---------- the first start: a small window with one button, then Overview with real data
+def first(key, line_="It only looks. Nothing on your Mac is changed.", button=LOOK, extra="", sheet="", mac=("studio", "Studio mini"), sample=False):
+    """The first window: this Mac, one sentence, one button. line_: under the sentence. extra: one gray box above the button, when there is something to say. sample: the quiet way to look without own data"""
+    big = f'<span class="b p" style="height:38px;min-width:212px;border-radius:10px;font-size:14px">{esc(button)}</span>'
+    app = f'<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--i2)">{sb.LOGO.format(24)}Mini Host</div>'
+    this = f'<div style="font-size:13.5px;margin-top:8px">{esc(mac[1])}<span style="color:var(--i3);margin-left:9px">{word(mac[0])}, macOS 26</span></div>'
+    look = f'<div style="margin-top:10px;font-size:12px;color:var(--i3);display:flex;align-items:center;gap:5px">Just looking?{btn("Show sample data", None, "link")}</div>' if sample else ""
+    body = (f'<div style="height:100%;margin-top:-26px;padding:0 60px;display:flex;flex-direction:column;align-items:center;text-align:center">{app}<div style="margin-top:{14 if extra else 26}px">{dev(mac[0], size="first")}</div>{this}'
+            f'<h1 style="font-size:25px;letter-spacing:-.025em;line-height:1.22;margin:{16 if extra else 24}px 0 8px;max-width:360px">{esc(DOES)}</h1><p style="font-size:14px;line-height:1.45;color:var(--i3)">{esc(line_)}</p>'
+            f'{f"""<div style="width:440px;margin-top:16px;text-align:left">{extra}</div>""" if extra else ""}<div style="margin-top:{16 if extra else 26}px">{big}</div><div style="margin-top:{8 if extra else 12}px">{btn(READS, None, "link")}</div>{look}</div>')
+    return (f'<div class="mh light desk" data-screen="first" data-state="{key}">\n<div class="hello" style="{FIRST_CSS}"><div class="lights" style="padding-left:14px;position:relative">'
+            f'<i></i><i></i><i></i></div>{body}{sheet}</div>\n</div>')
+
+
+def box(bold, text):
+    return f'<div style="background:var(--sur);border-radius:12px;padding:11px 14px;font-size:12.5px;line-height:1.45;color:var(--i2)"><b style="display:block;font-weight:400;color:var(--i1)">{esc(bold)}</b>{esc(text)}</div>'
+
+
+def reads():
+    rows = (("This Mac", "Name, model and macOS, before you press"), ("Jobs", "LaunchAgents and LaunchDaemons, crontab -l"), ("How they ended", "launchctl list, launchctl print"), ("Disks", "df, diskutil list"), ("Network", "route, a ping to your router and to 1.1.1.1"),
+            ("Services", "Is Homebrew, Docker or Tailscale here?"), ("Logs", "Only the end, and only when you open a job"))
+    never = sb.words("It does not change, start or stop anything. It asks for no password and no account, and it sends your data nowhere.")
+    sheet_ = sb.sheet(READS, "", cd(*(low(n, t, width=110) for n, t in rows)), never, sb.words("The same list stands in Settings."), buttons=btn("Done", None, "p"), wide=500)
+    return first("reads", sample=True, sheet=sheet_.replace('class="veil"', 'class="veil" style="border-radius:16px"'))
+
+
+RAW = (("photos.import", "Failed"), ("photos.thumbs", "Healthy"), ("photos.album", "Healthy"), ("photos.backup", "Healthy"), ("orders.sync", "Healthy"), ("orders.invoices", "Healthy"), ("orders.stock", "Never run"), ("site.build", "Healthy"), ("site.certs", "Healthy"))
+RAW_ROW = two("photos.import failed", "Today 02:00, exit 1", state("Failed"), btn("Inspect"), lead=sign("photos.import"))
+READING = state("Reading", "run")
+
+
+def drawn_verdict(card, machine, light):
+    """The first card of Overview for one machine: the drawn device in place of the small sign. Its light is the state, and the title is the word for it"""
+    return re.sub(r'<span class="tile[^"]*">.*?</span>', lambda _: dev(machine, light, "head"), card, count=1)
+
+
+def band(*machines):
+    """Two machines, drawn. The light is the state, and its word stands beside it. One machine stands in the first card, and with three the list on Overview takes over"""
+    cells = "".join(f'<div style="flex:1;display:flex;align-items:center;gap:18px;min-width:0">{dev(key, light, "band")}<div style="display:grid;gap:2px;min-width:0"><span style="font-size:14px">{esc(name)}</span><small style="font-size:12px;color:var(--i3)">{word(key)}, macOS 26</small>{state(says, {"ready": "", "trouble": "err"}.get(light, "mute"))}</div></div>'
+                    for key, name, light, says in machines)
+    return f'<div class="cd" data-part="band" style="display:flex;gap:20px;padding:12px 16px">{cells}</div>\n'
+
+
+MORE = cd(two("Another machine?", "A Mac, a Linux machine or a NAS", btn("Not now", None, "link"), btn("Add a machine...")))
+
+
+def filling(more=False):
+    """Overview while the first read goes on. Each part comes when it is there, the others say that they are still read."""
+    if more:
+        big = sb.verdict("1 job needs a look", "photos.import failed at 02:00. Still reading: the disk Archive, the network.", TO_JOBS)
+        todo = sh("Needs your action") + cd(RAW_ROW, cls="lead2")
+        disk = disks((DISKS[0],), "Disks", part("Archive", "Found, the space is still read", READING))
+        health = cd(two("Jobs", "9 work, 1 failed, 1 never ran. 3 from other apps are hidden", fact("9 of 11 ok")), two("Network", "Asking your router", READING))
+        text, counts = "14 jobs. Still reading 2 parts", ONE_BAD
+    else:
+        big = sb.verdict("Reading your Mac...", "This takes a few seconds. You can look around already.", "", "clock", "")
+        todo = ""
+        disk = sh("Disks", "2 found") + cd(*(f'<div class="use"><p>{n}</p><div class="bar"></div><small>Reading the space</small></div>' for n in ("Macintosh HD", "Archive")))
+        health = cd(two("Jobs", "6 of 14 read, all 6 work", READING), two("Network", "After the jobs", state("Waiting", "mute")), two("Services", "Homebrew, Docker, Tailscale: is one of them here?", state("Waiting", "mute")))
+        text, counts = "14 jobs, 2 disks. Reading 3 parts", {}
+    return window("overview", text, drawn_verdict(big, "studio", "sleeps") + todo + disk + sh("Health") + health, None, "filling-more" if more else "filling", node="reads", counts=counts, reading=True)
+
+
+def first_day():
+    return overview("first-day", big=sb.verdict("1 job needs a look", "photos.import failed at 02:00. Everything else works.", TO_JOBS), todo=(RAW_ROW,), more=MORE)
+
+
+def sample():
+    """The same page with made up data. Every page of the sample has the line on top and the words in the sidebar"""
+    note = line("n", "Sample data.", "Nothing here comes from your Mac, and nothing is saved.", "Back to the start", "overview")
+    return overview("sample", note, sb.verdict("1 job needs a look", "photos.import failed at 02:00. Everything else works.", TO_JOBS), (RAW_ROW,), node="sample", text="Sample data: 14 jobs, 2 disks")
+
+
+def two_machines():
+    """The second machine is there: two devices, and nobody is asked for another one"""
+    return overview("two", big=sb.verdict("1 job needs a look", "Photo import failed at 02:00 on Studio mini. The MacBook sleeps, that is normal.", TO_JOBS), node="both", second=("air", "Noa's MacBook Air", "offline", "Asleep"), text="2 machines, 19 jobs, checked 07:50",
+                    health=cd(two("Jobs", "14 work, 1 failed, 1 never ran. 3 from other apps are hidden", fact("14 of 16 ok")), two("Network", "Online, through the router at 192.0.2.1", state("Online"))))
+
+
+def bare():
+    health = cd(two("Jobs", "None of yours. When macOS starts a program for you by itself, it shows here", fact("0")), two("Network", "Online, through the router at 192.0.2.1", state("Online")))
+    return overview("bare", big=sb.verdict("Everything works", "There are no jobs on this Mac yet. Mini Host watches the disk and the network.", "", "good", "ok"), todo=(), health=health, text="0 jobs, 1 disk, checked 07:50", disk=(("Macintosh HD", 38, "Internal, 494 GB"),), counts={}, more=MORE)
+
+
+SIXTY = (("photos.import", "Today 02:00, exit 1"), ("render.queue", "Today 06:40, exit 137"), ("mail.archive", "Yesterday 23:15, exit 2"))
+
+
+def sixty():
+    todo = (*(two(f"{n} failed", t, state("Failed"), btn("Inspect"), lead=sign(n)) for n, t in SIXTY), two("Render is 86% full", "Thunderbolt, 8 TB. The limit is 80%", state("Nearly full", "warn"), lead=kind("disk")))
+    health = cd(two("Jobs", "44 work, 3 failed, 1 never ran. 12 from other apps are hidden", fact("44 of 48 ok")), two("Network", "Online, through the router at 192.0.2.1", state("Online")))
+    return overview("sixty", big=sb.verdict("3 jobs and 1 disk need a look", "The other 45 jobs work, or did not run yet.", TO_JOBS), todo=todo, health=health, text="60 jobs, 3 disks, checked 07:50", disk=(*DISKS, ("Render", 86, "Thunderbolt, 8 TB. The limit is 80%")), counts={"jobs": 3, "needsYou": 1}, more=MORE)
+
+
+def late():
+    note = line("n", "The disk Archive has not answered yet.", "Everything else is here. Mini Host asks it again every 5 minutes.")
+    return overview("late", note, sb.verdict("1 job needs a look", "photos.import failed at 02:00. Everything else works.", TO_JOBS), (RAW_ROW,), text="14 jobs, 1 of 2 disks, checked 07:50", disk=(DISKS[0],), extra=part("Archive", "USB, 4 TB. It may be waking up", state("Not read yet", "mute")), more=MORE)
+
+
+def refused():
+    note = line("n", "The logs of 2 jobs could not be read.", "macOS did not let Mini Host into Documents.", "Open System Settings", "log")
+    return overview("refused", note, sb.verdict("1 job needs a look", "photos.import failed at 02:00. Everything else works.", TO_JOBS), (RAW_ROW,), more=MORE)
+
+
+# ---------- names and groups, in the list itself
+def quiet(bold, text, *buttons):
+    """One gray line above the list, with buttons of the page and not of an alert"""
+    paint = {"b": "background:var(--win)", "b p": "background:var(--fil)", "b link": "background:none"}
+    buttons = [re.sub(r'class="(b[^"]*)"', lambda m: f'class="{m[1]}" style="{paint[m[1]]}"', b) for b in buttons]
+    return f'<div class="line n" style="min-height:40px;padding-right:12px">{ic("overview", 14)}<div class="x"><b>{esc(bold)}</b> {esc(text)}</div>{"".join(buttons)}</div>\n'
+
+
+PROPOSE = quiet("These 9 jobs fit into 3 groups.", "Photos, Orders and Site, from their labels.", btn("Not now", None, "link"), btn("Show"))
+OTHERS = cd(f'<div class="rw">{sb.tile("mug")}<span class="n t">Homebrew</span>{fact("2 jobs")}{sb.CHEVRON}</div>', f'<div class="rw">{sb.tile("overview")}<span class="n t">From other apps</span>{fact("3 jobs, hidden until one fails")}{btn("Show", None, "link")}</div>', cls="lead2")
+RAW_DAY = dict(bad=((2, "photos.import"),))
+
+
+def raw_job(name, word, pick=None, **more):
+    return job(name, "", word, name == pick, run=False, **more)
+
+
+def raw_list(line_=PROPOSE):
+    """The list of the first day: the jobs of the person in one group, a failed one on top, the names are the ends of their labels"""
+    return strip(wide=sb.WIDE, **RAW_DAY) + tabs() + line_ + group("Yours", 9, *(raw_job(n, w) for n, w in RAW), note="1 failed") + OTHERS
+
+
+def grouped(pick=None, first="", names={}, field_="", wide=sb.WIDE, day=None):
+    """The same jobs in the groups that Mini Host proposed. field_: this job has its name in a field"""
+    def row(n, w):
+        if n == field_:
+            return f'<div class="rw on" style="gap:8px">{sign("Photo import")}{field("Photo import", 150, True)}{btn("Save name", None, "p")}{btn("Cancel")}<span class="n"></span>{state(w, None, "j")}</div>'
+        return raw_job(names.get(n, n), w, pick)
+    part_ = lambda name, key, note="": group(name, sum(n.startswith(key) for n, _ in RAW), *(row(n, w) for n, w in RAW if n.startswith(key)), note=note)
+    shown = cd(f'<div class="rw">{sb.tile("overview")}<span class="n t">Homebrew, and from other apps</span>{fact("5 jobs, as before")}</div>') if first else OTHERS
+    return strip(**{"wide": wide, **RAW_DAY, **(day or {})}) + (first or tabs()) + part_("Photos", "photos", "1 failed") + part_("Orders", "orders") + part_("Site", "site") + shown
+
+
+def raw_pane(name="photos.import", rename=True):
+    """The card of the failed job, with the way to another name right behind the name"""
+    card_ = card("Failed", "Stopped with exit 1", "The disk Archive was not there at 02:00. It is there now.", btn("Copy the problem", "copy", "p all") + OPEN, tail=MORE_LINKS, error=ERROR, bad=True)
+    under = '<div class="u" style="display:flex;justify-content:space-between"><span class="mono" style="font-size:10.5px">com.noa.photos.import</span>' + (btn("Rename", None, "link").replace('class="b link"', 'class="b link" style="height:auto"') if rename else "") + "</div>"
+    return card_.replace(sign("Photo import") + "<div><h2>Photo import</h2>", f"{sign(name)}<div><h2>{esc(name)}</h2>").replace(f'<div class="u">{HERE_}</div>', under)
+
+
+def first_jobs(key, body, detail="", **more):
+    return jobs(key, detail, body=body, **more)
+
+
+def sixty_jobs():
+    past = tuple(n / 6 for n in range(47) if n not in (12, 40))
+    day = sb.today("131 runs so far, 2 failed", "260 more to come", past, ((2, ""), (6.67, "render.queue")), tuple(n / 6 for n in range(49, 144)), wide=sb.WIDE)
+    line_ = quiet("41 of these jobs fit into 8 groups.", "Photos, Render, Mail, Orders and 4 more, from their labels.", btn("Not now", None, "link"), btn("Show"))
+    rest = ("backup.nightly", "Healthy"), ("feeds.refresh", "Healthy"), ("home.lights", "Running"), ("invoices.month", "Never run")
+    rows = [raw_job(n, "Failed", note=t.split(",")[0]) for n, t in SIXTY] + [raw_job(n, w) for n, w in rest] + [sb.show_more("Show 34 more", NO_SIGN)]
+    other = cd(f'<div class="rw">{sb.tile("mug")}<span class="n t">Homebrew</span>{fact("7 jobs")}{sb.CHEVRON}</div>', f'<div class="rw">{sb.tile("overview")}<span class="n t">From other apps</span>{fact("12 jobs, hidden until one fails")}{btn("Show", None, "link")}</div>', cls="lead2")
+    return first_jobs("sixty", day + sb.tabs("All", "All", "Failed 3", "Running 11") + line_ + group("Yours", 41, *rows, note="3 failed") + other, text="60 jobs, checked 07:50", counts={"jobs": 3, "needsYou": 1})
+
+
+# ---------- the whole first start on one paper
+def path():
+    k = .5
+    small = lambda body: f'<div class="small" style="width:{round(1060 * k)}px;height:{round(720 * k)}px"><div style="transform:scale({k})">{body.replace("mh light ", "mh ", 1)}</div></div>'
+    steps = (("1. Open the app", "A small window: what it does, that it only looks, one button.", first("path", sample=True)), ("2. Press the button", "The window grows into Overview at once. Each part comes when it is read, a failed job first.", filling(True)), ("3. That was it", "A few seconds later everything is there. No page with a result, no names, no Done.", first_day()))
+    cells = (f'<div><div class="gt" style="font-size:14px;color:var(--i1);margin-bottom:2px">{esc(t)}</div><p style="font-size:12.5px;color:var(--i3);margin-bottom:12px;min-height:36px">{esc(w)}</p>{small(b)}</div>' for t, w, b in steps)
+    return sb.paper(f"The first start, one click: {TODO}", "From opening the app to the state of the Mac. Before, it took three pages and three clicks, and the sidebar was empty on all of them.", sb.grid(f"repeat(3,{round(1060 * k)}px)", *cells, gap="28px"), 1714, 560)
+
+
+# ---------- every day
+TO_JOBS = btn("Open Jobs", None, "p")
+FAILED_ROW = two("Photo import failed", "Photos, today 02:00, exit 1", state("Failed"), btn("Inspect"), lead=sign("Photo import"))
+DISKS = (("Macintosh HD", 64, "Internal, 494 GB"), ("Archive", 71, "USB, 4 TB"))
+
+
+def disks(rows=DISKS, title="Disks", extra=""):
+    """extra: a disk that has no number yet"""
+    found_ = sb.storage(rows).replace("Storage, Mini", title)
+    return found_ if not extra else re.sub(r"<em>.*?</em>", f"<em>{len(rows) + 1} disks</em>", found_, count=1).replace("</div>\n", extra + "</div>\n", 1)
+
+
+def part(name, text, word):
+    return f'<div class="use"><p>{esc(name)}{word}</p><div class="bar"></div><small>{esc(text)}</small></div>'
+
+
+def overview(key="day", first="", big=None, todo=(FAILED_ROW,), health=None, text="14 jobs, 2 disks, checked 07:50", disk=DISKS, extra="", mac="studio", second=None, more="", drawn=True, **rest):
+    """One machine is drawn in the first card. second: another machine, then both stand in a band below that card. more: the row for one, after the first read and before Not now"""
+    big = big or sb.verdict("1 job needs a look", "Photo import failed at 02:00. Everything else works.", TO_JOBS)
+    health = health or cd(two("Jobs", "9 work, 1 failed, 1 never ran. 3 from other apps are hidden", fact("9 of 11 ok")), two("Network", "Online, through the router at 192.0.2.1", state("Online")))
+    light = "trouble" if todo else "ready"
+    big = big + band((mac, "Studio mini", light, "1 job failed" if todo else "Up"), second) if second else drawn_verdict(big, mac, light) if drawn else big
+    top = big + (sh("Needs your action") + cd(*todo, cls="lead2") if todo else "")
+    return window("overview", text, first + top + disks(disk, extra=extra) + sh("Health") + health + more, None, key, **rest)
+
+
+FAMILY = (("Photo import", "Failed"), ("Thumbnails", "Healthy"), ("Album export", "Healthy"), ("Photo backup", "Healthy"))
+ORDERS = (("Order sync", "Healthy"), ("Invoices", "Healthy"), ("Stock count", "Never run"))
+
+
+def strip(text="9 runs so far, 1 failed", right="16 more to come", bad=((2, "Photo import"),), past=PAST, **more):
+    return sb.today(text, right, past, bad, NEXT, **more)
+
+
+def tabs(failed="Failed 1", running="Running 2"):
+    return sb.tabs("All", "All", failed, running)
+
+
+def job_list(pick=None, words={}, day=None, first="", node="", more_rows="", failed="Failed 1", note="1 failed", count=4, run=False):
+    now = {**dict(FAMILY), **words}
+    photos = [job(n, node, w[0] if isinstance(w, tuple) else w, n == pick, kind=w[1] if isinstance(w, tuple) else None, run=run) for n, w in now.items()]
+    return (first + (day or strip()) + tabs(failed) + group("Photos", count, *photos, note=note) + group("Orders", 3, *(job(n, node, w) for n, w in ORDERS)) + more_rows
+            + folded((("Website", 2), ("Homebrew", 2))) + cd(f'<div class="rw">{sb.tile("overview")}<span class="n t">From other apps</span>{fact("3 jobs, hidden until one fails")}{btn("Show", None, "link")}</div>'))
+
+
+def jobs(key, detail="", pick="Photo import", text="14 jobs, checked 07:50", body=None, toggle=None, **more):
+    here = {k: more.pop(k) for k in ("node", "counts", "sheet", "menu", "search") if k in more}
+    return window("jobs", text, job_list(pick, **more) if body is None else body, detail or None, key, toggle="" if not detail else toggle, **here)
+
+
+def network():
+    body = (sh("Internet") + cd(two("Online", "Through the router at 192.0.2.1", '<span class="met"><i>To the router</i>3.1 ms</span><span class="met" style="margin:0 14px"><i>To the internet</i>18 ms</span>', state("Online")))
+            + sh("This Mac") + cd(low("Ethernet", "192.0.2.20", state("Up")), low("Wi-Fi", "Off", state("Off", "mute")), low("Names (DNS)", "192.0.2.1 answers", state("Healthy"))))
+    return window("network", "This Mac and its own connection, checked 07:50", body, None, "network")
+
+
+MAY = "What Mini Host may do on this Mac"
+
+
+def may(kinds=0, tail=None, company=""):
+    """What Mini Host may do on this Mac, in one list: each right, how to take it back, given or not. kinds: how many kinds of change are allowed, the third is for the whole Mac. company: it manages this Mac, so no change can be allowed"""
+    yes, no = state("Allowed", ""), state("Not allowed", "mute")
+    rows = [("Look at jobs, disks and the network", "Settings, Remove Mini Host", yes), ("Start by itself when you log in", "Settings, Open at login", no), ("Read logs in Desktop, Documents, Downloads", "macOS asks you first", state("Not asked", "mute"))]
+    rows += [(n, "Only look again, below" if kinds > k else f"{company} manages this Mac" if company else t, yes if kinds > k else no) for k, (n, t) in enumerate((("Start and stop your jobs", "Needs no password"), ("Change when your jobs run", "It would keep the old file"), ("Change jobs of the whole Mac", "macOS would ask for your password")))]
+    head_ = '<div class="rw" style="min-height:28px;font-size:11.5px;color:var(--i3)"><span style="width:290px">Right</span><span style="flex:1">To take it back, or what it needs</span></div>'
+    return cd(head_, *(low(n, t, w.replace('class="s"', 'class="s" style="width:96px"'), width=290) for n, t, w in rows), tail or two("Let it change things", "Until you allow it, nothing on these pages changes this Mac.", btn("Allow...")))
+
+
+def setup(key="setup", rights=None, rest="", text="It only looks, 2 disks, checked 07:50", parts=True, **more):
+    found_ = sh("Found on this Mac") + cd(two("Homebrew", "2 services, in the group Homebrew", state("Found", ""))) if parts else ""
+    return window("setup", text, sh(MAY) + (rights or may()) + rest + disks() + found_, None, key, **more)
+
+
+def nothing():
+    body = sb.verdict("Nothing needs you", "A failed job stands on Jobs. Here stands only what you have to do with your own hand.", icon="good", tile="ok")
+    return window("needsYou", "0 steps, checked 07:50", body, None, "nothing")
+
+
+# ---------- settings
+def settings(key="settings", where=None, mac=None, counts=ONE_BAD, named=None, login=False):
+    """login: the person turned on Open at login. It is off at the start, on every Mac"""
+    where = where or cd(setting("When a job fails", "You copy the text and give it to whoever helps you.", btn("Change...")))
+    mac = mac or cd(lead(dev("studio"), setting("Studio mini", "Mac mini, this Mac, always on.", fact("14 jobs"))), setting("Another machine", "A Mac, a Linux machine or a NAS.", btn("Add a machine...")))
+    body = (sh("App") + cd(setting("Open at login", "", SW_ON if login else SW_OFF), setting("Warn me when a disk is at", "", choose("80%")), setting("What Mini Host reads", "Every file and command.", btn("Show..."))) + sh("Problems") + where + sh("Names and groups") + cd(setting(*(named or ("11 jobs in 4 groups", "3 more are hidden. In Jobs you change a name where it stands.", btn("Open Jobs")))))
+            + sh("Machines") + mac + sh("Your profile") + cd(setting("Names, groups, machines and limits in one file", "For a new Mac. No passwords are in it.", btn("Open profile...") + btn("Save profile...")), setting("Remove Mini Host", "Your jobs keep running.", btn("Remove..."))))
+    return window("settings", "", body, None, key, counts=counts, top='<div class="top" style="height:50px"><div><h1>Settings</h1></div></div>\n')
+
+
+TO_COMMAND = cd(setting("When a job fails", "A command of yours gets the text, when you press the button on the job.", btn("Change...")))
+FIVE_ = (("studio", "Studio mini", ""), ("air", "Noa's MacBook Air", ", asleep"), ("garage", "Garage box", ""), ("attic", "Attic NAS", ""), ("shop", "Shop server", ""))
+FIVE = cd(setting("5 machines", "", btn("Machines...")), '<div class="rw" style="justify-content:space-between;padding:7px 14px">' + "".join(
+    f'<div style="display:flex;align-items:center;gap:7px">{dev(k, "offline" if t else "plain")}<div style="font-size:12px">{esc(n)}<small style="display:block;font-size:11px;color:var(--i3)">{word(k)}{t}</small></div></div>' for k, n, t in FIVE_) + "</div>")
+
+
+def radio(on):
+    return f'<span style="width:16px;height:16px;border-radius:16px;flex:none;box-shadow:inset 0 0 0 {"5px var(--fil)" if on else "1px var(--i4)"};background:var(--win)"></span>'
+
+
+def pick(on, name, text, *right, under=""):
+    row = f'{radio(on)}<div class="n">{esc(name)}<small>{esc(text)}</small></div>{"".join(right)}'
+    return f'<div class="rw set"{" style=flex-wrap:wrap" if under else ""}>{row}{under}</div>'
+
+
+def problems():
+    command = f'<div style="flex:0 0 100%;display:flex;align-items:center;gap:8px;padding:0 0 8px 28px"><span class="cmd t" style="flex:1;padding:7px 9px;box-shadow:0 0 0 1px var(--cb);color:var(--i1)">~/bin/fix-job {{file}}</span>{btn("Send a test")}{state("Taken at 07:46", "")}</div>'
+    body = (sh("When a job fails, the text goes") + cd(pick(False, "Nowhere, I copy it", "Nothing leaves this Mac."), pick(True, "To a command of mine", "For an agent or a script. It gets the text as a file, and exit 0 means: I took it.", under=command),
+                                                      pick(False, "To a webhook", "Mini Host posts the same text as JSON to an address of yours."))
+            + sh("What is in the text") + cd(low("Job", "Photo import, com.noa.photos.import, on Studio mini", width=120), low("What happened", "Failed, today 02:00, exit 1", width=120), low("Last error line", "Archive: No such file or directory", width=120),
+                                             low("Log", "Only where it is, never the log itself", width=120))
+            + said("Nothing is sent by itself. You press the button on the job, each time. A test sends a made-up job.") + acts(btn("Done", None, "p")))
+    return window("settings", "", body, None, "problems", top='<div class="top" style="height:54px"><div><h1>Settings, Problems</h1></div></div>\n')
+
+
+# ---------- a job fails
+HERE_ = "Photos"
+FAIL, WORKED = ("x", "Failed", "Today 02:00"), ("o", "Worked", "Yesterday 02:00")
+ERROR = "/Volumes/Archive: No such file"
+COPY = btn("Copy the problem", "copy", "p")
+MORE_LINKS = links("Send it somewhere...", "Let it run jobs...")
+
+
+def card(word, title, text, buttons="", rows=(FAIL, WORKED), tail="", **more):
+    return sb.issue(word, title, text, buttons, rows, tail, name="Photo import", under=HERE_, **more)
+
+
+OPEN = btn("Open Log", "log")
+FAILED = card("Failed", "Stopped with exit 1", "The disk Archive was not there at 02:00. It is there now.", btn("Copy the problem", "copy", "p all") + OPEN, tail=MORE_LINKS, error=ERROR, bad=True)
+COPIED = card("Failed", "Copied", "Paste it to whoever helps you. This card changes when the job runs again, tonight at 02:00.", btn("Copy again", "copy") + OPEN, tail=MORE_LINKS)
+HANDED = card("With your agent", "Your command has it since 07:50", "It answered with exit 0. This card changes when the job runs again.", OPEN, (("a", "Handed over", "Today 07:50"), FAIL, WORKED), kind="run")
+CARDS = (("Only copy", "The start. Nothing leaves this Mac.", FAILED), ("Copied", "The job stays open: nobody else knows.", COPIED),
+         ("A command", "The button carries the choice.", card("Failed", "Stopped with exit 1", "The disk Archive was not there at 02:00. It is there now.", btn("Hand to my agent", "bot", "p all") + btn("Copy", "copy") + OPEN, error=ERROR, bad=True)),
+         ("The command took it", "Not counted as open for 4 hours.", HANDED),
+         ("The command failed", "Counted as open. Says why.", card("Failed", "Not handed over", "Your command ended with exit 127: fix-job was not found.", btn("Try again", "turn", "p") + btn("Copy", "copy"), (("x", "Not handed over", "Today 07:50"), FAIL), tail=links("Change the command..."), bad=True)),
+         ("A webhook", "Sent means: the address said yes.", card("Sent", "Sent at 07:50", "hooks.example.com took it. This card changes when the job runs again.", OPEN, (("a", "Sent", "Today 07:50"), FAIL, WORKED), kind="run")),
+         ("The webhook said no", "Counted as open. Copy always works.", card("Failed", "Not sent", "hooks.example.com answered 500.", btn("Try again", "turn", "p") + btn("Copy", "copy"), (("x", "Not sent", "Today 07:50"), FAIL), tail=links("Change the address..."), bad=True)),
+         ("It works again", "Stays for one day.", card("Healthy", "Fixed at 02:00", "The job ran again and worked.", OPEN, (("o", "Worked", "Today 02:00"), ("a", "Handed over", "Yesterday 07:50"), ("x", "Failed", "Yesterday 02:00")))))
+
+
+def cards():
+    cells = (f'<div><div class="gt" style="margin:0;font-size:13.5px;color:var(--i1)">{t}</div><p style="font-size:12px;color:var(--i3);margin:2px 0 10px">{w}</p>{c}</div>' for t, w, c in CARDS)
+    return sb.paper(f"A failed job, for each choice: {TODO}", "Where a problem goes is a choice of the person, in Settings. The card is the same, only its button and its first event differ. Copy always works, so nobody needs an agent, an account or another app.", sb.grid("repeat(4,258px)", *cells, gap="30px 28px"), 1184, 950)
+
+
+def menu():
+    return sb.menu_bar("other-failed", "Tue 07:50", "1 job failed", "Checked 07:50")
+
+
+# ---------- let it change things
+def ask_rights(more=None):
+    """more: None for the first yes. Later False, and True when the switch for the whole Mac was turned on"""
+    rows = (setting("Start and stop your jobs", "Run a job again. No password.", SW_ON), setting("Change when your jobs run", "It writes the file of the job and keeps the old one. No password.", SW_ON),
+            setting("Change jobs of the whole Mac", "macOS asks for your password, each time.", SW_ON if more else SW_OFF))
+    title, text = ("Let Mini Host change things?", "Until now it only looked. Pick what it may do from now on. It shows you every change first, and does nothing by itself.") if more is None else ("What may Mini Host change?", "It shows you every change first, and does nothing by itself.")
+    return sb.sheet(title, "", sb.words(text), cd(*rows), said("You can take this back at any time, in Setup.").replace("margin:-4px 0 18px", "margin:0"),
+                    buttons=btn("Not now" if more is None else "Cancel") + btn(f"Allow these {3 if more else 2}", None, "p"), wide=520)
+
+
+CHANGED = two("Photo import runs at 03:00", "It was 02:00. Changed today 07:58", btn("Take back...", "back"))
+
+
+def rights(whole=False):
+    return may(3 if whole else 2, f'<div class="rw two"><span class="n g">You allowed this today at {"08:01" if whole else "07:55"}.</span>{btn("Change...")}{btn("Only look again")}</div>')
+
+
+def managing(changed=True, key="managing", whole=False, taken=False, **more):
+    newer = (two("Photo import runs at 02:00 again", "You took the change of 07:58 back at 07:59", btn("Take back...", "back")),) if taken else ()
+    last = sh("Last changes", ("3" if taken else "2") if changed else "") + (cd(*newer, CHANGED if not taken else two("Photo import ran at 03:00", "It was 02:00. Changed today 07:58", fact("Taken back")), two("Photo import ran again", "You started it at 07:56, and it worked", fact("Nothing to take back"))) if changed else cd(f'<div class="rw">{fact("None yet. Each change stands here, with a button to take it back.")}</div>'))
+    return setup(key, rights(whole), last, f"It may do {3 if whole else 2} kinds of change, 2 disks, checked {'08:01' if whole else '07:59'}" if changed else "It may do 2 kinds of change, 2 disks, checked 07:55", counts={} if changed else ONE_BAD, **more)
+
+
+def healthy(when="Every day at 02:00", next_="Tomorrow 02:00", buttons=None, word="Healthy", note=""):
+    return sb.pane("Photo import", HERE_, note, buttons or btn("Run Again", "play", "p") + OPEN, (("Runs", when), ("Last run", "Today 07:56, 42 s"), ("Next run", next_), ("Last exit", "0")),
+                   sb.log_box("07:56", ("07:56:02 import start", "07:56:40 128 new photos", "07:56:44 import done")) + links("Change the time..."), "com.noa.photos.import", word)
+
+
+FIXED = {"Photo import": "Healthy"}
+FIXED_DAY = dict(words=FIXED, day=strip("10 runs so far, 1 failed", past=(*PAST, 7.93)), failed="Failed", note="", run=True)
+
+
+def when_sheet():
+    time = f'<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="width:110px;color:var(--i3)">Every day at</span>{field("03:00", 78, True)}<span style="color:var(--i3);font-size:12px;margin-left:8px">It was 02:00</span></div>'
+    rows = cd(two("Writes 1 file", PLIST, mono=True), two("Loads the job again", "It does not run right now, so nothing is interrupted", fact("")), two("To take it back", "Setup, Last changes. The old file is kept", fact("")))
+    return sb.sheet("Change when Photo import runs", "", time, rows, buttons=btn("Cancel") + btn("Change it", None, "p"), wide=500)
+
+
+def back_sheet():
+    rows = cd(two("Puts the old file back", PLIST, mono=True), two("Photo import runs at 02:00 again", "Next run tomorrow 02:00"), two("This is a change too", "It stands under Last changes, and can be taken back"))
+    return sb.sheet("Take the change of 07:58 back?", "", rows, buttons=btn("Cancel") + btn("Take it back", "back", "p"), wide=500)
+
+
+def restart_sheet(asked=True):
+    """The preview, and with asked the question of macOS on top of it"""
+    rows = cd(two("Loads the job again", "/Library/LaunchDaemons/homebrew.mxcl.syncthing.plist", mono=True), two("macOS asks for your password", "This job is for the whole Mac. Mini Host never sees the password"))
+    sheet = sb.sheet("Restart Syncthing", "", rows, buttons=btn("Cancel", None, "off") + btn("Waiting for macOS...", None, "p off") if asked else btn("Cancel") + btn("Restart", "turn", "p"), wide=500)
+    if not asked:
+        return sheet
+    ask = (f'<div class="ask" style="position:absolute;left:400px;top:120px;width:260px;z-index:8;border-radius:14px;background:var(--men);box-shadow:0 0 0 .5px var(--cb),0 24px 60px rgba(0,0,0,.42);padding:20px 16px 14px;text-align:center">'
+           f'<div style="display:grid;place-items:center;margin-bottom:10px">{sb.LOGO.format(46)}</div><b style="font-size:13px">Mini Host wants to make changes.</b><p style="font-size:11.5px;margin:4px 0 12px;color:var(--i2)">Enter your password to allow this.</p>'
+           f'<div style="display:grid;gap:7px">{field("Noa", 228)}{field("", 228, True)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">{btn("Cancel")}{btn("OK", None, "p")}</div></div>')
+    return sheet + ask
+
+
+def whole_mac(key, chosen=True, done=False, sheet=""):
+    """The right for the whole Mac was given later, under Change..."""
+    body = (strip("10 runs so far, 1 failed", past=(*PAST, 7.93), **({} if chosen else {"wide": sb.WIDE})) + tabs("Failed") + group("Homebrew", 2, job("PostgreSQL", "", "Running"), job("Syncthing", "", "Running", chosen, run=True)) + group("Orders", 3, *(job(n, "", w) for n, w in ORDERS))
+            + folded((("Photos", 4), ("Website", 2))))
+    detail = sb.pane("Syncthing", "Homebrew", '<p style="font-size:12px;color:var(--i2);margin:-4px 0 10px">Restarted at 08:03. It works again.</p>' if done else "", btn("Restart...", "turn", "p") + OPEN, (("Runs", "Always"), ("Since", "Today 08:03" if done else "18 Dec 21:04"), ("Belongs to", "The whole Mac")), sb.log_box("08:03", ("08:03:04 folder Archive in sync",)) if done else sb.log_box("07:40", ("07:40:11 folder Archive in sync",)), "homebrew.mxcl.syncthing", "Running")
+    return jobs(key, detail if chosen else "", text=f"14 jobs, checked {'08:03' if done else '08:02'}", body=body, counts={}, sheet=sheet)
+
+
+RUN_CARD = card("Failed", "Stopped with exit 1", "The disk Archive was not there at 02:00. It is there now.", btn("Run Again", "play", "p all") + btn("Copy", "copy") + OPEN, tail=links("Send it...", "Change the time..."), error=ERROR, bad=True)
+
+
+def run_sheet():
+    return sb.sheet("Run Photo import again?", "", sb.words("It starts now, as you. A run in progress stops and starts over."), cd(two("Job: Photo import", "com.noa.photos.import", fact("Studio mini"), mono=True)), buttons=btn("Cancel") + btn("Run", "play", "p"))
+
+
+# ---------- other machines: Docker on this Mac
+MACHINE = {"studio": "Studio mini", "air": "MacBook Air", "garage": "Garage box", "attic": "Attic NAS", "shop": "Shop server"}
+NAMES = {**MACHINE, "air": "Noa's MacBook Air"}   # where there is room for the whole name
+
+
+def machine_job(name, where, word, **more):
+    return job(name, where, word, run=False, **more).replace('class="w t"', 'class="w t" style="width:86px"')
+
+
+DOCKER = (("recipes", "Running", ""), ("photo-search", "Failed", "restarts all the time"), ("postgres", "Running", ""), ("old-wiki", "Stopped", "by hand, 14 Dec"), ("nightly-dump", "Healthy", ""))
+
+
+def docker_jobs(key, pick=None, detail="", off=False):
+    """The containers stand in Jobs like every other job. off: Docker itself does not run"""
+    day = strip("10 runs so far, 1 failed", bad=((6.17, "photo-search"),), **({} if detail else {"wide": sb.WIDE}))
+    rows = [raw_job(n, w, pick, note=t, old=off) for n, w, t in DOCKER]
+    above = line("", "OrbStack is not running.", "Its 5 containers stand still. The rows show how they were at 07:10.", "Open OrbStack") if off else ""
+    body = above + day + (tabs("Failed") if off else tabs(running="Running 4")) + group("Docker", 5, *rows, note="not running" if off else "1 failed") + group("Photos", 4, *(raw_job(n, "Healthy") for n, _ in FAMILY)) + folded((("Orders", 3), ("Website", 2), ("Homebrew", 2)))
+    return jobs(key, detail, text="19 jobs, 5 of them containers, checked 07:50", body=body, counts={"needsYou": 1} if off else ONE_BAD)
+
+
+def named(card_, name, under):
+    return card_.replace(sign("Photo import") + "<div><h2>Photo import</h2>", f"{sign(name)}<div><h2>{esc(name)}</h2>").replace(f'<div class="u">{HERE_}</div>', f'<div class="u">{esc(under)}</div>')
+
+
+def facts_(*rows):
+    return '<div style="height:12px"></div>' + sb.facts(rows)
+
+
+LOOPS = named(card("Failed", "Restarts all the time", "14 restarts since 06:10. The last one ended with exit 1 after 4 seconds.", btn("Copy the problem", "copy", "p all") + OPEN, (("x", "Failed", "Today 07:49"), ("x", "First failure", "Today 06:10"), ("o", "Worked", "Yesterday")),
+                   facts_(("Restart rule", "always"), ("Image", "photo-search:2.4")), error="postgres:5432 refused", bad=True), "photo-search", "Docker, on Studio mini")
+BY_HAND = named(card("Stopped", "Somebody stopped it", "Its rule is unless-stopped, and Docker did not start it again. That happens only after a stop by hand, so it is not a failure.", OPEN, (("w", "Stopped", "14 Dec 21:40"), ("o", "Started", "2 Dec 09:12")),
+                     facts_(("Restart rule", "unless-stopped"), ("Last exit", "143, a stop signal"), ("Image", "wiki:1.9")), kind="mute"), "old-wiki", "Docker, on Studio mini")
+
+
+# ---------- other machines: one sheet to add any kind
+CV = sb.CHEVRON
+UP, NOT_READ = state("Up"), state("Not readable", "mute")
+
+
+def hs(text):
+    return sh(text).replace('class="sh"', 'class="sh" style="padding:0 0 0 2px;margin-bottom:-8px"')
+
+
+def role(sleeps=False):
+    return hs("When it does not answer") + cd(pick(not sleeps, "That is a problem", "It is always on."), pick(sleeps, "That is normal", "It sleeps sometimes. The last numbers stay, in gray."))
+
+
+def drawn_title(machine, name, text, right="", size="row"):
+    """The title of a sheet with the machine before it. text: its word, and what was checked. right: the word of its light"""
+    pic = dev(machine, "ready" if right else "plain", size)
+    return f'<div style="display:flex;align-items:center;gap:14px">{pic}<div style="flex:1;min-width:0"><h2>{esc(name)}</h2><p style="font-size:12.5px;line-height:1.4;color:var(--i3);margin-top:3px">{esc(text)}</p></div>{right}</div>'
+
+
+def titled(sheet_, title, head_):
+    old = f"<h2>{esc(title)}<span></span></h2>"
+    if old not in sheet_:
+        sys.exit(f"other-boards: no title {title!r} to draw a machine before")
+    return sheet_.replace(old, head_, 1)
+
+
+def add_address(note="", typed=""):
+    """typed: an address that was tried. note: what was wrong with it, or with the picked one. Nobody was asked yet, so a row has a name and an address and no device"""
+    seen = (("Garage box", "garage-box.local, 192.0.2.40"), ("Attic NAS", "attic.local, 192.0.2.50"), ("Noa's MacBook Air", "macbook-air.local, 192.0.2.34"))
+    box_ = field(typed, 210, True) if typed else field("name or address", 210).replace("font-size:13px", "font-size:13px;color:var(--i3)")
+    other = f'<div class="rw set">{radio(bool(typed))}<div class="n">Another address</div>{box_}</div>'
+    return sb.sheet("Add a machine", "", note, hs("Found on this network"), cd(*(pick(not typed and n == 0, a, b) for n, (a, b) in enumerate(seen)), other),
+                    sb.words("Next asks only what a machine tells everybody: does it answer, and what is it? Nothing is changed there."), buttons=btn("Cancel") + btn("Next", None, "p"), wide=500)
+
+
+def add_asking():
+    return sb.sheet("Add a machine", "", cd(two("Garage box", "garage-box.local, 192.0.2.40", state("Asking", "run"))), sb.words("What kind of machine is it? This takes up to 10 seconds."), buttons=btn("Cancel") + btn("Next", None, "p off"), wide=500)
+
+
+RUN_ONCE = "It needs a key. Run this once"
+KEY_TEXT = "The command makes the key, puts the script there and ties the key to it: the key can run this script and nothing else. Terminal asks once for your password on that machine, Mini Host never sees it."
+
+
+def key_command(host, reads_, user="noa"):
+    """The one command, and the script that goes there, with a button to open it first"""
+    text = f'"/Applications/Mini Host.app/Contents/MacOS/minihost" add {user}@{host}'
+    return (f'<div style="padding:10px 14px 12px;display:grid;gap:9px"><div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="flex:1">Your user there</span>{field(user, 150)}</div>'
+            f'<div class="cmd" style="overflow-wrap:anywhere;color:var(--i1);line-height:1.5">{esc(text)}</div></div>') + two("look.sh, the script that goes there", reads_, btn("Open the script", "log"))
+
+
+LOOKS = "It reads services, timers, cron, disks, load and what failed"
+
+
+def script_sheet():
+    """The text comes from the note, so the board and the note cannot differ"""
+    text = re.search(r"```sh look\.sh\n(.*?)\n```", (HERE / "OTHER-MACHINES.md").read_text(), re.S)[1]
+    code = f'<div class="lg" style="white-space:pre-wrap;overflow-wrap:anywhere;background:var(--sur);color:var(--i1);line-height:1.27;padding:10px 14px">{esc(text)}</div>'
+    return sb.sheet("look.sh, version 1", "", code, sb.words("It goes to ~/.minihost/look.sh on Garage box, and one line with the key to ~/.ssh/authorized_keys. To take it back, delete both there. If you cancel, the half of the key on this Mac is deleted. In cron and log lines what looks like a password becomes *** before it leaves Garage box, and Mini Host does not store these lines."), buttons=btn("Done", None, "p"), wide=600)
+
+
+def needs(title, reads_, need, body, text, note="", busy=False, above="", drawn=("unknown", "Not known. The model comes with the key")):
+    """drawn: the machine and its line. Before the key a machine says what it runs, not what it is. A NAS says it at once. What can be read there, and the one thing that is missing. note: a refusal. busy: it is tried right now"""
+    left = btn("Only up or down", None, "link off" if busy else "link") + '<span style="flex:1"></span>'
+    run = btn("Open in Terminal", "term", "off" if busy else "") if need == RUN_ONCE else ""
+    return titled(sb.sheet(title, "", note, hs("What Mini Host can read there"), cd(*(low(n, t, *more, width=104) for n, t, *more in reads_)), hs(need), cd(above, body), sb.words(text),
+                    buttons=left + btn("Cancel") + run + btn("Checking..." if busy else "Check now", None, "p off" if busy else "p"), wide=540), title, drawn_title(drawn[0], title, drawn[1]))
+
+
+LINUX = (("Jobs", "Services, timers and cron lines"), ("Disks", "The space of each one"), ("Load", "Processor and memory"), ("Disk health", "Only when an administrator allows it"))
+
+
+def linux_needs(**more):
+    return needs("Garage box is a Linux machine", LINUX, RUN_ONCE, key_command("garage-box.local", LOOKS), KEY_TEXT, **more)
+
+
+def not_held():
+    """The machine ignores the one command. The key is not used, and its line there has to go"""
+    note = line("", "Garage box lets this key do more than read.", "Mini Host tried it, and threw its half of the key away.", icon="warn")
+    rows = cd(two("Take the other half back", "Delete the line minihost in ~/.ssh/authorized_keys there"), two("What still works", "Is it up or down? That needs no key", UP))
+    return sb.sheet("Garage box is a Linux machine", "", note, rows, sb.words("Mini Host only uses a key that can run its script and nothing else. This machine does not hold a key to one command."),
+                    buttons=btn("Back", None, "link") + '<span style="flex:1"></span>' + btn("Cancel") + btn("Only up or down", None, "p"), wide=540)
+
+
+def mac_needs():
+    login = two("Turn on Remote Login first", "On the MacBook: System Settings, General, Sharing", state("Off", "mute"))
+    return needs("Noa's MacBook Air is a Mac", (("Jobs", "launchd and cron"), ("Disks", "The space of each one"), ("Load", "Processor and memory")), RUN_ONCE, key_command("macbook-air.local", "It reads launchd, cron, disks and load"), KEY_TEXT, above=login)
+
+
+def secret_rows(*rows):
+    return '<div style="padding:10px 14px 12px;display:grid;gap:9px">' + "".join(f'<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="flex:1">{esc(n)}</span>{field(v, 230, on)}</div>' for n, v, on in rows) + "</div>"
+
+
+DOTS = "\u2022" * 12
+SYNOLOGY = (("Volumes", "Space, and if one is degraded"), ("Disks", "Health and temperature of each one"), ("Its own tasks", "Synology documents no way to read them", NOT_READ))
+
+
+def nas_needs(note=""):
+    return needs("Attic NAS is a Synology", SYNOLOGY, "It needs a reader, made on the NAS", secret_rows(("Name of the reader", "minihost", False), ("Its password", DOTS, True)),
+                 "In DSM turn on SNMP, version 3, with a name and a password only for this. Your own account is not used, so its second factor stays as it is. The password goes to the Keychain of this Mac.", note=note, drawn=("attic", "Storage box, at attic.local"))
+
+
+def true_needs():
+    return needs("Backup NAS is a TrueNAS", (("Pools", "Space, health and warnings"), ("Disks", "Which ones there are, and the alerts about them"), ("Its own tasks", "Replication, cloud sync and rsync")), "It needs an API key, made on the NAS", secret_rows(("API key", DOTS, True)),
+                 "Make the key for a user that may only read. You sign in there with your second factor as always, the key itself does not ask for it. It goes to the Keychain of this Mac.", drawn=("backup", "Storage box, at backup.local"))
+
+
+def ready(title, rows, text, machine, checked, sleeps=False, button="Add"):
+    """The last step. checked: what answered, in the line under the title"""
+    return titled(sb.sheet(title, "", hs("Read once, just now"), cd(*(low(n, t, *more, width=104) for n, t, *more in rows)), role(sleeps), sb.words(text), buttons=btn("Back", None, "link") + '<span style="flex:1"></span>' + btn("Cancel") + btn(button, None, "p"), wide=540), title, drawn_title(machine, title, f"{word(machine)}, {checked}", UP, "head"))
+
+
+def held(name):
+    return f"The key can run look.sh and nothing else: Mini Host just tried more, and {name} said no. It also remembers the host key, and asks you if that ever changes."
+
+
+def again(busy=False):
+    """The same command, for a machine of the list"""
+    off = " off" if busy else ""
+    return sb.sheet("Set up Garage box again", "", hs("Run this once"), cd(key_command("garage-box.local", LOOKS)), sb.words("It writes the script and its line again. Names, groups and what you chose for Garage box stay as they are."),
+                    buttons=btn("Cancel") + btn("Open in Terminal", "term", off.strip()) + btn("Checking..." if busy else "Check now", None, "p" + off), wide=540)
+LINUX_READY = ready("Garage box can be read", (("Services", "12 of yours, 1 failed. 31 of Debian are hidden"), ("Timers", "6, all planned"), ("Cron", "3 lines. cron keeps no result"), ("Disks", "2, Photos is full"), ("Load", "0.4 on 4 cores"), ("Disk health", "smartctl needs an administrator there", NOT_READ)), held("Garage box"), "garage", "Debian 13. Its key and its script work")
+MAC_READY = ready("Noa's MacBook Air can be read", (("Jobs", "5, all work"), ("Disks", "1, 48% full"), ("Load", "0.9 on 8 cores")), held("the MacBook"), "air", "macOS 26. Its key and its script work", sleeps=True)
+NAS_READY = ready("Attic NAS can be read", (("Volumes", "2, Volume 1 is degraded"), ("Disks", "4, Disk 3 failed"), ("Its own tasks", "Synology documents no way to read them", NOT_READ)), "Mini Host only looks there. It uses SNMP for reading only.", "attic", "Synology DSM 7.2. Its reader works")
+TRUE_READY = ready("Backup NAS can be read", (("Pools", "1, healthy, 52% full"), ("Disks", "6, no alert"), ("Its own tasks", "3 replications, 1 cloud sync, all work")), "Mini Host only looks there. The user of the key decides what can be read, so give it no more than reading.", "backup", "TrueNAS 25.10. Its API key works")
+
+
+def up_only():
+    rows = (("Up or down", "One question each minute, no key", UP), ("Jobs, disks", "Not without a key", state("Not asked", "mute")))
+    return ready("Garage box without a key", rows, "You can give a key later, in Settings, Machines.", "unknown", "without a key it does not say more")
+
+
+def no_place(copied=False):
+    """copied: the text is on the clipboard. There is no public place to send it to yet, and the row says so"""
+    row = two("The request is on the clipboard", "There is no public place for it yet, so keep the text", state("Copied", ""), btn("Copy again", "copy")) if copied else two("Ask for Windows", "The kind and its version. No name, no address", btn("Copy the request", "copy"))
+    ask = hs("You want more than that?") + cd(row)
+    return sb.sheet("This is a Windows machine", "", sb.words("Windows has no place in Mini Host yet. What works for every machine works here too: is it up or down?"), cd(two("Office PC", "Not known, 192.0.2.61", UP, lead=dev("unknown"))), ask, role(),
+                    buttons=btn("Back", None, "link") + '<span style="flex:1"></span>' + btn("Cancel") + btn("Add, up or down", None, "p"), wide=540)
+
+
+# ---------- other machines: the list of them, and what Mini Host may do on each one
+def machine_row(key, light, text, right, says, kind=""):
+    return f'<div class="rw two">{dev(key, light)}<div class="n"><div class="t">{esc(NAMES[key])}</div><small class="t">{word(key)}, {esc(text)}</small></div><span class="g" style="width:112px">{esc(right)}</span>{state(says, kind, "j")}{CV}</div>'
+
+
+def machine_list(key="machines", sheet_="", without=""):
+    rows = (("studio", "trouble", "this Mac, macOS 26. 14 jobs, 5 containers", "May start and stop", "1 failed", "err"), ("air", "offline", "over SSH. 5 jobs. Last read yesterday 22:10", "Only looks", "Asleep", "mute"), ("garage", "trouble", "Debian 13, over SSH. 21 jobs", "Only looks", "1 failed", "err"),
+            ("attic", "trouble", "Synology DSM 7.2, over SNMP. 2 volumes", "Only looks", "1 disk failed", "err"), ("shop", "ready", "Ubuntu 24.04, over SSH. 9 jobs", "Only looks", "Up"))
+    body = (sh("Machines", f"{3 if without else 4} up, 1 asleep") + cd(*(machine_row(*m) for m in rows if MACHINE[m[0]] != without)) + said("On a Linux machine and on another Mac lies one small script that only reads, and the key of Mini Host can run nothing else. A NAS gets nothing.")
+            + acts(btn("Done", None, "p"), left=btn("Add a machine...")))
+    return window("settings", "", body, None, key, "all4" if without else "all5", {}, top='<div class="top" style="height:54px"><div><h1>Settings, Machines</h1></div></div>\n', sheet=sheet_)
+
+
+def rights_sheet(name, reads_, can, possible=True, sleeps=False):
+    """can: what stands under Also start and stop. possible: False when that machine does not allow it"""
+    more = pick(False, "Also start and stop", can) if possible else f'<div class="rw set"><span style="width:16px;height:16px;border-radius:16px;flex:none;box-shadow:inset 0 0 0 1px var(--i4);background:var(--sub)"></span><div class="n" style="color:var(--i3)">Also start and stop<small>{esc(can)}</small></div></div>'
+    return sb.sheet(name, "", hs("What may Mini Host do there?") + cd(pick(True, "Only look", reads_), more), role(sleeps), cd(setting("Remove from Mini Host", "Everything there keeps running.", btn("Remove machine..."))), buttons=btn("Close", None, "p"), wide=500)
+
+
+LINUX_RIGHTS = rights_sheet("Garage box", "Services, timers, cron, disks and load.", "Later. That is a second key with a command of its own. The key of today can only read.", possible=False)
+MAC_RIGHTS = rights_sheet("Noa's MacBook Air", "Jobs, disks and load.", "Later. That is a second key with a command of its own. The key of today can only read.", possible=False, sleeps=True)
+
+
+def remove_machine():
+    rows = cd(two("Its names and its last numbers", "In your profile", fact("Go")), two("The key on this Mac", "~/.ssh/minihost_garage", fact("Goes")), two("look.sh and its line on Garage box", "~/.minihost, and minihost in ~/.ssh/authorized_keys", fact("Stay")))
+    return titled(sb.sheet("Remove Garage box?", "", rows, sb.words("Everything on Garage box keeps running. Without the key the script and its line do nothing. Mini Host can only read there, so it cannot delete them. You can, by hand."), buttons=btn("Cancel") + btn("Remove it", None, "p"), wide=500), "Remove Garage box?", drawn_title("garage", "Remove Garage box?", "Mini PC, Debian 13"))
+
+
+# ---------- other machines: every day
+def machine_overview(node, key, text, big, todo=(), disks_="", health=(), above="", counts=ONE_BAD):
+    return window("overview", text, above + big + (sh("Needs your action") + cd(*todo, cls="lead2") if todo else "") + disks_ + sh("Health") + cd(*health), None, key, node, counts)
+
+
+GRAY_ROWS = (("System", "/, 128 GB", "38%"), ("Photos", "/srv/photos, 4 TB", "100%"))
+
+
+def linux_stuck(key, bold, text, title, sheet_=""):
+    """Garage box answers, and Mini Host gets nothing it can use. The last numbers stay, in gray"""
+    old = lambda n, t, right: two(n, t, fact(right)).replace('class="rw two"', 'class="rw two old"')
+    body = (line("", bold, text, "Set up again...", "warn") + sb.verdict(title, "The rows show how it was at 07:50. Everything there keeps running.") + sh("Disks", "2 disks") + cd(*(old(*x) for x in GRAY_ROWS))
+            + sh("Health") + cd(old("Services", "11 of yours worked, 1 failed", "11 of 12 ok"), old("Timers", "The next one was at 08:00", "6 planned"), old("Cron", "cron keeps no result", "3 planned"), old("Load", "On 4 cores", "0.4")))
+    return window("overview", "Debian 13, over SSH, last read 07:50", body, None, key, "garage_no", {"needsYou": 1}, sheet=sheet_)
+
+
+GONE = ("The script on Garage box is gone.", "~/.minihost/look.sh is not there, so nothing can be read.", "Garage box answers, but cannot be read")
+
+
+def linux_old():
+    """An older script still works. One part is missing, and a gray line says so"""
+    body = linux_day().replace('data-state="other-linux"', 'data-state="other-script-old"')
+    note = line("n", "The script on Garage box is from an older Mini Host.", "It still works, only the load is missing.", "Set up again...", "log")
+    body = body.replace('<div class="ls">', '<div class="ls">' + note, 1)
+    row = two("Load", "0.4 on 4 cores, 3.1 of 8 GB memory, up for 41 days", state("Healthy"))
+    if row not in body:
+        sys.exit("other-boards: LinScriptOld wants the row Load of LinOverview")
+    return body.replace(row, two("Load", "The script there does not read it yet", state("Not read", "mute")))
+
+
+def linux_day():
+    todo = (two("backup-photos failed", "A service, today 01:30, exit 1", state("Failed"), btn("Inspect"), lead=sign("backup-photos")), two("Photos is full", "/srv/photos, 4 TB. The limit is 80%", state("Full", "warn"), lead=kind("disk")))
+    health = (two("Services", "11 of yours work, 1 failed. 31 of Debian are hidden until one fails", fact("11 of 12 ok")), two("Timers", "The next one starts at 08:00", fact("6 planned")), two("Cron", "cron keeps no result, so Mini Host knows only when a line starts", fact("3 planned")),
+              two("Load", "0.4 on 4 cores, 3.1 of 8 GB memory, up for 41 days", state("Healthy")), two("Disk health", "smartctl needs an administrator there, and Mini Host has no such right", NOT_READ))
+    return machine_overview("garage", "linux", "Debian 13, over SSH, checked 07:50", sb.verdict("1 service and 1 disk need a look", "backup-photos failed at 01:30, because the disk Photos is full.", TO_JOBS), todo, disks((("System", 38, "/, 128 GB"), ("Photos", 100, "/srv/photos, 4 TB"))), health, counts={"jobs": 1, "needsYou": 1})
+
+
+SERVICE = named(card("Failed", "Stopped with exit 1", "The disk Photos is full. Mini Host only looks at Garage box, so make room there.", btn("Copy the problem", "copy", "p all") + OPEN, (("x", "Failed", "Today 01:30"), ("o", "Worked", "Yesterday 01:30")),
+                     facts_(("Kind", "Service with a timer"), ("Next run", "Tomorrow 01:30"), ("systemd says", "failed, exit-code")), error="rsync: No space left on device", bad=True), "backup-photos", "On Garage box")
+
+
+def linux_jobs():
+    mine = (("backup-photos", "Failed", "timer, 01:30"), ("home-lights", "Running", ""), ("dns-filter", "Running", ""), ("media-server", "Running", ""), ("old-printer", "Stopped", ""), ("update-feeds", "Healthy", "timer, each hour"))
+    lines_ = (("dyndns", "Unknown", "each 5 minutes"), ("clean-tmp.sh", "Unknown", "04:15"), ("mail-report", "Unknown", "Monday"))
+    body = (sb.today("38 runs so far, 1 failed", "71 more to come", tuple(n / 5 for n in range(39) if n != 7), ((1.5, "backup-photos"),), tuple(n / 4 for n in range(33, 96)), pale=()) + sb.tabs("All", "All", "Failed 1", "Running 9")
+            + group("Services and timers", 18, *(raw_job(n, w, "backup-photos", note=t) for n, w, t in mine), sb.show_more("Show 12 more", NO_SIGN), note="1 failed") + group("Cron", 3, *(raw_job(n, w, note=t) for n, w, t in lines_), note="cron keeps no result"))
+    return window("jobs", "21 jobs, checked 07:50", body, SERVICE, "linux-jobs", "garage", {"jobs": 1, "needsYou": 1})
+
+
+def nas_day():
+    health = (two("Disks", "Disk 3 failed. The others have 31 to 36 degrees", fact("3 of 4 ok")), two("Its own tasks", "Synology documents no way to read them. Look in DSM", NOT_READ), two("Network", "192.0.2.50 answers in 1 ms", UP))
+    volumes = disks((("Volume 1", 78, "4 disks, 21.8 TB, degraded"), ("Volume 2", 41, "1.8 TB")), "Volumes").replace("2 disks", "2 volumes")
+    return machine_overview("attic", "nas", "Synology DSM 7.2, over SNMP, checked 07:50", sb.verdict("1 disk needs a look", "Disk 3 failed. Volume 1 still works, but it is degraded."), (two("Disk 3 failed", "Volume 1 is degraded. Change the disk in DSM, Storage Manager", state("Failed"), lead=kind("disk")),), volumes, health, counts={"needsYou": 1})
+
+
+def no_answer():
+    old = lambda n, t, right: two(n, t, fact(right)).replace('class="rw two"', 'class="rw two old"')
+    above = line("", "Shop server has not answered since 07:52.", "It is always on, so this is a problem. The rows show how it was then.", "Ask again", "warn")
+    return machine_overview("shop", "no-answer", "Ubuntu 24.04, over SSH, last read 07:52", sb.verdict("Shop server does not answer", "Your internet works, and the other machines answer. Look at the page of your provider."), above=above,
+                            disks_=sh("Disks", "2 disks") + cd(old("System", "/, 40 GB", "52%"), old("Data", "/var/lib/shop, 80 GB", "37%")), health=(old("Services", "All worked", "9 of 9 ok"), old("Load", "On 2 cores", "0.2")), counts={"needsYou": 1})
+
+
+def machine_menu():
+    rows = (("studio", "trouble", "1 failed", "19 jobs"), ("air", "offline", "asleep", "5 jobs"), ("garage", "trouble", "1 failed", "21 jobs"), ("attic", "trouble", "1 disk failed", "2 volumes"), ("shop", "ready", "up", "9 jobs"))
+    items = "".join(f'<div style="height:44px"{" class=hi" if k == "garage" else ""}><span class="ck"></span>{dev(k, light)}<span class="t" style="line-height:1.25">{NAMES[k]}<small style="display:block;font-size:11.5px;color:{"inherit" if k == "garage" else "var(--i3)"}">{word(k)}, {says}</small></span><em>{t}</em></div>' for k, light, says, t in rows)
+    return f'<div class="nmenu" style="width:300px"><div class=""><span class="ck">{ic("check", 13)}</span>All machines<em>54 jobs</em></div><hr>{items}</div>'
+
+
+def all_machines(menu=""):
+    todo = (two("photo-search restarts all the time", "A container on Studio mini, since 06:10", state("Failed"), btn("Inspect"), lead=sign("photo-search")), two("backup-photos failed", "A service on Garage box, today 01:30, exit 1", state("Failed"), btn("Inspect"), lead=sign("backup-photos")),
+            two("Disk 3 failed", "In Attic NAS. Volume 1 is degraded", state("Failed"), btn("Inspect"), lead=kind("disk")))
+    each = (("studio", "trouble", "19 jobs", "1 failed", "err"), ("air", "offline", "5 jobs. Last read yesterday 22:10", "Asleep", "mute"), ("garage", "trouble", "21 jobs", "1 failed", "err"), ("attic", "trouble", "2 volumes", "1 disk failed", "err"), ("shop", "ready", "9 jobs", "Up", ""))
+    rows = (two(NAMES[k], f"{word(k)}, {text}", state(says, kind), CV, lead=dev(k, light)) for k, light, text, says, kind in each)
+    health = (two("Jobs", "On 4 machines. 2 failed, 3 cron lines have no result, 2 are stopped", fact("47 of 54 ok")), two("Disks", "On 5 machines. Photos on Garage box is full, Volume 1 on Attic NAS is degraded", fact("7 of 9 ok")))
+    big = sb.verdict("2 jobs and 2 disks need a look", "On Studio mini, Garage box and Attic NAS. The MacBook sleeps, that is normal.", TO_JOBS)
+    return window("overview", "5 machines, 54 jobs, checked 07:50", big + sh("Needs your action") + cd(*todo, cls="lead2") + sh("Machines", "4 up, 1 asleep") + cd(*rows) + sh("Health") + cd(*health), None, "machines-menu" if menu else "machines", "all5", {"jobs": 2, "needsYou": 2}, menu=menu)
+
+
+def all_jobs():
+    studio, garage, shop, air = "Studio mini", "Garage box", "Shop server", "MacBook Air"
+    photos = (("Photo import", studio, "Healthy", ""), ("photo-search", studio, "Failed", "container"), ("backup-photos", garage, "Failed", "timer"), ("Thumbnails", air, "Healthy", ""))
+    shop_ = (("shop-web", shop, "Running", "service"), ("renew-certificate", shop, "Healthy", "timer"))
+    home = (("home-lights", garage, "Running", "service"), ("dyndns", garage, "Unknown", "cron keeps no result"), ("old-wiki", studio, "Stopped", "by hand, 14 Dec"))
+    put = lambda rows: (machine_job(n, m, w, note=t, old=m == air) for n, m, w, t in rows)
+    day = strip("61 runs so far, 2 failed", "118 more to come", ((1.5, ""), (6.17, "photo-search")), tuple(n / 5 for n in range(39) if n not in (7, 8, 31)), wide=sb.WIDE, pale=())
+    body = day + sb.tabs("All", "All", "Failed 2", "Running 14") + group("Photos", 9, *put(photos), sb.show_more("Show 5 more", NO_SIGN), note="2 failed") + group("Shop", 9, *put(shop_), sb.show_more("Show 7 more", NO_SIGN)) + group("Home", 3, *put(home))
+    return window("jobs", "54 jobs on 4 machines, checked 07:50", body, None, "machines", "all5", {"jobs": 2, "needsYou": 2}, toggle="")
+
+
+# ---------- other machines: the two papers
+def table(widths, head_, rows):
+    """widths: 0 takes the rest. A cell that starts with < is drawn as it is"""
+    wide = lambda w: "flex:1;min-width:0" if w == 0 else f"width:{w}px;flex:none"
+    cells = lambda row: "".join(f'<span style="{wide(w)}{";color:var(--i1);font-weight:600" if n == 0 else ""}">{c if c.startswith("<") else esc(c)}</span>' for n, (w, c) in enumerate(zip(widths, row)))
+    first_ = "".join(f'<span style="{wide(w)}">{esc(c)}</span>' for w, c in zip(widths, head_))
+    return cd(f'<div class="rw" style="min-height:32px;font-size:12px;color:var(--i3);gap:18px">{first_}</div>' + "".join(f'<div class="rw" style="gap:18px;align-items:flex-start;padding:10px 12px;font-size:12.5px;line-height:1.4;color:var(--i2)">{cells(row)}</div>' for row in rows))
+
+
+def kinds():
+    rows = (("Another Mac", "launchd and cron", "Space", "Processor, memory", "An SSH key that can run one script", "Only look. Later also start and stop, with a second key"),
+            ("Docker on this Mac", "Containers: state, restarts, last exit", "With the disks of the Mac", "With the Mac", "Nothing. Docker Desktop, OrbStack or Colima has to run", "The same yes as for your jobs"),
+            ("Linux, at home or in the cloud", "Services, timers, cron lines", "Space. Health needs an administrator", "Processor, memory", "An SSH key that can run one script", "Only look. Later also start and stop, with a second key"),
+            ("Synology", "Not readable. It documents no way to read its tasks", "Volumes, health and temperature of each disk", "Not drawn yet", "SNMP version 3, with a reader of its own", "Only look"),
+            ("TrueNAS", "Replication, cloud sync and rsync with their state. Cron lines without a result", "Pools: space, health, warnings. Alerts", "Not drawn yet", "An API key of a user that may only read", "Only look"),
+            ("Unraid 7.2 or newer", "Its containers. Nothing else is documented", "Array: space, state and temperature of each disk", "Not drawn yet", "An API key with the role VIEWER", "Only look"),
+            ("Everything else that answers", "Nothing", "Nothing", "Nothing", "Nothing", "Up or down"),
+            ("Windows, Kubernetes, Proxmox guests", "No place yet", "No place yet", "No place yet", "Nothing", "Up or down. Copy the request, in the same sheet, asks for more"))
+    return sb.paper(f"What each kind of machine can give: {TODO}", "On a Mac and on Linux lies one small script that only reads, on a NAS nothing. Read in the documents of each maker, nothing was tried on a real machine yet.", table((190, 270, 230, 130, 210, 0), ("Machine", "Jobs", "Disks", "Load", "What it needs", "What Mini Host may do"), rows), 1360, 640)
+
+
+def words_paper():
+    rows = ((state("Running"), "It has a process", "Cannot be known", "active and running", "Its service runs", "running", "A replication or a sync runs now"),
+            (state("Healthy"), "The last exit is 0", "Cannot be known", "Ended by itself with success", "Its service ended with success", "Ended by itself with exit 0", "A volume, a pool or a disk is normal. A task ended well"),
+            (state("Failed"), "The last exit is not 0, or 5 starts in 30 minutes", "Cannot be known", "failed, or 5 starts in 30 minutes", "Its service failed", "Ended with an error, out of memory, or 5 starts in 30 minutes", "Degraded or crashed. A task ended with an error"),
+            (state("Never run"), "Loaded, and no run yet", "Cannot be known", "Not started since the boot", "Never went off", "created", "A task before its first run"),
+            (state("Stopped", "mute"), "Says Not loaded", "The line is gone, so the row goes too", "inactive, and made to run all the time", "inactive", "Stopped by hand, or paused", "A task that is turned off"),
+            (state("Unknown"), "launchd gives no answer", "Always: cron keeps no result", "Your user may not ask", "Your user may not ask", "Docker gives no answer", "The maker documents no way"))
+    note = '<p style="font-size:12.5px;color:var(--i2);line-height:1.55;margin-top:2px;max-width:1240px"><b style="font-weight:600">Stopped by hand, or a failure?</b> Docker starts a container with the rule always or unless-stopped again each time it ends. When such a container stands still, somebody stopped it. Without such a rule the exit code decides: 0 is Healthy, a stop signal (137 or 143) is Stopped, everything else is Failed. Out of memory is always Failed.</p>'
+    return sb.paper(f"Which word of each system becomes which state: {TODO}", "A row in Jobs stays a row: name, machine, state. Only Failed is red and counts. Stopped is a new word, in gray, for something that somebody turned off.", table((96, 180, 150, 190, 160, 230, 0), ("In Mini Host", "launchd", "cron", "systemd service", "systemd timer", "Docker container", "NAS"), rows) + note, 1360, 560)
+
+
+# ---------- a new Mac
+def save_sheet():
+    inside = cd(low("In the file", "Names, groups, machines, limits, where problems go", width=110), low("Not in it", "Passwords, keys, logs, the jobs, Open at login", width=110))
+    name = f'<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span style="width:76px;color:var(--i3)">Save as</span>{field("Studio mini, 22 Dec", 260, True)}<span style="color:var(--i3);font-size:12px">.minihost</span></div>'
+    return sb.sheet("Save your profile", "", name, inside, sb.words("Keep it where your new Mac can reach it, for example in iCloud Drive. What you allowed is not in it: a new Mac starts with only looking."), buttons=btn("Cancel") + btn("Save", None, "p"), wide=500)
+
+
+def bring():
+    return first("profile", "It only looks. Your names are used for what it finds.", extra=box("Names of Studio mini, saved 22 Dec", "4 groups, 14 names, 5 machines and the limit of 80%. The jobs come over with Migration Assistant, or by hand. Problems would go to the command ~/bin/fix-job: that stays off until you turn it on in Settings."))
+
+
+def wrong_file():
+    return first("bad-file", extra=box("notes.minihost is not a profile", "Nothing was read from it. You can start without names, or open another file in Settings later."))
+
+
+def failed_look():
+    return first("failed", "It only looks. Nothing on your Mac was changed.", "Try again", box("Your Mac did not answer", "No part could be read in 30 seconds. launchctl and diskutil gave no answer."))
+
+
+def removed():
+    return first("removed", extra=box("Mini Host was removed in part", "Gone: your profile, the SSH keys and the entry at login. Still there: the password for the reader of Attic NAS, in the Keychain. Nothing uses it."))
+
+
+def arrived():
+    note = line("n", "11 of the 14 jobs in your profile are here.", "5 steps are left for your own hand.", "Open Needs You", "save")
+    health = cd(two("Jobs", "8 work. 3 from other apps are hidden", fact("8 of 8 ok")), two("Network", "Online, through the router at 192.0.2.1", state("Online")))
+    return overview("arrived", note, sb.verdict("Everything here works", "8 jobs run, with the names of your profile.", TO_JOBS, "good", "ok"), (), health=health, text="11 jobs, 1 disk, checked 09:02", disk=(("Macintosh HD", 31, "Internal, 994 GB"),), node="moved", counts={"needsYou": 5}, drawn=False)
+
+
+def open_sheet():
+    rows = cd(two("Studio mini, 22 Dec", "4 groups, 14 names, 5 machines, the limit of 80%", fact("Your profile")), two("On this Mac", "11 of the 14 names have a job here", fact("Names change")), two("The jobs", "They run as before", fact("Stay")), setting("Send problems to a command", "~/bin/fix-job {file}. Turn it on only if you know this command.", SW_OFF))
+    return sb.sheet("Use this profile?", "", rows, sb.words("It takes the place of the names that you have here now. What Mini Host may change on this Mac stays as it is, and the command gets nothing while the switch is off."), buttons=btn("Cancel") + btn("Use it", None, "p"), wide=500)
+
+
+def by_hand():
+    left = (two("Stop the jobs on the old Mac", "Else 11 jobs run twice, here and on Studio mini", state("Needs you"), btn("Mark as done")), two("Bring over the 3 jobs of Orders", "Copy the files com.noa.orders from the old Mac into ~/Library/LaunchAgents", state("Needs you"), btn("Show in Finder")), two("Connect the disk Archive", "Photo import and Photo backup write to it", state("Needs you")),
+            two("Give the passwords again", "They stay in the Keychain of the old Mac. Order sync asks for one", state("Needs you"), btn("Mark as done")), two("Let this Mac read the MacBook", "The key of the old Mac does not count here", state("Needs you"), btn("Show steps...")))
+    done = two("Names, groups and limits", "From your profile", state("Done", "")), two("11 jobs", "They run here since today 09:02", state("Done", ""))
+    body = sh("Finish the move", "5 steps") + cd(*left) + said("A line goes away by itself when Mini Host sees that it is done. The old Mac and the passwords it cannot see, so you mark them.") + sh("Done", "2") + cd(*done)
+    return window("needsYou", "5 steps, checked 09:05", body, None, "move", "moved", {"needsYou": 5})
+
+
+# ---------- leave
+def leave_sheet():
+    rows = cd(two("Your profile", FOLDER, fact("84 KB")), two("The keys for your 4 machines", "3 SSH keys, and the reader of Attic NAS in the Keychain", fact("4 entries")), two("Open at login", "The entry in System Settings", fact("1 entry")))
+    keep = cd(two("Your 14 jobs", "They never needed Mini Host", state("Keep running", "")), two("Photo import runs at 03:00", "You changed it here. To go back to 02:00, use Setup first", fact("Stays")), two("look.sh and its line on 3 machines", "Without the key they do nothing. Delete them there by hand", fact("Stay")))
+    head_ = lambda t: sh(t).replace('class="sh"', 'class="sh" style="padding:0 0 0 2px;margin-bottom:-8px"')
+    return sb.sheet("Remove Mini Host?", "", head_("This goes") + rows, head_("This stays") + keep, sb.words("To come back later with the same names, cancel and save your profile first."), buttons=btn("Cancel") + btn("Remove", None, "p"), wide=520)
+
+
+def left_sheet():
+    rows = cd(two("The reader of Attic NAS", "In the Keychain. macOS did not let Mini Host delete it", state("Still there", "warn")), two("Everything else", "Profile, SSH keys and the entry at login", state("Gone", "")))
+    return sb.sheet("1 thing is left", "", sb.words("Without Mini Host nothing uses it. Try again and allow it, or leave it there. Start again opens Mini Host as on the first day."), rows, buttons=btn("Start again", None, "link") + '<span style="flex:1"></span>' + btn("Leave it there") + btn("Try again", "turn", "p"), wide=500)
+
+
+def kept():
+    """Leave it there: the end names what is still on this Mac, and where"""
+    rows = cd(two("The password for the reader of Attic NAS", "In the Keychain of this Mac. Delete it in the app Keychain Access, under Mini Host", state("Still there", "warn")), two("Your 14 jobs", "They run as before", state("As before", "")), two("Mini Host itself", "Drag it to the Trash to finish. Nothing starts it again", btn("Show in Finder")))
+    return start("kept", "Mini Host is removed", "1 thing is still on this Mac. Nothing uses it.", rows, acts(btn("Quit", None, "p")), node="gone", top=130)
+
+
+def gone():
+    rows = cd(two("Your 14 jobs", "They run as before", state("As before", "")), two("Mini Host itself", "Drag it to the Trash to finish. Nothing starts it again", btn("Show in Finder")))
+    return start("gone", "Mini Host is removed", "It has nothing on this Mac any more, only the app itself.", rows, acts(btn("Quit", None, "p")), node="gone", top=130)
+
+
+# ---------- edge cases
+def company_setup():
+    list_ = may(tail=two("Example GmbH manages this Mac", "So Mini Host changes nothing here. Ask them when a job has to change."), company="Example GmbH")
+    return window("setup", "It only looks, 1 disk, checked 07:50", sh(MAY) + list_ + disks((("Macintosh HD", 52, "Internal, 494 GB"),)), None, "company", "work", {})
+
+
+def company_day():
+    health = cd(two("Jobs", "22 work, 1 never ran. 9 are jobs of Example GmbH", fact("22 of 23 ok")), two("Network", "Online", state("Online")))
+    return overview("company-day", big=sb.verdict("Everything works", "Mini Host only looks: Example GmbH manages this Mac.", TO_JOBS, "good", "ok"), todo=(), health=health, text="23 jobs, 1 disk, checked 07:50", disk=(("Macintosh HD", 52, "Internal, 494 GB"),), node="work", mac="work", counts={})
+
+
+def opened_again(key, bold, text, button=None):
+    """The app starts, and what was allowed does not count any more. It says so, and only looks."""
+    health = cd(two("Jobs", "10 work, 1 never ran. 3 from other apps are hidden", fact("10 of 11 ok")), two("Network", "Online, through the router at 192.0.2.1", state("Online")))
+    return overview(key, line("", bold, text, button, "warn"), sb.verdict("Everything works", "10 jobs work, 1 never ran.", TO_JOBS, "good", "ok"), (), health=health, text="14 jobs, 2 disks, checked 08:20", counts={})
+
+
+def german():
+    row = two("Belegexport für das Finanzamt failed", "Aufträge und Büro, today 02:00, exit 1", state("Failed"), btn("Inspect"), lead=sign("Belegexport"))
+    health = cd(two("Jobs", "9 work, 1 failed, 1 never ran. 3 from other apps are hidden", fact("9 of 11 ok")), two("Network", "Online, through the router at 192.0.2.1", state("Online")))
+    body = overview("german", big=sb.verdict("1 job needs a look", "Belegexport für das Finanzamt failed at 02:00. Everything else works.", TO_JOBS), todo=(row,), health=health, text="14 jobs, 2 disks, checked 22.12.2026, 07:50", disk=(("Macintosh HD", 64, "Internal, 494,4 GB"), ("Archiv Büro", 71, "USB, 4,0 TB")), node="de")
+    return body.replace("64%<", "64 %<").replace("71%<", "71 %<")
+
+
+# ---------- the paper
+def layers():
+    def column(title, text, rows):
+        return f'<div><div style="font-size:15px;font-weight:700">{title}</div><p style="font-size:12.5px;color:var(--i3);margin:3px 0 12px;min-height:36px">{text}</p>{cd(*rows)}</div>'
+
+    core = (two("Jobs", "Yours, the whole Mac, cron", sb.tile("jobs")), two("Disks", "Free space, and a limit", sb.tile("save")), two("Network", "Online, router, own address", sb.tile("network")), two("Logs", "The end of a log, when you open it", sb.tile("setup")), two("Problems", "What failed, and where the text goes", sb.tile("talk")))
+    parts = (two("Homebrew", "brew is here: its services are a group"), two("Tailscale", "The app or the command is here: devices, and their addresses"), two("Caddy, Cloudflare", "Their job is here: the ways in from the internet"), two("Runner hub", "It answers on this Mac: runners, their Macs"),
+             two("1Password", "Its server answers: a check that it can be read"), two("Router", "You give its address: Wi-Fi points, devices"))
+    mine = (low("", "Noa", fact("The owner"), width=110), low("Names", "Photo import", fact("Photo check"), width=110), low("Groups", "4, and 1 hidden", fact("19"), width=110), low("Macs", "2", fact("4, and the gateway apart"), width=110), low("Limit of a disk", "80%", fact("80%"), width=110),
+            low("Problems go", "Copied", fact("To an Orca automation"), width=110), low("May change", "Nothing yet", fact("Plan, apply, root helper"), width=110))
+    cols = sb.grid("repeat(3,1fr)", column("1. The core", "Works on any Mac, without a file, an account or root. These pages are always there.", core), column("2. The parts", "Each one shows only when its service is found. One that is not there does not show, and never as an error.", parts),
+                   column("3. The profile", "What makes it yours. The app writes it, in one file. Nobody edits it by hand.", mine), gap="28px")
+    say_ = '<p style="font-size:12.5px;color:var(--i2);margin-top:6px;max-width:1000px">Look first, manage later: a new person starts with the core and the parts that are found, and everything only reads. To change something is a second, separate yes. The owner has the same app, with more parts and another profile.</p>'
+    return sb.paper(f"Three layers: {TODO}", "How one app fits the owner and somebody else.", cols + say_, 1184, 560)
+
+
+# The boards of a Mac without settings: the app has them, with less than the board where canvas/PENDING.md says so
+IN_PART = {"FirstOverview", "FirstNone", "FirstFailed"}
+
+
+def boards():
+    """name -> (title, root element, width, height)"""
+    say_ = {
+        "FirstScreen": ("First open, one button", first("screen", sample=True)), "FirstReads": ("First open, what it reads", reads()), "FirstFilling": ("First read, after one second", filling()), "FirstFillingMore": ("First read, after four seconds", filling(True)), "FirstOverview": ("First day, one job failed", first_day()),
+        "FirstSample": ("First open, sample data (Proposal)", sample()), "FirstNone": ("First day, a Mac with no jobs", bare()), "FirstMany": ("First day, a Mac with 60 jobs", sixty()),
+        "FirstJobs": ("Names later, one quiet line in Jobs", first_jobs("first", raw_list())), "FirstJobsPlain": ("Names later, the line is gone after Not now", first_jobs("first-plain", raw_list(""))), "FirstJobsMany": ("Names later, 60 jobs", sixty_jobs()),
+        "FirstGroups": ("Names later, the groups are only shown", first_jobs("groups", grouped(first=quiet("This is how it would look.", "Nothing is saved yet.", btn("Back"), btn("Keep", None, "p"))))), "FirstKept": ("Names later, the groups are kept", first_jobs("kept", grouped())),
+        "FirstPane": ("Another name, the job is open", first_jobs("pane", grouped("photos.import", wide=493), raw_pane())), "FirstName": ("Another name, in the row itself", first_jobs("name", grouped(field_="photos.import", wide=493), raw_pane(rename=False))),
+        "FirstNamed": ("Another name, saved", first_jobs("named", grouped("Photo import", names={"photos.import": "Photo import"}, wide=493, day=dict(bad=((2, "Photo import"),))), raw_pane("Photo import"))),
+        "FirstSettings": ("Names later, the way back in Settings", settings("first-settings", named=("No groups yet", "Mini Host can propose 3, from the labels of your jobs.", btn("Propose groups...")))),
+        "FirstLate": ("First read, one disk is late", late()), "FirstRefused": ("First read, macOS says no to a folder", refused()), "FirstFailed": ("First read, nothing could be read", failed_look()), "FirstBadFile": ("A new Mac, the file is not a profile", wrong_file()),
+        "OtherOverview": ("Every day, Overview", overview()), "MoreNotNow": ("The first day, after Not now", overview("not-now", big=sb.verdict("1 job needs a look", "photos.import failed at 02:00. Everything else works.", TO_JOBS), todo=(RAW_ROW,))), "MoreTwo": ("Every day, two machines", two_machines()),
+        "OtherJobs": ("Every day, Jobs", jobs("jobs", pick=None, day=strip(wide=sb.WIDE))), "OtherNetwork": ("Every day, Network", network()), "OtherSetup": ("Every day, Setup, it only looks", setup()),
+        "OtherNeedsYou": ("Every day, nothing needs you", nothing()), "OtherSettings": ("Settings of another person", settings()),
+        "OtherIssue": ("A job fails, copy the problem", jobs("issue", FAILED)), "OtherCopied": ("A job fails, copied", jobs("copied", COPIED)), "OtherProblems": ("Where problems go", problems()),
+        "OtherHanded": ("A job fails, a command has it", jobs("handed", HANDED, words={"Photo import": ("With your agent", "run")}, failed="Failed", note="1 with your agent", counts={})),
+        "ManageAsk": ("Let it change things, the question", setup("ask", sheet=ask_rights())), "ManageFirst": ("Let it change things, allowed", managing(False, "allowed")), "ManageRun": ("A job fails, now it may run it again", jobs("manage-run", RUN_CARD, text="14 jobs, checked 07:55", run=True)), "ManageRunAsk": ("Run it again, the question", jobs("manage-run-ask", RUN_CARD, text="14 jobs, checked 07:55", run=True, sheet=run_sheet())),
+        "ManageJob": ("A healthy job that you may change", jobs("manage-job", healthy(), text="14 jobs, checked 07:57", counts={}, **FIXED_DAY)),
+        "ManagePreview": ("Change when a job runs, the preview", jobs("manage-preview", healthy(), text="14 jobs, checked 07:57", counts={}, sheet=when_sheet(), **FIXED_DAY)), "ManageChanged": ("The job after the change", jobs("manage-changed", healthy("Every day at 03:00", "Tomorrow 03:00", note='<p style="font-size:12px;color:var(--i2);margin:-4px 0 10px">Changed at 07:58. Setup takes it back.</p>'), text="14 jobs, checked 07:58", counts={}, **FIXED_DAY)), "ManageOn": ("Setup, the last changes", managing()), "ManageBack": ("Take a change back", managing(key="back", sheet=back_sheet())),
+        "ManageTaken": ("Setup, the change was taken back", managing(key="taken", taken=True)),
+        "ManageMore": ("Allow more, the question", managing(key="more", sheet=ask_rights(False))), "ManageMoreOn": ("Allow more, the third switch is on", managing(key="more-on", sheet=ask_rights(True))), "ManageWholeOn": ("Setup, jobs of the whole Mac are allowed", managing(key="whole-on", whole=True)),
+        "ManageJobs": ("Jobs, with those of the whole Mac", whole_mac("whole-jobs", chosen=False)), "ManageWhole": ("A job of the whole Mac", whole_mac("whole")), "ManageRestart": ("Restart a job of the whole Mac, the preview", whole_mac("restart", sheet=restart_sheet(False))),
+        "ManagePassword": ("A change that needs a password", whole_mac("password", sheet=restart_sheet())), "ManageRestarted": ("The job was restarted", whole_mac("restarted", done=True)),
+        "OtherCommand": ("A job fails, with a command of your own", jobs("command", CARDS[2][2])), "OtherSettingsCommand": ("Settings, a problem goes to a command", settings("settings-command", TO_COMMAND)),
+        "FirstRemoved": ("First open again, after a removal that stopped halfway", removed()),
+        "EdgeCompanyDay": ("Edge, a Mac of a company, Overview", company_day()), "EdgeYesGone": ("Edge, opened again and the yes is gone", opened_again("yes-gone", "Mini Host only looks now.", "The yes to change things is not in your profile any more. You can give it again.", "Open Setup")),
+        "EdgeCompanyNow": ("Edge, opened again and a company manages the Mac", opened_again("company-now", "Example GmbH manages this Mac now.", "So Mini Host only looks from now on. What you changed before stays as it is.")),
+        "SettingsFive": ("Settings with five machines", settings_five()), "MachList": ("Machines, the list", machine_list()), "MachRights": ("Machines, what it may do on a Linux machine", machine_list("rights", LINUX_RIGHTS)), "MachRightsMac": ("Machines, what it may do on another Mac", machine_list("rights-mac", MAC_RIGHTS)),
+        "MachRemove": ("Machines, remove one", machine_list("remove", remove_machine())), "MachRemoved": ("Machines, one was removed", machine_list("removed", without="Garage box")),
+        "DockJobs": ("Docker on this Mac, the containers in Jobs", docker_jobs("docker")), "DockFailed": ("Docker, a container that restarts all the time", docker_jobs("docker-failed", "photo-search", LOOPS)), "DockStopped": ("Docker, a container that somebody stopped", docker_jobs("docker-stopped", "old-wiki", BY_HAND)), "DockOff": ("Docker does not run", docker_jobs("docker-off", off=True)),
+        "AddAddress": ("Add a machine, first the address", settings_with("add", add_address())), "AddAsking": ("Add a machine, what kind is it", settings_with("add-asking", add_asking())), "AddLinuxNeeds": ("Add a Linux machine, what it needs", settings_with("add-linux", linux_needs())), "AddChecking": ("Add a Linux machine, the key is tried", settings_with("add-checking", linux_needs(busy=True))),
+        "AddLinuxReady": ("Add a Linux machine, what is read there", settings_with("add-linux-ready", LINUX_READY)), "AddMacNeeds": ("Add another Mac, what it needs", settings_with("add-mac", mac_needs())), "AddMacReady": ("Add another Mac, it sleeps sometimes", settings_with("add-mac-ready", MAC_READY)),
+        "AddNasNeeds": ("Add a Synology, what it needs", settings_with("add-nas", nas_needs())), "AddNasReady": ("Add a Synology, what is read there", settings_with("add-nas-ready", NAS_READY)), "AddTrueNeeds": ("Add a TrueNAS, with a second factor", settings_with("add-true", true_needs())), "AddTrueReady": ("Add a TrueNAS, what is read there", settings_with("add-true-ready", TRUE_READY)),
+        "AddWrong": ("Add a machine, a wrong address", settings_with("add-wrong", add_address(line("", "No machine is called garage-bx.local.", "Check the name, or type the address, for example 192.0.2.40.", icon="warn"), "garage-bx.local"))),
+        "AddAsleep": ("Add a machine, it does not answer", settings_with("add-asleep", add_address(line("", "Garage box does not answer.", "It may be asleep or off. Wake it, then press Next again.")))),
+        "AddTwice": ("Add a machine, it is there already", settings_with("add-twice", add_address(line("n", "192.0.2.50 is there already.", "It stands in your list as Attic NAS.", icon="good"), "192.0.2.50"))),
+        "AddScript": ("Add a Linux machine, the script before it goes there", settings_with("add-script", script_sheet())), "AddNotHeld": ("Add a Linux machine, it does not hold the key to one command", settings_with("add-not-held", not_held())),
+        "LinScriptGone": ("A Linux machine, the script is gone", linux_stuck("script-gone", *GONE)), "LinScriptChanged": ("A Linux machine, the script was changed", linux_stuck("script-changed", "Somebody changed the script on Garage box.", "Mini Host reads nothing with it until the right one is back.", "Garage box answers, but cannot be read")),
+        "LinScriptOld": ("A Linux machine, the script is too old", linux_old()), "LinLineGone": ("A Linux machine, its line was removed", linux_stuck("line-gone", "Garage box does not know the key any more.", "The line minihost in ~/.ssh/authorized_keys is gone.", "Garage box said no to Mini Host")),
+        "AddAgain": ("Set up a machine again", linux_stuck("again", *GONE, again())), "AddAgainChecking": ("Set up a machine again, it is tried", linux_stuck("again-checking", *GONE, again(True))),
+        "AddKeyRefused": ("Add a Linux machine, the key is refused", settings_with("add-refused", linux_needs(note=line("", "Garage box refused the key.", "The line is not there for the user noa. Run the command again, or change the user.", icon="warn")))),
+        "AddNasRefused": ("Add a Synology, the reader is refused", settings_with("add-nas-refused", nas_needs(line("", "Attic NAS refused this reader.", "Your own account does not work here, with or without a second factor.", icon="warn")))),
+        "AddUpOnly": ("Add a machine, only up or down", settings_with("add-up", up_only())), "AddNoPlace": ("Add a machine that has no place yet", settings_with("add-no-place", no_place())), "AddCopied": ("Add a machine, the request is copied", settings_with("add-copied", no_place(True))),
+        "MachOverview": ("Every day, five machines", all_machines()), "MachMenu": ("Every day, pick a machine", all_machines(machine_menu())), "MachJobs": ("Every day, the jobs of every machine", all_jobs()), "LinOverview": ("Every day, a Linux machine", linux_day()), "LinJobs": ("A service failed on a Linux machine", linux_jobs()),
+        "NasOverview": ("Every day, a Synology with a failed disk", nas_day()), "MachNoAnswer": ("A server in the cloud does not answer", no_answer()),
+        "MoveSave": ("Save the profile", settings_with("save", save_sheet(), FIVE)), "FirstProfile": ("A new Mac, opened with the profile", bring()), "MoveArrived": ("A new Mac, what came over", arrived()), "MoveOpen": ("A profile is opened later", settings_with("open", open_sheet())), "MoveNeedsYou": ("A new Mac, what is left by hand", by_hand()),
+        "LeaveList": ("Remove, what goes and what stays", settings_with("leave", leave_sheet(), FIVE)), "LeaveLeft": ("Remove, one thing is left", settings_with("left", left_sheet(), FIVE)), "LeaveDone": ("Removed", gone()), "LeaveKept": ("Removed, one thing is left there", kept()),
+        "EdgeCompanySetup": ("Edge, a Mac of a company, Setup", company_setup()),
+        "EdgeLanguage": ("Edge, macOS in German", german()),
+    }
+    # A window with one row more than fits into 720 px is drawn higher, so that no row is cut
+    high = lambda n: 786 if n.startswith(("ManageOn", "ManageBack", "ManageTaken", "ManageMore", "ManageWholeOn")) else 720
+    new = {n: (t + sb.NODES_DONE if n in IN_PART else f"{t}: {TODO}", body if high(n) == 720 else re.sub(r'(<div class="mh light window"[^>]*)>', rf'\1 style="height:{high(n)}px">', body, count=1), 1060, high(n)) for n, (t, body) in say_.items()}
+    return new | {"OtherMenu": (f"A job fails, the menu bar: {TODO}", menu(), 1060, 440), "OtherCards": cards(), "OtherLayers": layers(), "FirstPath": path(), "MachKinds": kinds(), "MachWords": words_paper()}
+
+
+def settings_five(key="five"):
+    """A later day: five machines, a command gets the problems, and Open at login was turned on"""
+    return settings(key, TO_COMMAND, FIVE, {}, login=True)
+
+
+def settings_with(key, sheet_, mac=None):
+    return re.sub(r"\n</div>$", lambda _: f"{sheet_}\n</div>", settings_five(key) if mac is FIVE else settings(key, mac=mac, counts={}))
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    tokens = json.loads((HERE / "tokens.json").read_text())
+    logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
+    new = {}
+    for name, (title, body, w, h) in boards().items():
+        text = sb.PAGE.format(title=esc(title), css=CSS + sb.pictures(body), body=body, w=w, h=h)
+        new[name] = sync.sync_board(name + END, text, sync.css_block(tokens), logo, sync.shown_values(tokens, logo))
+    if spare := sorted(set(DRAWN["svg"]) - SHOWN):
+        sys.exit(f"other-boards: no board shows {', '.join(spare)}, take them out of USED in devices/draw.mjs")
+    stale = [n for n, text in new.items() if not (p := CANVAS / (n + END)).exists() or p.read_text() != text]
+    if not sys.argv[1:]:
+        for n in stale:
+            (CANVAS / (n + END)).write_text(new[n])
+    print(f"other-boards: {len(new)} boards, {len(stale)} " + ("out of step: " + ", ".join(stale) if sys.argv[1:] and stale else "out of step" if sys.argv[1:] else "written"))
+    sys.exit(1 if sys.argv[1:] and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

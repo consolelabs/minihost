@@ -1,0 +1,4 @@
+PID	Status	Label
+19040	0	com.noa.solar
+22100	0	com.noa.host.1password-connect-tailnet
+-	0	com.noa.house.notes

@@ -1,0 +1,6 @@
+   Volume Name:               Projects
+   Mount Point:               /Volumes/Projects
+   Owners:                    Enabled
+   Protocol:                  PCI-Express
+   Encrypted:                 No
+   FileVault:                 No

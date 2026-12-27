@@ -1,0 +1,16 @@
+{
+  "board": "EmptyNeedsYou",
+  "section": "needsYou",
+  "status": {"pending_scripts": []},
+  "plan": {"steps": []},
+  "applyDryRun": {"steps": [], "human_gate": null, "error_code": null, "error": ""},
+  "topology": {
+    "disks": [
+      {"id": "internal", "volume": "/", "mount": "/", "tier": "hot", "bus": "NVMe", "link": "internal", "owners_enabled": true, "used_pct": 72, "ok": true},
+      {"id": "projects", "volume": "Projects", "mount": "/Volumes/Projects", "tier": "ci-warm", "bus": "Thunderbolt", "link": "Thunderbolt 3, 40 Gb/s (Fast SSD)", "owners_enabled": true, "used_pct": 57, "ok": true},
+      {"id": "timemachine", "volume": "TimeMachine", "mount": "/Volumes/TimeMachine", "tier": "backup", "bus": "USB", "link": "10 Gb/s", "owners_enabled": true, "used_pct": 72, "ok": true},
+      {"id": "backup", "volume": "Backup", "mount": "/Volumes/Backup", "tier": "backup", "bus": "USB", "link": "10 Gb/s", "owners_enabled": true, "used_pct": 58, "ok": true},
+      {"id": "archive", "volume": "Archive", "mount": "/Volumes/Archive", "tier": "archive", "bus": "USB", "link": "10 Gb/s", "owners_enabled": true, "used_pct": 12, "ok": true}
+    ]
+  }
+}

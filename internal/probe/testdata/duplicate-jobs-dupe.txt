@@ -1,0 +1,1 @@
+DUPLICATE com.noa.house.notes and com.example.house.notes: both run /usr/local/bin/house-notes with the same config

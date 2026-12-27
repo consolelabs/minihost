@@ -1,0 +1,14 @@
+{
+  "board": "WideAgentStopped",
+  "section": "agent",
+  "things": "calm",
+  "settings": "{",
+  "connection": {
+    "state": "not_added",
+    "command": "claude mcp add --scope user mini-host -- '/Applications/Mini Host.app/Contents/Helpers/minihost-cli' agent serve",
+    "settings": "{}",
+    "ran": false
+  },
+  "asked": "{",
+  "error": "Claude Code did not take it. Type the command in Terminal to see why."
+}

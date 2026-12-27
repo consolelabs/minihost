@@ -1,0 +1,2 @@
+Now drawing from 'AC Power'
+ -Back-UPS ES 700G FW:871 (id=12345)	84%; charging; 0:40 remaining present: true

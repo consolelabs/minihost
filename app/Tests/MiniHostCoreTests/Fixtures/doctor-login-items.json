@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-21T13:58:12Z",
+  "host": "mini-noa",
+  "section": "all",
+  "summary": {"pass": 3,"warn": 2,"fail": 0,"skip": 0},
+  "findings": [
+    {"section": "jobs","name": "duplicate-jobs","status": "pass","message": "duplicate-jobs: 34 jobs, each runs its own program or config"},
+    {"section": "jobs","name": "job-systems","status": "pass","message": "systems.json check ok"},
+    {"section": "jobs","name": "com.noa.watchkeeper-agent.plist.prev","status": "warn","code": "stale_plist_leftover","message": "/Library/LaunchDaemons/com.noa.watchkeeper-agent.plist.prev"},
+    {"section": "jobs","name": "com.noa.watchkeeper-agent.plist.retired","status": "warn","code": "stale_plist_leftover","message": "/Library/LaunchDaemons/com.noa.watchkeeper-agent.plist.retired"},
+    {"section": "jobs","name": "login-items","status": "pass","message": "login items scraped"}
+  ],
+  "errors": []
+}

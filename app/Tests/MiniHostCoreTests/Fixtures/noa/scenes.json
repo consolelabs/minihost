@@ -1,0 +1,21 @@
+{
+  "first": {"now": "2026-12-23T07:50:00Z", "answers": {}},
+  "scan": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.json", "inside": "inside.json"}},
+  "seen": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.json", "found": "found.json", "inside": "inside.json", "copies": "copies.json"}},
+  "calm": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.json", "found": "found.json", "inside": "inside.ups.json", "copies": "copies.json", "use": "use.json"}},
+  "no-copy": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.json", "found": "found.json", "inside": "inside.ups.json", "copies": "copies.none.json", "use": "use.json"}},
+  "gap": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "use": "use.gap.json"}},
+  "none": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "use": "use.none.json"}},
+  "certificate": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.certificate.json", "found": "found.json", "inside": "inside.ups.json", "copies": "copies.json"}},
+  "trouble": {"now": "2026-12-23T21:40:00Z", "answers": {"ports": "ports.evening.json", "found": "found.evening.json", "inside": "inside.evening.json", "copies": "copies.evening.json"}},
+  "power": {"now": "2026-12-23T21:40:00Z", "answers": {"ports": "ports.evening.json", "found": "found.power.json", "inside": "inside.power.json", "copies": "copies.evening.json"}},
+  "new": {"now": "2026-12-23T21:40:00Z", "answers": {"ports": "ports.evening.json", "found": "found.new.json", "inside": "inside.evening.json", "copies": "copies.evening.json"}},
+  "machines": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "inside": "inside.ups.json", "copies": "copies.json", "machines": "machines.json"}},
+  "machines-evening": {"now": "2026-12-23T21:40:00Z", "answers": {"found": "found.hub.json", "inside": "inside.evening.json", "copies": "copies.evening.json", "machines": "machines.evening.json"}},
+  "real": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.real.json", "found": "found.real.json", "inside": "inside.real.json", "copies": "copies.real.json", "machines": "machines.json"}},
+  "first-week": {"now": "2026-12-23T21:40:00Z", "answers": {"found": "found.evening.json", "use": "use.first-week.json"}},
+  "month": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "ports": "ports.json", "use": "use.month.json"}},
+  "month-off": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "ports": "ports.json", "use": "use.month-off.json"}},
+  "two-macs": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.json", "found": "found.json", "machines": "machines.json", "use": "use.json"}},
+  "cluster": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "inside": "inside.ups.json", "copies": "copies.json", "machines": "machines.cluster.json"}}
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "from": "Studio-mini",
+  "date": "2026-12-25",
+  "parts": [
+    {
+      "part": "tools",
+      "state": "missing",
+      "same": 5,
+      "different": [],
+      "missing": [
+        "brew_formulae stockfish"
+      ]
+    },
+    {
+      "part": "services",
+      "state": "not_read",
+      "same": 1,
+      "different": [],
+      "missing": [],
+      "not_read": "not read in full on Studio-mini"
+    },
+    {
+      "part": "jobs",
+      "state": "same",
+      "same": 0,
+      "different": [],
+      "missing": []
+    },
+    {
+      "part": "macos",
+      "state": "same",
+      "same": 4,
+      "different": [],
+      "missing": []
+    },
+    {
+      "part": "names",
+      "state": "same",
+      "same": 1,
+      "different": [],
+      "missing": []
+    }
+  ]
+}

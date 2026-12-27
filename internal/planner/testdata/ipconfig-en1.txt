@@ -1,0 +1,11 @@
+<dictionary> {
+  IPv4 : <array> {
+    0 : <dictionary> {
+      Addresses : <array> {
+        0 : 192.0.2.10
+      }
+      ConfigMethod : DHCP
+    }
+  }
+  InterfaceType : WiFi
+}

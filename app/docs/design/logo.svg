@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <rect class="l-tile" x="0" y="0" width="32" height="32" rx="7.1845" fill="#0D1117"/>
+  <rect class="l-body" x="5.44" y="11.3684" width="21.12" height="9.2632" rx="1.9761" fill="#E6EDF3"/>
+  <circle class="l-ring" cx="8.5277" cy="16" r="1.9144" fill="#0D1117"/>
+  <circle class="l-light" cx="8.5277" cy="16" r="1.0498" fill="#45F1A6"/>
+  <rect class="l-port" x="20.5698" y="15.3825" width="1.0498" height="1.2351" rx="0.3705" fill="#0D1117"/>
+  <rect class="l-port" x="22.4225" y="15.3825" width="1.0498" height="1.2351" rx="0.3705" fill="#0D1117"/>
+</svg>

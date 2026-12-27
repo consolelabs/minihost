@@ -1,0 +1,6 @@
+{
+  "board": "WideAtHome",
+  "section": "home",
+  "things": "calm",
+  "home": {"devices": {"answer": "home-devices.json"}}
+}

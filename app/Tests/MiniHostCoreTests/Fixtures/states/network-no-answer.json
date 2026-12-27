@@ -1,0 +1,8 @@
+{
+  "board": "CliCrashed",
+  "section": "network",
+  "things": "first",
+  "errors": {"topology": "timedOut"},
+  "wide": {"looked": true},
+  "topology": null
+}

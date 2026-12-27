@@ -1,0 +1,7 @@
+{
+ "TechBoot": "what starts at boot in one home",
+ "TechUsers": "the users and rights of one home",
+ "TechBackup": "the backup of one home",
+ "TechDeployMac": "what runs where in one home",
+ "TechDeployNetwork": "the network of one home"
+}

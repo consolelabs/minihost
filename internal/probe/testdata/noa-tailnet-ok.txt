@@ -1,0 +1,5 @@
+  ✓ Homebrew tailscaled up (node noa-mini)
+  ✓ Tailscale.app node up (noa-mini-app)
+  ✓ Tailscale.app accept-routes=false
+  ✓ 198.51.100.10 on utun0
+  ✓ 198.51.100.11 on utun5

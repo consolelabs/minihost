@@ -1,0 +1,6 @@
+PASS com.noa.solar loaded, last exit 0
+PASS com.noa.host.1password-connect-tailnet loaded, last exit 0
+PASS solar answers
+PASS 1Password Connect answers on the tailnet
+PASS Runnerpool pools admitting
+PASS Mini Host.app signature

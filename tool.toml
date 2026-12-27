@@ -1,0 +1,12 @@
+name        = "minihost"
+description = "Mini Host: a Mac app and a command line tool that show what runs on a Mac at home and the machines around it, and change it only after a yes."
+language    = "go+python"
+status      = "pilot"
+family      = "substrate"
+entry       = "sim/run.py"
+created     = 2026-12-21
+
+consumers   = []
+systems     = ["macos-launchd", "homebrew", "tailscale"]
+secrets     = []
+depends_on  = []

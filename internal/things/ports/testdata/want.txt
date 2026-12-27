@@ -1,0 +1,55 @@
+firewall:macos on=true read
+port:2019:caddy addresses=["127.0.0.1"] read
+port:2019:caddy port=2019 read
+port:2019:caddy reach="this_mac" read
+port:443:caddy addresses=["127.0.0.1","[::1]"] read
+port:443:caddy port=443 read
+port:443:caddy reach="this_mac" read
+port:49338:rapportd addresses=["*"] read
+port:49338:rapportd port=49338 read
+port:49338:rapportd reach="home" guess
+port:8820:node addresses=["192.0.2.20"] read
+port:8820:node port=8820 read
+port:8820:node reach="home" guess
+port:9120:Photo Viewer Trương addresses=["127.0.0.1"] read
+port:9120:Photo Viewer Trương port=9120 read
+port:9120:Photo Viewer Trương reach="this_mac" read
+port:9121:node addresses=["198.51.100.7","127.0.0.1","[2001:db8::7]"] read
+port:9121:node port=9121 read
+port:9121:node reach="tailnet" guess
+site:*.example.com reach="this_mac" guess
+site:chat.example.net leads_to=["localhost:2019","localhost:9121"] read
+site:chat.example.net reach="internet" guess
+site:chat.example.net needs port:2019:caddy, port:9121:node
+site:closed.example.net reach="internet" guess
+site:films.example.com leads_to=["localhost:9121"] read
+site:films.example.com reach="this_mac" guess
+site:films.example.com needs port:9121:node
+site:lazy.example.org leads_to=["localhost:7777"] read
+site:lazy.example.org reach="home" guess
+site:lazy.example.org needs port:7777
+site:movies.example.com leads_to=["localhost:9121"] read
+site:movies.example.com reach="this_mac" guess
+site:movies.example.com needs port:9121:node
+site:nas.example.com leads_to=["192.0.2.20:8820","192.0.2.30:5000"] read
+site:nas.example.com reach="tailnet" guess
+site:nas.example.com needs port:192.0.2.30:5000, port:8820:node
+site:nas2.example.com leads_to=["192.0.2.20:8820","192.0.2.30:5000"] read
+site:nas2.example.com reach="tailnet" guess
+site:nas2.example.com needs port:192.0.2.30:5000, port:8820:node
+site:nhà.example.org leads_to=["a socket file"] read
+site:nhà.example.org reach="home" guess
+site:photos.example.com leads_to=["127.0.0.1:9120"] read
+site:photos.example.com reach="this_mac" guess
+site:photos.example.com needs port:9120:Photo Viewer Trương
+site:plain.example.org leads_to=["a socket file"] read
+site:plain.example.org reach="home" guess
+gap ports of other users and of macOS: macOS shows them only to an administrator, so they have no name here. [administrator]
+gap a part of the Caddyfile: A name or an address there is a variable or is not understood.
+gap sites of the Caddyfile with no name, on port 9137: It gives only a port or an address, so there is no host name to show.
+gap the certificate of *.example.com, nhà.example.org: This reader can ask only for one full name in English letters.
+gap the certificate of chat.example.net, closed.example.net: Cloudflare holds the certificate that visitors see. It is not on this Mac.
+gap the certificate of films.example.com, movies.example.com, photos.example.com: Nothing answers on its port on this Mac.
+gap what answers behind lazy.example.org: No program of this user listens on that port. It is off, or it belongs to another user. [administrator]
+gap the certificate of lazy.example.org: Caddy makes it when somebody asks, or a part of the settings is not read. Asking could change something.
+gap the certificate of nas.example.com, nas2.example.com: The site does not listen on 127.0.0.1, and only that address is asked.

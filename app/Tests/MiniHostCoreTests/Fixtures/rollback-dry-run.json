@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "plan_id": "plan-20261221T135817Z-deadbeef",
+  "dry_run": true,
+  "final_state": "partial_failed",
+  "reverted": ["s1"],
+  "steps": [
+    {"id": "s1","target": "jobs","action": "restart_job","subject": "com.noa.models","privilege": "user","rollback_kind": "user-backup"}
+  ],
+  "human_gate": null,
+  "error_code": null
+}

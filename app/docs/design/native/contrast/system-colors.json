@@ -1,0 +1,262 @@
+{
+ "note": "Measured by contrast.py --resolve. A snapshot for this check only. Never copy a value into the app.",
+ "macOS": "27.3",
+ "colors": {
+  "alternateSelectedControlTextColor": {
+   "dark": "#FFFFFF",
+   "light": "#FFFFFF",
+   "darkContrast": "#FFFFFF",
+   "lightContrast": "#FFFFFF"
+  },
+  "controlAccentColor": {
+   "dark": "#007AFF",
+   "light": "#007AFF",
+   "darkContrast": "#1774DA",
+   "lightContrast": "#0040DD"
+  },
+  "controlBackgroundColor": {
+   "dark": "#1E1E1E",
+   "light": "#FFFFFF",
+   "darkContrast": "#202020",
+   "lightContrast": "#FFFFFF"
+  },
+  "labelColor": {
+   "dark": "#FFFFFF 0.847",
+   "light": "#000000 0.847",
+   "darkContrast": "#FFFFFF",
+   "lightContrast": "#000000"
+  },
+  "linkColor": {
+   "dark": "#419CFF",
+   "light": "#0068DA",
+   "darkContrast": "#419CFF",
+   "lightContrast": "#0068DA"
+  },
+  "quaternarySystemFill": {
+   "dark": "#FFFFFF 0.027",
+   "light": "#000000 0.027",
+   "darkContrast": "#FFFFFF 0.047",
+   "lightContrast": "#000000 0.047"
+  },
+  "secondaryLabelColor": {
+   "dark": "#FFFFFF 0.549",
+   "light": "#000000 0.498",
+   "darkContrast": "#FFFFFF 0.698",
+   "lightContrast": "#000000 0.757"
+  },
+  "selectedContentBackgroundColor": {
+   "dark": "#0059D1",
+   "light": "#0064E1",
+   "darkContrast": "#1774DA",
+   "lightContrast": "#0040DD"
+  },
+  "separatorColor": {
+   "dark": "#FFFFFF 0.120",
+   "light": "#000000 0.100",
+   "darkContrast": "#FFFFFF 0.200",
+   "lightContrast": "#000000 0.200"
+  },
+  "systemBlue": {
+   "dark": "#0091FF",
+   "light": "#0088FF",
+   "darkContrast": "#5CB8FF",
+   "lightContrast": "#1E6EF4"
+  },
+  "systemGreen": {
+   "dark": "#30D158",
+   "light": "#34C759",
+   "darkContrast": "#4AD968",
+   "lightContrast": "#008932"
+  },
+  "systemOrange": {
+   "dark": "#FF9230",
+   "light": "#FF8D28",
+   "darkContrast": "#FFA056",
+   "lightContrast": "#C55300"
+  },
+  "systemPurple": {
+   "dark": "#DB34F2",
+   "light": "#CB30E0",
+   "darkContrast": "#EA8DFF",
+   "lightContrast": "#B02FC2"
+  },
+  "systemRed": {
+   "dark": "#FF4245",
+   "light": "#FF383C",
+   "darkContrast": "#FF6165",
+   "lightContrast": "#E9152D"
+  },
+  "tertiaryLabelColor": {
+   "dark": "#FFFFFF 0.247",
+   "light": "#000000 0.259",
+   "darkContrast": "#FFFFFF 0.498",
+   "lightContrast": "#000000 0.557"
+  },
+  "textBackgroundColor": {
+   "dark": "#1E1E1E",
+   "light": "#FFFFFF",
+   "darkContrast": "#202020",
+   "lightContrast": "#FFFFFF"
+  },
+  "underPageBackgroundColor": {
+   "dark": "#282828",
+   "light": "#F6F6F6",
+   "darkContrast": "#282828",
+   "lightContrast": "#F6F6F6"
+  },
+  "unemphasizedSelectedContentBackgroundColor": {
+   "dark": "#464646",
+   "light": "#DCDCDC",
+   "darkContrast": "#464646",
+   "lightContrast": "#DCDCDC"
+  },
+  "windowBackgroundColor": {
+   "dark": "#1E1E1E",
+   "light": "#FFFFFF",
+   "darkContrast": "#202020",
+   "lightContrast": "#FFFFFF"
+  }
+ },
+ "accents": {
+  "red": {
+   "controlAccentColor": {
+    "dark": "#FF5257",
+    "light": "#E0383E",
+    "darkContrast": "#DD363C",
+    "lightContrast": "#C4262B"
+   },
+   "selectedContentBackgroundColor": {
+    "dark": "#D13539",
+    "light": "#C4262B",
+    "darkContrast": "#DD363C",
+    "lightContrast": "#C4262B"
+   },
+   "alternateSelectedControlTextColor": {
+    "dark": "#FFFFFF",
+    "light": "#FFFFFF",
+    "darkContrast": "#FFFFFF",
+    "lightContrast": "#FFFFFF"
+   }
+  },
+  "orange": {
+   "controlAccentColor": {
+    "dark": "#F7821B",
+    "light": "#F7821B",
+    "darkContrast": "#B75E10",
+    "lightContrast": "#BD5600"
+   },
+   "selectedContentBackgroundColor": {
+    "dark": "#C96003",
+    "light": "#D96B0A",
+    "darkContrast": "#B75E10",
+    "lightContrast": "#BD5600"
+   },
+   "alternateSelectedControlTextColor": {
+    "dark": "#FFFFFF",
+    "light": "#FFFFFF",
+    "darkContrast": "#FFFFFF",
+    "lightContrast": "#FFFFFF"
+   }
+  },
+  "yellow": {
+   "controlAccentColor": {
+    "dark": "#FFC600",
+    "light": "#FFC726",
+    "darkContrast": "#9B6D05",
+    "lightContrast": "#9C6B00"
+   },
+   "selectedContentBackgroundColor": {
+    "dark": "#D19E00",
+    "light": "#E1AC15",
+    "darkContrast": "#9B6D05",
+    "lightContrast": "#9C6B00"
+   },
+   "alternateSelectedControlTextColor": {
+    "dark": "#FFFFFF",
+    "light": "#FFFFFF",
+    "darkContrast": "#FFFFFF",
+    "lightContrast": "#FFFFFF"
+   }
+  },
+  "green": {
+   "controlAccentColor": {
+    "dark": "#62BA46",
+    "light": "#62BA46",
+    "darkContrast": "#3A8524",
+    "lightContrast": "#3A8524"
+   },
+   "selectedContentBackgroundColor": {
+    "dark": "#43932A",
+    "light": "#4DA033",
+    "darkContrast": "#3A8524",
+    "lightContrast": "#3A8524"
+   },
+   "alternateSelectedControlTextColor": {
+    "dark": "#FFFFFF",
+    "light": "#FFFFFF",
+    "darkContrast": "#FFFFFF",
+    "lightContrast": "#FFFFFF"
+   }
+  },
+  "blue": {
+   "controlAccentColor": {
+    "dark": "#007AFF",
+    "light": "#007AFF",
+    "darkContrast": "#1774DA",
+    "lightContrast": "#0040DD"
+   },
+   "selectedContentBackgroundColor": {
+    "dark": "#0059D1",
+    "light": "#0064E1",
+    "darkContrast": "#1774DA",
+    "lightContrast": "#0040DD"
+   },
+   "alternateSelectedControlTextColor": {
+    "dark": "#FFFFFF",
+    "light": "#FFFFFF",
+    "darkContrast": "#FFFFFF",
+    "lightContrast": "#FFFFFF"
+   }
+  },
+  "purple": {
+   "controlAccentColor": {
+    "dark": "#A550A7",
+    "light": "#953D96",
+    "darkContrast": "#C131C3",
+    "lightContrast": "#953D96"
+   },
+   "selectedContentBackgroundColor": {
+    "dark": "#803482",
+    "light": "#7D2A7E",
+    "darkContrast": "#C131C3",
+    "lightContrast": "#953D96"
+   },
+   "alternateSelectedControlTextColor": {
+    "dark": "#FFFFFF",
+    "light": "#FFFFFF",
+    "darkContrast": "#FFFFFF",
+    "lightContrast": "#FFFFFF"
+   }
+  },
+  "pink": {
+   "controlAccentColor": {
+    "dark": "#F74F9E",
+    "light": "#F74F9E",
+    "darkContrast": "#D4317D",
+    "lightContrast": "#CF307A"
+   },
+   "selectedContentBackgroundColor": {
+    "dark": "#C93379",
+    "light": "#D93B86",
+    "darkContrast": "#D4317D",
+    "lightContrast": "#CF307A"
+   },
+   "alternateSelectedControlTextColor": {
+    "dark": "#FFFFFF",
+    "light": "#FFFFFF",
+    "darkContrast": "#FFFFFF",
+    "lightContrast": "#FFFFFF"
+   }
+  }
+ }
+}

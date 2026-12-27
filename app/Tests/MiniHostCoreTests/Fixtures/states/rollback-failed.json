@@ -1,0 +1,9 @@
+{
+  "board": "RollbackFailed",
+  "section": "setup",
+  "plan": {"steps": [{"id": "s1", "target": "jobs", "action": "restart_job", "subject": "com.noa.models", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false}]},
+  "applyDryRun": {"schema_version": 1, "plan_id": "plan-20261221T135817Z-deadbeef", "host": "mini-noa", "target": "jobs", "dry_run": true, "final_state": "planned", "steps": [{"id": "s1", "target": "jobs", "action": "restart_job", "subject": "com.noa.models", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false}], "applied": [], "reverted": [], "human_gate": null, "error_code": null, "error": ""},
+  "sheet": "rollback",
+  "status": {"groups": [{"id": "energy", "title": "Workload clusters / Home energy", "rows": [{"id": "user:com.noa.models", "name": "com.noa.models", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": "/tmp/models.log", "can_kickstart": true, "packaging": "app-starter"}]}]},
+  "answer": {"exit": 4, "error_code": "rollback_failed", "error": "kickstart failed", "final_state": "partial_failed", "reverted": [], "steps": [{"id": "s1", "target": "jobs", "action": "restart_job", "subject": "com.noa.models", "privilege": "user", "rollback_kind": "user-backup"}]}
+}

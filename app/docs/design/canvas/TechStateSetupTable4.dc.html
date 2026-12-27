@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>First start: states and moves, not in the app yet, part 4 of 4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.mh{--win:#FFFFFF;--can:#FFFFFF;--sur:#F7F7F7;--sur2:#FBFBFB;--side:#FAFAF9;--sub:rgba(0,0,0,.055);--sel:rgba(10,108,240,.12);--hov:rgba(0,0,0,.03);--hl:rgba(0,0,0,.07);--cb:rgba(0,0,0,.09);--i1:#262626;--i2:#3C3C3E;--i3:#67676C;--i4:#8A8A8E;--acc:#0A6CF0;--aci:#0058CC;--acs:rgba(10,108,240,.09);--okd:#2DB56B;--ok:#0F6B3A;--oks:rgba(20,138,76,.12);--wad:#D97706;--wa:#92400E;--was:rgba(217,119,6,.12);--atb:rgba(217,119,6,.055);--erd:#D93036;--er:#A81D22;--ers:rgba(217,48,54,.12);--teal:#0D9488;--tealink:#0F625C;--pur:#7C4DFF;--tbg:#11151D;--tin:#E6EDF3;--tdi:#9AA5B5;--tok:#5EF2B6;--twa:#FBBF24;--ter:#FF8085;--soft:rgba(0,0,0,.045);--ln:rgba(0,0,0,.065);--men:#FDFDFD;--fil:#0A6CF0;--pik:#FFFFFF;--dvb:#D6D6D9;--dim:rgba(0,0,0,.28)}
+.mh.dark{--win:#1B1B1D;--can:#1B1B1D;--sur:#262628;--sur2:#202022;--side:#232325;--sub:rgba(255,255,255,.08);--sel:rgba(64,146,255,.20);--hov:rgba(255,255,255,.05);--hl:rgba(255,255,255,.08);--cb:rgba(255,255,255,.10);--i1:#F2F2F4;--i2:#D0D0D4;--i3:#A1A1A7;--i4:#87878D;--acc:#2F86FF;--aci:#7DB7FF;--acs:rgba(64,146,255,.17);--okd:#3FCB82;--ok:#5EF2B6;--oks:rgba(69,241,166,.13);--wad:#F59E0B;--wa:#FBBF24;--was:rgba(245,158,11,.15);--atb:rgba(245,158,11,.08);--erd:#FF6B6B;--er:#FF8E8E;--ers:rgba(255,99,105,.15);--teal:#2DD4BF;--tealink:#5EEAD4;--pur:#A78BFA;--soft:rgba(255,255,255,.07);--ln:rgba(255,255,255,.075);--men:#2C2C2F;--fil:#1C6FE0;--pik:#48484C;--dvb:#5C5C61;--dim:rgba(0,0,0,.5)}
+.mh{--s-overview:linear-gradient(#0EA770,#098351);--s-jobs:linear-gradient(#1493FE,#0D6CFF);--s-network:linear-gradient(#7480F5,#545FE0);--s-home:linear-gradient(#5ECADE,#44B8D0);--s-setup:linear-gradient(#858585,#616161);--s-needsYou:linear-gradient(#F29720,#ED7017);--fs-title:20px;--fs-pane:16px;--fs-verdict:14.5px;--fs-row:13px;--fs-cell:12px;--fs-detail:11.5px;--fs-pill:11px;--fs-small:10.5px;--r-icon:6px;--r-button:8px;--r-item:8px;--r-card:11px;--r-pane:13px;--r-panel:14px;--r-window:12px;--sp-xs:4px;--sp-s:8px;--sp-m:12px;--sp-l:16px;--sp-page:20px}
+.mh{position:relative;overflow:hidden;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--i1);background:var(--can);-webkit-font-smoothing:antialiased;padding:30px 34px}
+.mh h1{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.lvl{font-size:13px;font-weight:600;color:var(--aci);margin-bottom:2px}
+.lead{color:var(--i3);margin:4px 0 20px}
+.fig{margin-bottom:20px}.fig h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.cap{color:var(--i3);font-size:13px;margin-top:8px}
+.src{color:var(--i3);font-size:12px}
+.mh svg{display:block}
+.tb{border-collapse:separate;border-spacing:0;table-layout:fixed;background:var(--sur);border:1px solid var(--cb);border-radius:10px;overflow:hidden;font-size:13px;line-height:18px;margin-bottom:20px}
+.tb th{text-align:left;font-size:12px;font-weight:600;color:var(--i3);background:var(--sur2);padding:8px 10px}
+.tb td{vertical-align:top;padding:7px 10px;border-top:1px solid var(--hl);overflow-wrap:anywhere}
+.tb td+td,.tb th+th{border-left:1px solid var(--hl)}
+.tb code{font:12px/1 ui-monospace,"SF Mono",Menlo,monospace}
+.tb .st{font-weight:600}.tb .same td{color:var(--i3);background:var(--sur2)}.tb .same td[rowspan]{color:var(--i1);background:var(--sur)}
+.tag{display:inline-block;vertical-align:top;border-radius:20px;padding:0 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag.g{color:var(--er);background:var(--ers)}.tag.p{color:var(--ok);background:var(--oks)}.tag.m{color:var(--wa);background:var(--was)}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+.map section{margin-bottom:20px;background:var(--sur);border:1px solid var(--cb);border-radius:10px;padding:14px 16px}
+.map h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.map p{font-size:13px;line-height:18px;padding:5px 0;border-top:1px solid var(--hl);display:grid;grid-template-columns:200px 1fr;gap:12px}.map b{font-weight:600}.map span{color:var(--i3)}
+
+</style></helmet>
+<div class="mh light" style="width:1610px;height:1031px">
+<div class="lvl">First start · Table</div><h1>First start: states and moves, not in the app yet, part 4 of 4</h1><p class="lead">What does each state mean, what does the app show, and what comes next?</p>
+<table class="tb" style="width:1542px"><colgroup><col style="width:143px"><col style="width:204px"><col style="width:204px"><col style="width:56px"><col style="width:155px"><col style="width:290px"><col style="width:94px"><col style="width:396px"></colgroup><tr><th>State</th><th>Meaning</th><th>What the app shows</th><th>ID</th><th>Event</th><th>Guard</th><th>Next state</th><th>Action</th></tr><tr><td rowspan="8" class=st><code>leaving</code></td><td rowspan="8">Nothing is removed before Remove</td><td rowspan="8">What the app put on this Mac, and that the jobs keep running. When something is left: what, and how to remove it, and Start again</td><td><code>S24c</code></td><td><code>stop</code></td><td><code>!setup_profile_saved</code></td><td><code>welcome</code></td><td><code>say_what_was_removed_and_what_is_left</code></td></tr><tr><td><code>S24d</code></td><td><code>stop</code></td><td><code>setup_removed_some</code>, <code>setup_may_change</code>, no company</td><td><code>managing</code></td><td><code>say_what_was_removed_and_what_is_left</code></td></tr><tr><td><code>S24e</code></td><td><code>stop</code></td><td><code>setup_removed_some</code></td><td><code>watching</code></td><td><code>say_what_was_removed_and_what_is_left</code></td></tr><tr><td><code>S24a</code></td><td><code>stop</code></td><td><code>setup_may_change</code>, no company</td><td><code>managing</code></td><td><code>remove_nothing</code></td></tr><tr><td><code>S24b</code></td><td><code>stop</code></td><td><code>setup_profile_saved</code></td><td><code>watching</code></td><td><code>remove_nothing</code></td></tr><tr><td><code>S25</code></td><td><code>leave_ok</code></td><td><code>setup_remove_guard</code></td><td><code>left</code></td><td><code>remove_only_its_own_things</code></td></tr><tr class=same><td><code>S26</code></td><td><code>leave_fail</code></td><td>always</td><td><code>leaving</code></td><td><code>say_what_is_left_and_how_to_remove_it</code></td></tr><tr><td><code>S45</code></td><td><code>leave_there</code></td><td>always</td><td><code>left</code></td><td><code>say_what_is_left_and_where_it_is</code></td></tr><tr><td rowspan="1" class=st><code>left</code></td><td rowspan="1">The removal is over. After <code>leave_ok</code> only the app itself is on this Mac. After <code>leave_there</code> one more thing is, and the page names it</td><td rowspan="1">Mini Host is removed. After Leave it there: what is still on this Mac, where it is, and how to delete it by hand. Show it in the Finder, or Quit</td><td></td><td></td><td>no way out</td><td></td><td></td></tr></table><p class="cap" style="width:1542px;margin:0 0 12px"><code>setup_may_change</code> is the saved yes, <code>setup_profile_saved</code> says that a profile is there. Both decide where Cancel and Back lead: to the state that was there before, as long as that is still true.</p><p class="cap" style="width:1542px;margin:0 0 12px">- <code>managing</code> needs three things on every way in: the profile, the yes in it, and a Mac that no company manages. Each start and each way back asks for all three. If one is missing, the app goes to <code>watching</code> and says so: the first line of Overview after a start, and always Setup.
+- The app starts at login only after the person turned on Open at login. The switch is off at the start, on every Mac, also on the Mac of a company: it is a setting of the person and changes no job. Setup says Not allowed until then. The entry belongs to macOS, so the app reads it there and does not keep a second answer. A profile does not bring it to another Mac.
+- A profile can come from somebody else, and it can say where problems go: a command or a webhook. The sheet that opens a profile shows that line with a switch, and the switch is off. Use it takes the names, and that part only with the switch on (<code>setup_send_yes</code>). On the first window there is no switch: the box shows the line and says that it stays off. Settings, Problems turns it on later. Nothing is ever sent before that.
+- <code>left</code> tells the truth about both ends. After Leave it there the page names the thing, its place and how to delete it. The app is over then and does not ask again.
+- <code>watching</code> has no rights. Who comes there loses the saved yes, and a later yes is a new one.
+- A removal writes a short note next to the profile: what went and what is left. The note goes last, so a restart in the middle still knows it.
+- After a removal that stopped halfway, Start again leads to what is true. The profile went: <code>welcome</code>, with a line that says what was removed and what is left. The profile is still there: back to the pages, with the same line.
+- A part that is late does not hold the others back. After 30 seconds the profile is saved with what is there, the part says Not read yet, and the app asks it again every 5 minutes. <code>sm-refresh</code> takes over from there.
+- The app never asks twice about the groups. Not now hides the line, and Settings keeps the way back.
+- The row Another machine? stands at the end of Overview for somebody with one Mac. Not now takes it away for good, a second machine too. It never shows while the app reads or shows sample data. Its button is <code>open</code> of <code>sm-add</code>, and Settings keeps the same button.
+- <code>sample</code> is a state of the app and not of a machine. It has one way out, back to <code>welcome</code>, so made up data never becomes the data of a person. An app that is closed there starts in <code>welcome</code> again.
+- A change that stands halfway when the rights go cannot be finished by the app. Setup names it and its file.</p><p class="cap" style="width:1542px;margin:0 0 12px">A profile is saved with a copy of the last good one next to it. A profile that cannot be read is kept, and the app starts from the beginning in place of guessing.</p><p class="cap" style="width:1542px;margin:0 0 12px">The simulator also plays every path of this machine, <code>sim/explore.py</code>: with a restart after each step, a damaged profile, a yes that goes, a company that takes over the Mac, a change that is cut off and a removal that stops halfway.</p>
+<p class="src">Source: docs/design/STATE-MACHINES.md, sim/machines.py, OTHER-PERSON.md</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1610,"height":1031}}'>
+class Component extends DCLogic { renderVals() { return {} } }
+</script>
+</body>
+</html>

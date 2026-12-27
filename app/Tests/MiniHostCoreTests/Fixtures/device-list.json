@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "checked_at": "2026-12-21T13:58:29Z",
+  "devices": [
+    {"id": "mini","role": "host","roles": ["host","runnerpool-hub"],"state": "joined","tailnet": "noa-home.ts.net","tailscale_name": "noa-mini","tailscale_ip": "198.51.100.10","ssh_alias": "home-mini","ssh_user": "noa","ssh_resolved_host": "home-mini","ssh_port": 22,"online": true,"primary_host": true,"expected_services": ["com.noa.host.caddy","com.noa.host.1password-connect","mini.runnerpool-hub"]},
+    {"id": "air","role": "client","roles": ["client","workstation"],"state": "joined","tailnet": "noa-home.ts.net","tailscale_name": "noa-air","tailscale_ip": "198.51.100.12","ssh_alias": "air","ssh_user": "noa","ssh_resolved_host": "noa-air","ssh_port": 22,"runnerpool_state": "ready","online": true,"primary_host": false,"expected_services": ["air.watchkeeper-agent"]},
+    {"id": "build-mini","role": "runnerpool-node","roles": ["runnerpool-node","runnerpool-hub"],"state": "joined","tailnet": "work-team.ts.net","tailscale_name": "build-mini","tailscale_ip": "198.51.100.20","ssh_alias": "build-mini","ssh_user": "admin","ssh_resolved_host": "build-mini","ssh_port": 22,"runnerpool_state": "ready","online": true,"primary_host": false,"expected_services": ["build.runnerpool-node","build.runnerpool-build-hub","build.runnerpool-linux-net-isolation"]}
+  ],
+  "isolation_rules": [
+    {"from": "mini","to": "work-gateway","expected": "absent","status": "ok"}
+  ],
+  "errors": []
+}

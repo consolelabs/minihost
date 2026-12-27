@@ -1,0 +1,4 @@
+UPS settings:
+  haltlevel	on	20
+  haltafter	off	0
+  haltremain	on	5

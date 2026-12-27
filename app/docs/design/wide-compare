@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Put each picture of the app beside its board, for the pages "10 Wider". A person compares: order, words, sizes, colours, what is pale.
+
+  wide-compare PICTURES OUT [--browser PATH]   write OUT/index.html, one light page
+  wide-compare --self-test                     see that a state without a picture and a board without a state are both told
+
+PICTURES is what `MiniHostApp --render-screenshots PICTURES --states-only` wrote. The states are the files of Fixtures/states with the key "things",
+the boards of canvas/, copy/ and agent/ are drawn with tools/canvas-render. Nothing is compared by pixels: the text of a browser and of the app falls a little different.
+"""
+import argparse
+import html
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CANVAS, STATES = HERE / "canvas", HERE.parents[1] / "Tests/MiniHostCoreTests/Fixtures/states"
+RENDER = HERE.parents[3] / "canvas-render/canvas-render"
+STYLE = """body{margin:32px;width:1736px;background:#fff;color:#262626;font:15px/1.45 -apple-system,system-ui,sans-serif}h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:36px 0 10px}
+section>div{display:flex;gap:16px;align-items:flex-start}figure{margin:0;width:860px}img{width:100%;border:1px solid #ddd;border-radius:6px}figcaption{color:#67676c;margin-bottom:4px}"""
+
+
+def pairs(states, pictures):
+    """Each state of a wider page with its board and its picture, None when there is none"""
+    out = []
+    for path in sorted(states.glob("*.json")):
+        state = json.loads(path.read_text())
+        if "things" in state:
+            picture = pictures / f"{path.stem}-light.png"
+            out.append((path.stem, state["board"], picture if picture.is_file() else None))
+    return out
+
+
+def alone(found, boards):
+    """The lines of the list of what has no partner"""
+    have = {board for _, board, _ in found}
+    return ([f"State {name}: no picture. The app has no view for it yet, or it was not drawn" for name, _, picture in found if not picture]
+            + [f"State {name}: no board {board}" for name, board, _ in found if board not in boards]
+            + [f"Board {board}: no state" for board in sorted(set(boards) - have)])
+
+
+def page(found, boards, out):
+    src = lambda p: html.escape(os.path.relpath(p, out))
+    rows = "".join(f'<section><h2>{html.escape(name)}</h2><div><figure><figcaption>Board {html.escape(board)}</figcaption><img src="{src(out / "boards" / (board + ".png"))}"></figure>'
+                   f'<figure><figcaption>App</figcaption><img src="{src(picture)}"></figure></div></section>' for name, board, picture in found if picture and board in boards)
+    lines = "".join(f"<li>{html.escape(line)}</li>" for line in alone(found, boards))
+    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Board and app</title><style>{STYLE}</style><h1>Board and app, side by side</h1>'
+            f"<p>Compare the order, the words, the sizes, the colours and what is pale.</p>{rows}<h2>No partner</h2><ul>{lines or '<li>None</li>'}</ul></html>")
+
+
+def draw(found, boards, out, browser):
+    out.mkdir(parents=True, exist_ok=True)
+    for folder in sorted(set(boards.values())):
+        names = sorted({board for _, board, picture in found if picture and boards.get(board) == folder})
+        if not names:
+            continue
+        subprocess.run([RENDER, folder, "--out", out / "boards", "--only", ",".join(names), *(["--browser", browser] if browser else [])], check=True)
+    (out / "index.html").write_text(page(found, boards, out))
+
+
+def self_test():
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        for name, state in {"seen": {"board": "WideA", "things": "x"}, "vm": {"board": "WideB", "things": "x"}, "bad": {"board": "WideGone", "things": "x"}, "jobs": {"board": "Jobs"}}.items():
+            (root / f"{name}.json").write_text(json.dumps(state))
+        for name in ("seen", "bad", "jobs"):
+            (root / f"{name}-light.png").touch()
+        found, boards = pairs(root, root), {"WideA", "WideB", "WideC"}
+        lines, text = alone(found, boards), page(found, boards, root)
+    assert [line.split(":")[0] for line in lines] == ["State vm", "State bad", "Board WideC"], lines
+    assert text.count("<section>") == 1 and "boards/WideA.png" in text and "seen-light.png" in text and "Board WideC: no state" in text, text
+    print("wide-compare --self-test: PASS")
+
+
+def main():
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
+    ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ask.add_argument("pictures", type=Path)
+    ask.add_argument("out", type=Path)
+    ask.add_argument("--browser")
+    a = ask.parse_args()
+    if not a.pictures.is_dir():
+        sys.exit(f"wide-compare: no folder {a.pictures}")
+    found, boards = pairs(STATES, a.pictures.resolve()), {p.name.removesuffix(".dc.html"): p.parent for folder in (CANVAS, HERE / "copy", HERE / "agent") for p in folder.glob("Wide*.dc.html")}
+    draw(found, boards, a.out.resolve(), a.browser)
+    print("\n".join(alone(found, boards)))
+    print(f"wide-compare: {sum(1 for _, board, picture in found if picture and board in boards)} pairs, {len(alone(found, boards))} without a partner, {a.out / 'index.html'}")
+
+
+if __name__ == "__main__":
+    main()

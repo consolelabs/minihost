@@ -1,0 +1,13 @@
+app/.build/
+/minihost
+__pycache__/
+*.pyc
+*.pyo
+
+# BEGIN repokit local agent files
+.agents/
+.claude/
+.codex/
+.cursor/
+.gemini/
+# END repokit local agent files

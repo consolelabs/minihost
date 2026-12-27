@@ -1,0 +1,7 @@
+{
+  "board": "CliMissing",
+  "section": "machines",
+  "things": "first",
+  "press": "stop",
+  "failed": {"found": "missing", "inside": "missing", "copies": "missing"}
+}

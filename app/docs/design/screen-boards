@@ -1,0 +1,1570 @@
+#!/usr/bin/env python3
+"""Build every board that shows the app window, and the boards that show its parts, from one frame.
+
+  screen-boards           write the boards below, light and dark
+  screen-boards --check   change nothing, exit 1 when a board differs or any board of the canvas breaks a rule of the frame
+
+The look is in window.css, the frame in window(). A board is one entry in boards(): a page with what is
+different on it. So a change of the frame changes every board. A new window board needs an entry here and a place in canvas/plan.json.
+The rules of the frame, checked on every board outside the page "9 Old options":
+  no part of the old window; the sidebar floats 8 px from the window edges and holds the window buttons, one menu button, the
+  pages of the app in the order of AppSection.pages, Settings and About, and no node list; no frame in amber or red around anything; one gap of 20 between the list and the pane; one current board for a screen, a state
+  and a theme; a title that says if the app has it.
+"""
+import base64
+import html
+import json
+import re
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+signs = SourceFileLoader("device_signs", str(HERE / "device_signs.py")).load_module()   # how a device looks
+CANVAS = HERE / "canvas"
+END = ".dc.html"
+CSS = (HERE / "window.css").read_text().strip()
+TODO = "drawn, not in the app yet"
+NODES_DONE = ": in the app in part"
+# How far the app has the thing in the title of a board, as CoverUI says it. The page behind a sheet or a line can be older, see canvas/PENDING.md.
+# Each board stands in one of the three, or the check is red. A PR that brings a board to the app moves its name.
+NOT_YET = ("NeedsYouRestore", "NetworkDevices")
+IN_APP = ("FirstLoadOverview", "FirstLoadJobs", "CliMissing", "AllAddresses", "ManyAddresses", "NoAddresses", "NetOffline", "NetNodeDown", "NetTunnelDown", "NetRouterBlind", "StaleNetwork", "CliBadJson",
+          "EmptyPlan", "CliCrashed", "SheetApply", "SheetReading", "SheetBlocked", "StuckChange", "ApplyRunning", "ApplyDone", "ApplyFailed", "ApplyRefused", "ApplyCutOff",
+          "SheetRollback", "RollbackRunning", "RollbackDone", "RollbackFailed", "EmptyNeedsYou", "NeedsYouChosen", "NeedsYouDisk", "NeedsYouStuck", "PasswordNeeded", "PermissionTerminal")
+IN_PART = ("JobsLogos", "LogoApp", "LogoProgram", "LogoWord", "LogoNone", "LogoChosen", "LogoPick", "LogoPickNone", "Overview", "Jobs", "Network", "NetworkScrolled", "Setup", "SetupScrolled", "NeedsYou", "Settings", "About", "SheetRunJob", "SheetRunParent", "HandTwo", "HandTwoSent", "HandAsk", "HandRunning", "HandDone",
+           "HandFixed", "HandAgain", "HandQuiet", "HandFailed", "HandUnsure", "OverviewAgent", "OverviewQuiet", "OverviewAgain", "OverviewFixed", "HandClosed", "HandDismiss", "HandSent",
+           "HandAskAgain", "JobsNoResult", "EmptyJobs", "EmptySearch", "FewJobs", "ManyJobs", "JobsPaneClosed", "ManyFailedOverview", "JobHistoryNone", "JobHistoryUnknown", "JobLogOld",
+           "StaleOverview", "StaleJobs", "OverviewNotSetUp", "SetupNotSetUp", "RefreshingJobs", "BadRecordJobs", "SettingsNoFile", "AboutToolOld", "RunRunning", "RunDone", "RunFailed", "HandText", "HandDetails", "HandViewOnly",
+           "NodesMenu", "NodesOneMac", "SettingsOneMac", "NodesJobsAir", "NodesViewOnly", "NodesAsleep", "NodesNeedsYou")
+OLD_PAGE = "p-old"   # the last page
+
+PAGE = """<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+.mh{{--win:0}}
+{css}
+</style></helmet>
+{body}
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":{w},"height":{h}}}}}'>
+class Component extends DCLogic {{ renderVals() {{ return {{}} }} }}
+</script>
+</body>
+</html>
+"""
+
+# ---------- parts
+PATHS = {
+    "bot": "M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1", "cross": "M4 4l8 8M12 4l-8 8", "find": "M7 2.2a4.8 4.8 0 1 0 0 9.6A4.8 4.8 0 0 0 7 2.2M10.6 10.6 14 14", "turn": "M12.6 8A4.7 4.7 0 1 1 11 4.4M11.2 1.8v2.8H8.4",
+    "pane": "M2 3h12v10H2zM10 3v10", "next": "M6 3.6 10.4 8 6 12.4", "play": "M4.5 3v10L13 8z", "log": "M4 1.8h5.2L12.2 5v9.2H4zM6 7.4h4.2M6 9.8h4.2",
+    "pick": "M5 6 8 3l3 3M5 10l3 3 3-3", "check": "M3 8.4 6.4 12 13 4.4",
+    "clock": "M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8M8 4.6V8l2.4 1.6", "warn": "M8 2.4 14.2 13H1.8zM8 6.3v3M8 11v.1",
+    "good": "M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8M5.3 8.2l1.9 1.9 3.6-4", "back": "M3 6.2h6.6a3.4 3.4 0 1 1 0 6.8H6M5.8 3.4 3 6.2 5.8 9",
+    "ask": "M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8M6.2 6.4a1.8 1.8 0 1 1 2.7 1.6c-.6.3-.9.7-.9 1.3M8 11.3v.1",
+    "copy": "M5.4 5.4h7.8v7.8H5.4zM3 10.6V2.8h7.8", "term": "M1.8 3h12.4v10H1.8zM4.4 6l2 2-2 2M8 10.2h3", "window": "M1.8 3h12.4v10H1.8zM1.8 5.6h12.4",
+    "home": "M2.4 7.2 8 2.4l5.6 4.8v6.4H2.4zM6.4 13.6V9.4h3.2v4.2", "rack": "M2 3h12v4H2zM2 9h12v4H2zM4.4 5h.1M4.4 11h.1",
+    "tool": "M10.4 2.4a3.4 3.4 0 0 0-3.2 4.6L2.4 11.8l1.8 1.8L9 8.8a3.4 3.4 0 0 0 4.4-4.2l-2 1.8-1.8-1.8z", "money": "M2 4h12v8H2zM8 6.2a1.8 1.8 0 1 0 .1 0",
+    "team": "M6 3a2.2 2.2 0 1 0 .1 0M2 13c0-2.6 1.8-4 4-4s4 1.4 4 4M11 4a1.8 1.8 0 1 0 .1 0M11.4 9c1.6.2 2.6 1.6 2.6 3.6", "secret": "M5 5a3 3 0 1 0 .1 0M8 8h6M12 8v2.4",
+    "talk": "M2.4 3h11.2v8H7l-3 2.6V11H2.4z", "save": "M8 2v7M5.2 6.4 8 9.2l2.8-2.8M2.4 11v2.6h11.2V11", "pulse": "M1.6 8h3l2-4.6 3 9 1.8-4.4h3",
+    "overview": "M2.4 2.4h4.4v4.4H2.4zM9.2 2.4h4.4v4.4H9.2zM2.4 9.2h4.4v4.4H2.4zM9.2 9.2h4.4v4.4H9.2z", "jobs": "M1.6 3h12.8v10H1.6zM4 6h.1M6.4 6h5.4M4 8h.1M6.4 8h5.4M4 10h.1M6.4 10h5.4",
+    "network": "M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8M1.8 8h12.4M8 1.8c3.4 3.6 3.4 8.8 0 12.4M8 1.8c-3.4 3.6-3.4 8.8 0 12.4",
+    "plug": "M5.6 1.800v3.400M10.400 1.800v3.400M3.600 5.200h8.800v2.400a4.400 4.400 0 0 1-8.800 0zM8 12v2.400",
+    "setup": "M1.8 4h12.4M1.8 8h12.4M1.8 12h12.4M5 2.6v2.8M10.6 6.6v2.8M6.6 10.6v2.8", "needsYou": "M8 1.6a3 3 0 1 0 .1 0M8 7.6v6.8M8 11.6h2.2",
+    "settings": "M8 3.7a4.3 4.3 0 1 0 .01 0M8 6.3a1.7 1.7 0 1 0 .01 0M8 3.7V1.9M8 14.1v-1.8M3.7 8H1.9M14.1 8h-1.8M4.96 4.96 3.69 3.69M12.31 12.31l-1.27-1.27M11.04 4.96l1.27-1.27M3.69 12.31l1.27-1.27",
+    "about": "M8 7.4v4M8 4.7h.1M8 1.8a6.2 6.2 0 1 0 .1 0",
+}
+# The tiles of the sidebar and of a group: white filled shapes, a second layer in soft white, on a gradient that gets a little darker to the bottom.
+SHAPES = {
+    "overview": '<path d="M3.5 2h2.4a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1-1.5 1.5h-2.4a1.5 1.5 0 0 1-1.5-1.5v-2.4a1.5 1.5 0 0 1 1.5-1.5zM10.1 8.6h2.4a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1-1.5 1.5h-2.4a1.5 1.5 0 0 1-1.5-1.5v-2.4a1.5 1.5 0 0 1 1.5-1.5z"/><path opacity=".55" d="M10.1 2h2.4a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1-1.5 1.5h-2.4a1.5 1.5 0 0 1-1.5-1.5v-2.4a1.5 1.5 0 0 1 1.5-1.5zM3.5 8.6h2.4a1.5 1.5 0 0 1 1.5 1.5v2.4a1.5 1.5 0 0 1-1.5 1.5h-2.4a1.5 1.5 0 0 1-1.5-1.5v-2.4a1.5 1.5 0 0 1 1.5-1.5z"/>',
+    "jobs": '<path d="M3.9 2.6h8.2a2.3 2.3 0 0 1 2.3 2.3v6.2a2.3 2.3 0 0 1-2.3 2.3h-8.2a2.3 2.3 0 0 1-2.3-2.3v-6.2a2.3 2.3 0 0 1 2.3-2.3zM3.75 6.1a0.95 0.95 0 1 0 1.9 0a0.95 0.95 0 1 0-1.9 0zM7.5 5.4h3.6a0.7 0.7 0 0 1 0.7 0.7v0a0.7 0.7 0 0 1-0.7 0.7h-3.6a0.7 0.7 0 0 1-0.7-0.7v-0a0.7 0.7 0 0 1 0.7-0.7zM3.75 9.9a0.95 0.95 0 1 0 1.9 0a0.95 0.95 0 1 0-1.9 0zM7.5 9.2h3.6a0.7 0.7 0 0 1 0.7 0.7v0a0.7 0.7 0 0 1-0.7 0.7h-3.6a0.7 0.7 0 0 1-0.7-0.7v-0a0.7 0.7 0 0 1 0.7-0.7z"/>',
+    "network": '<path d="M5.75 7.35C5.85 4.3 6.8 1.5 8 1.5s2.15 2.8 2.25 5.85zM5.75 8.65C5.85 11.7 6.8 14.5 8 14.5s2.15-2.8 2.25-5.85z"/><path d="M1.53 7.35A6.5 6.5 0 0 1 5.85 1.86C4.95 3.3 4.5 5.2 4.45 7.35zM14.47 7.35A6.5 6.5 0 0 0 10.15 1.86c.9 1.44 1.35 3.34 1.4 5.49zM1.53 8.65a6.5 6.5 0 0 0 4.32 5.49C4.95 12.7 4.5 10.8 4.45 8.65zM14.47 8.65a6.5 6.5 0 0 1-4.32 5.49c.9-1.44 1.35-3.34 1.4-5.49z"/>',
+    "reports": '<path d="M2.500 8.200h2.600v5.300H2.500zM6.700 2.500h2.600v11H6.700zM10.900 5.400h2.600v8.100h-2.600z"/>',
+    "setup": '<path opacity=".55" d="M2.5 3.1h11a0.9 0.9 0 0 1 0.9 0.9v0a0.9 0.9 0 0 1-0.9 0.9h-11a0.9 0.9 0 0 1-0.9-0.9v-0a0.9 0.9 0 0 1 0.9-0.9zM2.5 7.1h11a0.9 0.9 0 0 1 0.9 0.9v0a0.9 0.9 0 0 1-0.9 0.9h-11a0.9 0.9 0 0 1-0.9-0.9v-0a0.9 0.9 0 0 1 0.9-0.9zM2.5 11.1h11a0.9 0.9 0 0 1 0.9 0.9v0a0.9 0.9 0 0 1-0.9 0.9h-11a0.9 0.9 0 0 1-0.9-0.9v-0a0.9 0.9 0 0 1 0.9-0.9z"/><path d="M3 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM9 8a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM4.4 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0z"/>',
+    "needsYou": '<path d="M8 1.2a3.9 3.9 0 0 0-1.35 7.56v4.5L8 14.8l2.1-2.1-1.3-1.3 1.3-1.3-.75-.95v-.39A3.9 3.9 0 0 0 8 1.2zM6.85 4.3a1.15 1.15 0 1 0 2.3 0a1.15 1.15 0 1 0-2.3 0z"/>',
+    "settings": '<path d="M6.63 3.14L6.8 1.41L9.2 1.41L9.37 3.14L10.47 3.59L11.81 2.49L13.51 4.19L12.41 5.53L12.86 6.63L14.59 6.8L14.59 9.2L12.86 9.37L12.41 10.47L13.51 11.81L11.81 13.51L10.47 12.41L9.37 12.86L9.2 14.59L6.8 14.59L6.63 12.86L5.53 12.41L4.19 13.51L2.49 11.81L3.59 10.47L3.14 9.37L1.41 9.2L1.41 6.8L3.14 6.63L3.59 5.53L2.49 4.19L4.19 2.49L5.53 3.59zM8 5.95a2.05 2.05 0 1 0 .01 0z"/>',
+    "about": '<path d="M1.5 8a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0zM7 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM8 6.9h0a0.85 0.85 0 0 1 0.85 0.85v3.1a0.85 0.85 0 0 1-0.85 0.85h-0a0.85 0.85 0 0 1-0.85-0.85v-3.1a0.85 0.85 0 0 1 0.85-0.85z"/>',
+    "home": '<path d="M7.1 2 1.7 6.6c-.6.5-.2 1.4.5 1.4h.5v4.6c0 .7.6 1.3 1.3 1.3h2.5v-3.2a1.5 1.5 0 0 1 3 0v3.2H12c.7 0 1.3-.6 1.3-1.3V8h.5c.7 0 1.1-.9.5-1.4L8.9 2a1.4 1.4 0 0 0-1.8 0z"/>',
+    "rack": '<path d="M3.3 2.4h9.4a1.6 1.6 0 0 1 1.6 1.6v1.9a1.6 1.6 0 0 1-1.6 1.6h-9.4a1.6 1.6 0 0 1-1.6-1.6v-1.9a1.6 1.6 0 0 1 1.6-1.6zM3.65 4.95a0.95 0.95 0 1 0 1.9 0a0.95 0.95 0 1 0-1.9 0zM8.05 4.3h3.3a0.65 0.65 0 0 1 0.65 0.65v0a0.65 0.65 0 0 1-0.65 0.65h-3.3a0.65 0.65 0 0 1-0.65-0.65v-0a0.65 0.65 0 0 1 0.65-0.65z"/><path opacity=".55" d="M3.3 8.5h9.4a1.6 1.6 0 0 1 1.6 1.6v1.9a1.6 1.6 0 0 1-1.6 1.6h-9.4a1.6 1.6 0 0 1-1.6-1.6v-1.9a1.6 1.6 0 0 1 1.6-1.6zM3.65 11.05a0.95 0.95 0 1 0 1.9 0a0.95 0.95 0 1 0-1.9 0zM8.05 10.4h3.3a0.65 0.65 0 0 1 0.65 0.65v0a0.65 0.65 0 0 1-0.65 0.65h-3.3a0.65 0.65 0 0 1-0.65-0.65v-0a0.65 0.65 0 0 1 0.65-0.65z"/>',
+    "tool": '<path d="M14.2 5.2a4.1 4.1 0 0 1-5.5 3.9l-4.6 4.6a1.65 1.65 0 0 1-2.4-2.4l4.6-4.6A4.1 4.1 0 0 1 11 1.6L8.9 3.8l.5 2.6 2.6.5 2.1-2.2c.07.2.1.33.1.5z"/>',
+    "money": '<path d="M3.3 3.6h9.4a1.9 1.9 0 0 1 1.9 1.9v5a1.9 1.9 0 0 1-1.9 1.9h-9.4a1.9 1.9 0 0 1-1.9-1.9v-5a1.9 1.9 0 0 1 1.9-1.9zM5.9 8a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0-4.2 0zM3.1 8a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0-1.6 0zM11.3 8a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0-1.6 0z"/>',
+    "team": '<path opacity=".55" d="M9.1 5.2a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0-4.2 0zM9.9 12.9h3.7c.6 0 1-.5.9-1-.3-2-1.6-3.3-3.3-3.3-.6 0-1.2.2-1.7.5.9.9 1.4 2.2 1.3 3.4z"/><path d="M3.3 4.9a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0zM1.3 12.2c.4-2.5 2.2-4 4.6-4s4.2 1.5 4.6 4c.1.7-.4 1.3-1.1 1.3h-7c-.7 0-1.2-.6-1.1-1.3z"/>',
+    "secret": '<path fill="none" stroke="currentColor" stroke-width="1.7" d="M5.3 7.2V5a2.7 2.7 0 0 1 5.4 0v2.2"/><path d="M4.8 6.7h6.4a1.8 1.8 0 0 1 1.8 1.8v3.7a1.8 1.8 0 0 1-1.8 1.8h-6.4a1.8 1.8 0 0 1-1.8-1.8v-3.7a1.8 1.8 0 0 1 1.8-1.8zM8 8.7a1.15 1.15 0 0 0-.6 2.13V12h1.2v-1.17A1.15 1.15 0 0 0 8 8.7z"/>',
+    "talk": '<path d="M3.7 2.3h8.6a2.2 2.2 0 0 1 2.2 2.2v4.7a2.2 2.2 0 0 1-2.2 2.2H8.2l-3 2.5c-.4.3-.9 0-.9-.5v-2h-.6a2.2 2.2 0 0 1-2.2-2.2V4.5a2.2 2.2 0 0 1 2.2-2.2zM5.05 4.9h5.9a0.65 0.65 0 0 1 0.65 0.65v0a0.65 0.65 0 0 1-0.65 0.65h-5.9a0.65 0.65 0 0 1-0.65-0.65v-0a0.65 0.65 0 0 1 0.65-0.65zM5.05 7.5h3.3a0.65 0.65 0 0 1 0.65 0.65v0a0.65 0.65 0 0 1-0.65 0.65h-3.3a0.65 0.65 0 0 1-0.65-0.65v-0a0.65 0.65 0 0 1 0.65-0.65z"/>',
+    "save": '<path d="M2.6 2.3h10.8a1.1 1.1 0 0 1 1.1 1.1v1.4a1.1 1.1 0 0 1-1.1 1.1h-10.8a1.1 1.1 0 0 1-1.1-1.1v-1.4a1.1 1.1 0 0 1 1.1-1.1z"/><path opacity=".55" d="M2.5 6.9h11v5.1a1.7 1.7 0 0 1-1.7 1.7H4.2a1.7 1.7 0 0 1-1.7-1.7zM6.5 8.3h3a0.7 0.7 0 0 1 0.7 0.7v0a0.7 0.7 0 0 1-0.7 0.7h-3a0.7 0.7 0 0 1-0.7-0.7v-0a0.7 0.7 0 0 1 0.7-0.7z"/>',
+    "pulse": '<path d="M2.8 8.2h1a1.1 1.1 0 0 1 1.1 1.1v3.4a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-3.4a1.1 1.1 0 0 1 1.1-1.1zM12.2 5.4h1a1.1 1.1 0 0 1 1.1 1.1v6.2a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-6.2a1.1 1.1 0 0 1 1.1-1.1z"/><path opacity=".55" d="M7.5 2.2h1a1.1 1.1 0 0 1 1.1 1.1v9.4a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-9.4a1.1 1.1 0 0 1 1.1-1.1z"/>',
+}
+SHAPES |= {"machines": SHAPES["rack"], "house": SHAPES["home"]}   # house: a group of jobs, home: the page
+SECTIONS = {"overview": "Overview", "home": "Home", "machines": "Machines", "network": "Network", "jobs": "Jobs", "reports": "Reports", "setup": "Setup", "needsYou": "Needs You"}   # as AppSection.pages of the app
+FOOT = {"settings": "Settings", "about": "About"}
+SYSTEMS = {"Home backup": "house", "CI Runners & Hub": "rack", "Kit and workspace upkeep": "tool", "Example finance and payroll": "money", "Example team operations": "team", "Network and remote access": "network",
+           "Secrets and accounts": "secret", "Assistant, personal": "talk", "Backup and host upkeep": "save", "Estate Monitor": "pulse"}
+TILE = {"machines": "network", "reports": "overview", "house": "jobs", "rack": "setup", "tool": "setup", "money": "overview", "team": "jobs", "secret": "setup", "talk": "home", "save": "network", "pulse": "overview", "settings": "setup", "about": "setup"}   # which gradient, when it is not its own
+LOGO = '<svg data-logo width="{0}" height="{0}" viewBox="0 0 32 32" aria-hidden="true"></svg>'
+
+
+def esc(text):
+    return html.escape(text, quote=False)
+
+
+def ic(name, size=12, cls="ic"):
+    return f'<svg class="{cls}" width="{size}" height="{size}" viewBox="0 0 16 16" aria-hidden="true"><path d="{PATHS[name]}"/></svg>'
+
+
+def tile(key):
+    """A colour tile. Amber and red are not for a group: they would look like an alert."""
+    return (f'<span class="sq" style="background:var(--s-{TILE.get(key, key)})"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd" aria-hidden="true">{SHAPES[key]}</svg></span>')
+
+
+# The sign in front of a job. signs/signs.json is the one list: apps, services and the lines for the kinds of work. The rule stands in BRAND.md.
+SIGNS = json.loads((HERE / "signs" / "signs.json").read_text())
+NO_SIGN = '<span class="sign" aria-hidden="true"></span>'   # for a row between jobs that is no job: the text keeps its edge
+
+
+def kind(name):
+    return f'<span class="sign kind" aria-hidden="true"><svg class="ic" width="15" height="15" viewBox="0 0 16 16">{SIGNS["kinds"][name]["draw"]}</svg></span>'
+
+
+def words_of(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+
+def known(title, job_=True):
+    """The logo that a name says, and the word that says it, or None. As `named` in Logos.swift: whole words, the first place, then the longest name.
+    An ordinary word counts only at the start, and the title of a job in the list only as a whole"""
+    words, fits = words_of(title), []
+    for picture_, own in {**SIGNS["apps"], **SIGNS["logos"]}.items():
+        others = SIGNS["programs"].get(picture_, [])
+        for name in dict.fromkeys([*own, *others]):
+            part = words_of(name)
+            at = next((i for i in range(len(words)) if words[i:i + len(part)] == part), None)
+            is_title = "".join(part) != picture_ and name not in others
+            if at is None or (is_title and not (job_ and part == words)) or (at and name.lower() in SIGNS["ordinary"]):
+                continue
+            fits.append((at, -len(part), name, picture_))
+    return min(fits)[:1:-1] if fits else None
+
+
+def logo(name, size=""):
+    return f'<span class="{"sign" if name in SIGNS["apps"] else "sign white"} sign-{name}"{size} aria-hidden="true"></span>'
+
+
+def sign(job_):
+    """1. the icon of the app or the logo of the product in its name, 2. a gray line for the kind of work. The kind is the last word of the name that the list knows, else settings"""
+    if found := known(job_):
+        return logo(found[0])
+    kinds = {w: k for k, v in SIGNS["kinds"].items() for w in v["words"]}
+    return kind(next((kinds[w] for w in reversed(words_of(job_)) if w in kinds), "settings"))
+
+
+def picture(name):
+    """The style of one app or logo. A board gets only the ones it shows, each one once"""
+    file = next(f for end in ("png", "svg") if (f := HERE / "signs" / f"{name}.{end}").exists())
+    data = base64.b64encode(file.read_bytes()).decode()
+    ground, size = ("", 22) if name in SIGNS["apps"] else ("#fff ", 16 if file.suffix == ".png" else 14)
+    return f'.sign-{name}{{background:{ground}url("data:image/{"png" if file.suffix == ".png" else "svg+xml"};base64,{data}") center/{size}px no-repeat}}'
+
+
+def pictures(body):
+    return "".join("\n" + picture(name) for name in sorted(set(re.findall(r'class="sign[^"]* sign-([\w]+)"', body))))
+
+
+def btn(label, icon=None, kind=""):
+    """kind: p (the one main button), off, link"""
+    return f'<span class="b{" " + kind if kind else ""}">{ic(icon) if icon else ""}{esc(label)}</span>'
+
+
+STATE = {"Healthy": "", "Up": "", "Direct": "", "Online": "", "Pass": "", "Running": "run", "With the agent": "run", "Failed": "err", "Down": "err", "Not loaded": "warn", "Waiting": "warn", "No news": "warn", "Not sure": "warn", "Joining": "run", "Draining": "run", "No answer": "warn", "Refused": "warn", "Needs you": "warn"}
+
+
+def state(word, kind=None, cls=""):
+    """A dot and a gray word. Only a failure is red text. kind: "" green, run, warn, err, mute"""
+    kind = STATE.get(word, "mute") if kind is None else kind
+    names = " ".join(filter(None, ("s", "err" if kind == "err" else "", cls)))
+    return f'<span class="{names}"><i class="dot {kind}"></i>{esc(word)}</span>'
+
+
+def fact(text, style=""):
+    return f'<span class="g"{f""" style="{style}" """.rstrip() if style else ""}>{esc(text)}</span>'
+
+
+def sh(name, count="", right=""):
+    return f'<div class="sh">{esc(name)}{f"<em>{esc(count)}</em>" if count else ""}{f"""<span class="far">{right}</span>""" if right else ""}</div>'
+
+
+def cd(*rows, cls=""):
+    return f'<div class="cd{" " + cls if cls else ""}">{"".join(rows)}</div>\n'
+
+
+def two(name, text, *right, mono=False, lead=""):
+    return f'<div class="rw two">{lead}<div class="n"><div class="t">{esc(name)}</div><small class="t{" mono" if mono else ""}">{esc(text)}</small></div>{"".join(right)}</div>'
+
+
+def low(name, text, *right, width=150):
+    return f'<div class="rw low"><span class="t" style="width:{width}px;flex:none">{esc(name)}</span><span class="g t" style="flex:1">{esc(text)}</span>{"".join(right)}</div>'
+
+
+def line(kind, bold, text, button=None, icon="clock", off=False):
+    """One line above the content. kind: "" amber (wrong or old), e red, n gray, o green, i blue"""
+    return f'<div class="line {kind}">{ic(icon, 14)}<div class="x"><b>{esc(bold)}</b> {esc(text)}</div>{btn(button, None, "off" if off else "") if button else ""}</div>\n'
+
+
+def none(icon, title, text, button=None, kind=""):
+    return f'<div class="none"><span class="tile {kind}">{ic(icon, 17)}</span><b>{esc(title)}</b><span>{esc(text)}</span>{btn(button) if button else ""}</div>'
+
+
+def gray(*widths, cls="two", jobs_=False):
+    """Rows of the first load: gray, and as high as the real ones. A width is one bar, a pair is two lines. jobs_: with the place of the sign"""
+    lead = '<i class="sk sign"></i>' if jobs_ else ""
+    rows = ""
+    for w in widths:
+        parts = "".join(f'<i class="sk" style="width:{x}px;height:{9 - 2 * n}px"></i>' for n, x in enumerate(w if isinstance(w, tuple) else (w,)))
+        rows += f'<div class="rw {cls}">{lead}<span class="n" style="display:grid;gap:7px">{parts}</span><i class="sk" style="width:58px"></i></div>'
+    return cd(rows, cls="lead2" if jobs_ else "")
+
+
+# ---------- the frame. Every window comes from here
+NODE = {"all": ("All machines", "4 machines"), "asleep": ("All machines", "4 machines, 1 away"), "silent": ("All machines", "4 machines, 1 no answer"), "refused": ("All machines", "4 machines, 1 refused"), "reading": ("All machines", "Reading 4 machines"),
+        "air": ("Air", "M4, view only"), "m6": ("build-mini", "CI part, view only"), "one": ("Mac mini", "M4 Pro, 14 cores")}
+ALONE = {"one"}   # a node button without arrows: there is nothing to pick
+DEVICE = {"Air": "book", "Work gateway": "vps", "Work MacBook": "book", "Garage box": "pc", "Attic NAS": "nas", "Shop server": "vps"}   # which drawing a machine has when it is no Mac mini
+MENU = (("Mini", "", "62 jobs", "Mac mini"), ("Air", "", "4 jobs", "MacBook Air"), ("build-mini", "", "1 job", "Mac mini"), ("Work gateway", "", "Up or down only", "Rented server"))
+MENU_ASLEEP = (MENU[0], ("Air", "mute", "Asleep, 06:20", "MacBook Air"), *MENU[2:])
+COUNTS = {"jobs": 1, "needsYou": 2}   # Needs You: one password script and the full disk of the Mini. The disk of Time Machine is full on purpose
+
+
+def machine_sign(name):
+    """In the machine button and in its menu"""
+    return f'<span class="sg">{signs.both() if name == "All machines" else signs.held(DEVICE.get(name, "mini"))}</span>'
+
+
+def node_menu(nodes=MENU, hover="Air"):
+    rows = "".join(f'<div class="two{" hi" if name == hover else ""}"><span class="ck"></span>{machine_sign(name)}<span>{name}<small>{model}</small></span><em><i class="dot {dot}"></i>{text}</em></div>' for name, dot, text, model in nodes)
+    return f'<div class="nmenu"><div class="two"><span class="ck">{ic("check", 13)}</span>{machine_sign("All machines")}All machines<em>67 jobs</em></div><hr>{rows}</div>'
+
+
+def side(view, node="all", counts=COUNTS, menu="", pages=None):
+    """pages: only these, for a Mac that has fewer parts"""
+    name, text = NODE[node]
+
+    def nav(key, label):
+        count = f'<span class="badge">{counts[key]}</span>' if counts.get(key) else ""
+        return f'<div class="nav{" on" if key == view else ""}">{tile(key)}{label}{count}</div>\n'
+
+    small = ' style="font-size:10px;white-space:nowrap"' if len(text) > 22 else ""   # the app keeps one line and makes it smaller
+    arrows = "" if node in ALONE else ic("pick", 13, "ic ud")
+    pages = "".join(nav(k, n) for k, n in SECTIONS.items() if pages is None or k in pages)
+    foot = "".join(nav(k, n) for k, n in FOOT.items())
+    return (f'<div class="side"><div class="lights"><i></i><i></i><i></i></div><div class="sel{" open" if menu else ""}">{machine_sign(name)}<div><b>{name}</b><em{small}>{text}</em></div>{arrows}</div>\n'
+            f'{pages}<div class="foot">{foot}</div>{menu}</div>\n')
+
+
+def head(title, text, search=None, reading=False, pane=None, back=""):
+    """pane: None (this page has no pane), "on", "" (closed), "off" (nothing to show). back: a link to the page before this one"""
+    find = f'<span class="t">{esc(search)}</span>' if search else "Search"
+    toggle = "" if pane is None else f'<span class="tb {pane}">{ic("pane", 14)}</span>'
+    return (f'<div class="top"><div><h1>{esc(title)}</h1><p class="t">{esc(text)}</p></div><div class="q{" on" if search else ""}">{ic("find")}{find}</div>'
+            f'<span class="tb{" off" if reading else ""}">{ic("turn", 14)}</span>{toggle}{btn(back, None, "link") if back else ""}</div>\n')
+
+
+def window(view, text, body, pane=None, key="", node="all", counts=COUNTS, menu="", sheet="", toggle=None, top=None, pages=None, title=None, **more):
+    """One app window. view: the page, and after a dot a part of it. key: the state it shows, "" for the plain screen.
+    toggle: the pane button when there is no pane. top: another head, for Settings and About. title: when it is not the name of the page. pages: only these stand in the sidebar"""
+    page = view.partition(".")[0]
+    top = head(title or SECTIONS[page], text, pane="on" if pane else toggle, **more) if top is None else top
+    right = f'<div class="pn">{pane}</div>' if pane else ""
+    return (f'<div class="mh light window" data-screen="{view}" data-state="{key}"{"" if pages is None else f""" data-pages="{" ".join(pages)}" """.rstrip()}>\n{side(page, node, counts, menu, pages)}<div class="page">\n'
+            f'{top}<div class="cols"><div class="ls">{body}</div>{right}</div>\n</div>{sheet}\n</div>')
+
+
+# ---------- the pane
+def say(kind, text):
+    """A dot and a sentence above the buttons: why it failed, that it runs, that it is done."""
+    return f'<div class="say {"err" if kind == "err" else ""}"><i class="dot {kind}"></i><span>{esc(text)}</span></div>'
+
+
+def runs(marks, tip=""):
+    """o went well, x failed, u unknown"""
+    dots = "".join({"o": "<i></i>", "x": '<i class="x"></i>', "u": '<i class="u"></i>'}[m] for m in marks)
+    return f'<span class="runs">{dots}{f"""<span class="tip">{tip}</span>""" if tip else ""}</span>'
+
+
+def facts(rows):
+    return '<div class="kv">' + "".join(f"<p>{esc(k)}{v if v.startswith('<') else f'<b>{esc(v)}</b>'}</p>" for k, v in rows) + "</div>\n"
+
+
+def log_box(time, lines, wrap=False):
+    """A line that starts with ! is the error."""
+    rows = "".join(f'<p class="{"e" if t.startswith("!") else ""}">{esc(t.lstrip("!"))}</p>' for t in lines)
+    return f'<div class="lh">Log<em>{time}</em></div><div class="lg{" wrap" if wrap else ""}">{rows}</div>\n'
+
+
+def logo_block(name, value, fact_=""):
+    """Where the logo of a job is known from, and the way to another one"""
+    under = f'<br><span style="color:var(--i3)">{esc(fact_)}</span>' if fact_ else ""
+    return f'<div class="lh">Logo</div><div class="kv" style="margin-bottom:8px"><p>{esc(name)}<b style="text-align:right">{esc(value)}{under}</b></p></div><div class="go">{btn("Change Logo…")}</div>\n'
+
+
+def reason(title):
+    found = known(title)
+    return logo_block("Known from", "The word in its name", found[1]) if found else logo_block("Product", "None found, a script of yours")
+
+
+def pane_head(title, word, kind=None, lead="", under=""):
+    """lead: the sign of a job, large, with the state under the name. A machine and an address have none, and their state stands at the right"""
+    state_, under = state(word, kind) if word else "", f'<div class="u">{esc(under)}</div>' if under else ""
+    return f'<div class="hd jh">{lead}<div><h2>{esc(title)}</h2>{state_}</div></div>{under}' if lead else f'<div class="hd"><h2>{esc(title)}</h2>{state_}</div>{under}'
+
+
+def pane(title, under, notes="", buttons="", rows=(), log="", ident="", word="", job_=True, lead=None, why=None):
+    """job_: False for a machine or an address, they have no sign. lead, why: the sign and the block of the logo, when the name does not say them"""
+    last = f'<div class="end"><div class="id">{esc(ident)}</div></div>' if ident else ""
+    lead, rows, under = (lead or sign(title), (("Group", under), *rows), "") if job_ else ("", rows, under)
+    return (f'<div class="pc">{pane_head(title, word, None, lead, under)}{notes}'
+            f'{f"""<div class="go">{buttons}</div>""" if buttons else ""}{facts(rows)}{(why or reason(title)) if job_ else ""}{log}{last}</div>')
+
+
+BOOKS_LOG = ("07:34:42 checked 14 albums", "07:34:45 2 photos with no date", "!07:34:46 3 files are missing", "07:34:47 stage ended rc=1")
+OPEN, AGAIN = btn("Open Log", "log"), btn("Run Again", "play", "p")
+CANCEL, CANCEL_OFF = btn("Cancel"), btn("Cancel", None, "off")
+
+
+# ---------- a job that failed: one card in the pane, it changes in place. No sheet
+# The app knows the exit code, the last error line, the run times and when it sent the job. It does not know what the agent does.
+MARKS = {"o": "check", "x": "cross", "a": "bot", "w": "clock"}
+
+
+def events(rows):
+    """Newest first. o it worked, x it failed, a sent to the agent, w no answer"""
+    return "".join(f'<div class="ev {m}"><i>{ic(MARKS[m], 11)}</i><b style="font-weight:500">{esc(t)}</b><em>{esc(when)}</em></div>' for m, t, when in rows)
+
+
+def links(left, right=""):
+    return f'<div class="lk"><span>{left}</span><span>{right}</span></div>'
+
+
+LOG_LINKS = links(ic("log") + "Open Log", "Details" + ic("next", 11))
+
+
+def issue(word, title, text, buttons="", rows=(), tail=LOG_LINKS, box="", error="", bad=False, kind=None, name="Photo check", under="Home backup, on Mini", job_=True):
+    """job_: False when the card is about two jobs. word, kind: the state of the job. title, text: what happened, what to do. error: the last error line. bad: the title is red. box: what goes to the agent"""
+    line_ = f'<span class="ln">{esc(error)}</span>' if error else ""
+    return (f'<div class="pc">{pane_head(name, word, kind, sign(name) if job_ else "", under)}<div class="ms{" err" if bad else ""}"><b>{esc(title)}</b><p>{line_}{esc(text)}</p></div>{box}'
+            f'{f"""<div class="go">{buttons}</div>""" if buttons else ""}{events(rows)}{tail}</div>')
+
+
+def packet(*rows):
+    return '<div class="bx">' + "".join(f"<p>{esc(k)}<b>{esc(v)}</b></p>" for k, v in rows) + "</div>"
+
+
+HAND, RERUN, ORCA = btn("Hand to agent", "bot", "p"), btn("Run again", "play"), btn("Open Orca", "bot")
+FAIL, WORKED, SENT, AGO = ("x", "Failed", "Today 07:34"), ("o", "Worked", "Yesterday 07:34"), ("a", "Sent to the agent", "Today 07:50"), ("x", "Failed", "Sunday 07:34")
+PACKET = packet(("Job", "Photo check, on this Mac"), ("Failed", "Today 07:34, exit 1"), ("Log", "Only where it is"))
+ASK = ("Failed", "Send this to the agent?", "It goes to bot watch. You find the answer in Orca.")
+HAND_TEXT = """{
+  "node" : "mini",
+  "job_label" : "com.noa.backup/photo-check",
+  "state" : "failed",
+  "last_exit" : "1",
+  "last_run" : "2026-12-22T06:34:39Z",
+  "last_duration_sec" : 8,
+  "next_run" : "2026-12-23T06:30:00Z",
+  "log_path" : "/Users/noa/Library/Logs/home-backup/launchd.log",
+  "host" : "noa-mini",
+  "system" : "Home backup",
+  "timestamp" : "2026-12-22T06:50:05Z"
+}"""
+DETAILS = '<div style="height:12px"></div>' + facts((("Group", "Home backup, on Mini"), ("Type", "Stage"), ("Next run", "Tomorrow 07:30"), ("Parent job", "Photos"), ("Other steps", "13 of 14 ok"), ("Last 5 runs", runs("ooxox")))) + reason("Photo check") + log_box("07:34", BOOKS_LOG)
+ISSUE = {
+    "failed": issue("Failed", "Stopped with exit 1", "It also failed on Sunday.", HAND + RERUN, (FAIL, WORKED, AGO), error="3 files are missing", bad=True),
+    "details": issue("Failed", "Stopped with exit 1", "It also failed on Sunday.", HAND + RERUN, (FAIL, WORKED, AGO), links(ic("log") + "Open Log", "Hide details") + DETAILS, error="3 files are missing", bad=True, under=""),
+    "ask": issue(*ASK, btn("Send", None, "p") + CANCEL, tail=links("Show the exact text"), box=PACKET),
+    "text": issue(*ASK, btn("Send", None, "p") + CANCEL, tail=links("Hide the exact text"), box=f'<div class="lg" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:12px;line-height:1.45">{esc(HAND_TEXT)}</div>'),
+    "sending": issue(*ASK, btn("Sending...", None, "p off") + CANCEL_OFF, tail=links("Show the exact text"), box=PACKET),
+    "ask-again": issue("Failed", "Send this again?", "The agent had it since 07:50. The new packet names the first one.", btn("Send", None, "p") + CANCEL, tail=links("Show the exact text"),
+                       box=packet(("Job", "Photo check, on this Mac"), ("Failed again", "Today 08:12, exit 1"), ("Sent before", "Today 07:50"), ("Log", "Only where it is"))),
+    "sent": issue("With the agent", "Sent at 07:50", "Bot watch did not take it yet. This card changes when it does.", ORCA + RERUN, (SENT, FAIL, WORKED)),
+    "agent": issue("With the agent", "The agent has it since 07:50", "You can keep working. This card changes when the job runs again.", ORCA + RERUN, (SENT, FAIL, WORKED)),
+    "agent-failed": issue("With the agent", "The agent has it since 07:50", "It failed once more at 07:52. The agent still has it.", ORCA + RERUN, (SENT, FAIL, WORKED)),
+    "fixed": issue("Healthy", "Fixed at 08:12", "The job ran again and worked, 38 minutes after it failed.", OPEN, (("o", "Worked", "Today 08:12"), SENT, FAIL), ""),
+    "again": issue("Failed", "It failed again at 08:12", "The agent had it since 07:50. Send it again with the new run.", btn("Send again", "bot", "p") + OPEN, (("x", "Failed again", "Today 08:12"), SENT, FAIL), "", bad=True),
+    "quiet": issue("No news", "No news for 4 hours", "The agent has it since 07:50. The job did not run again, so it counts as open.", btn("Open Orca", "bot", "p all") + RERUN + btn("Send again", "bot"), (SENT, FAIL), ""),
+    "not-sent": issue("Failed", "Not sent", "The agent did not get it. Install Orca, then try again.", btn("Try again", "bot", "p") + CANCEL, (("x", "Not sent", "Today 07:50"), FAIL, WORKED), error="orca CLI not found", bad=True),
+    "unsure": issue("Failed", "Not sure it was sent", "Orca gave no answer in 30 seconds. The agent may have it, so this card does not send it twice.", btn("Open Orca", "bot", "p") + btn("Close"), (("w", "No answer", "Today 07:50"), FAIL, WORKED)),
+    "closed": issue("Not sure", "Not sure the agent has it", "Orca gave no answer at 07:50. Look there before you send it again. The job counts as open.", btn("Open Orca", "bot", "p all") + RERUN + btn("Send again", "bot"), (("w", "No answer", "Today 07:50"), FAIL), ""),
+    "dismiss": issue("Failed", "It failed before the Mac restarted", "The agent did not get it, and macOS forgot the failure. It stays here until the job works, or until you dismiss it.", btn("Try again", "bot", "p") + btn("Dismiss"), (("w", "Mac restarted", "Today 08:02"), ("x", "Not sent", "Today 07:50"), FAIL), ""),
+    "two": issue("Failed", "Send both to the agent?", "Both are steps of Photos and failed in the same run.", btn("Send both", None, "p") + CANCEL, tail=links("Show the exact text", "Only Photo check"), job_=False, name="2 failed steps", under="Photos, Home backup, on Mini",
+                 box=packet(("Photo check", "Today 07:34, exit 1"), ("Contacts copy", "Today 07:31, exit 2"), ("Logs", "Only where they are"))),
+    "two-sent": issue("With the agent", "The agent has both since 07:50", "Each one changes when it runs again.", ORCA + RERUN, (("a", "Sent, 2 jobs", "Today 07:50"), ("x", "Photo check", "Today 07:34"), ("x", "Contacts copy", "Today 07:31")), links(ic("log") + "Open Logs"),
+                      job_=False, name="2 failed steps", under="Photos, Home backup, on Mini"),
+    "air": issue("Failed", "Stopped with exit 1", "Mini Host can only look at the Air. You can fix it, on the Air itself.", btn("Hand to agent", "bot", "off") + btn("Run again", "play", "off"), (("x", "Failed", "Today 07:20"), ("o", "Worked", "Yesterday 07:20")), "", bad=True,
+                 name="Workspace sync", under="Kit and workspace upkeep, on Air"),
+    "m6": issue("Down", "Not ready since 07:42", "Another team shares build-mini. They can fix it there. Mini Host only sees that it is not ready.", btn("Hand to agent", "bot", "off") + btn("Run again", "play", "off"), (("x", "Not ready", "Today 07:42"), ("o", "Ready", "Today 07:41")), "", bad=True,
+                name="Runner node", under="CI Runners & Hub, on build-mini"),
+}
+OFFICE = pane("Photos", "Home backup, on Mini", "", AGAIN + OPEN, (("Type", "Scheduled"), ("Last exit", "0"), ("Next run", "Tomorrow 07:30"), ("Packaging", "app-starter"), ("Domain", "gui/501")),
+              log_box("07:41", ("07:30:01 photos start", "07:41:12 14 stages ended")), "com.noa.backup", "Healthy")
+
+
+# ---------- the Today strip
+PAST = (.1, .6, 1, 1.5, 2, 2.2, 2.4, 3, 3.1, 3.5, 4, 4.4, 5, 5.1, 5.4, 6, 6.1, 6.3, 6.5, 7, 7.1, 7.35)
+NEXT = (8.3, 8.7, 9, 9.1, 10, 11, 11.2, 12, 12.4, 13, 14, 14.2, 15, 16, 16.3, 17, 17.5, 17.7, 18, 19, 20, 20.2, 21, 22, 22.3, 23, 23.5)
+FAILED = ((7.57, "Photo check"),)
+
+
+def today(text="23 runs so far, 1 failed", right="27 more to come", past=PAST, bad=FAILED, coming=NEXT, now=7.95, read=None, wide=493, pale=(2, 4.4)):
+    """Green ran, red failed with the name of the last one, gray to come, a line for now. Times are hours.
+    pale: nobody saw how these ended.
+    read: the time of the last good read, when it is old. What was due since then is hollow: nobody knows yet"""
+    def x(hour):
+        return round(hour / 24 * wide, 1)
+
+    said = x(now) + 5 if x(now) + 26 <= wide else x(now) - 26   # the word "Now"
+
+    def beside(at, long):
+        """Where the name of the failed job ends or starts. As DayStrip.words of the app: never over the word Now or its line"""
+        left, right = min(x(now), said) - 5, max(x(now), said + 21) + 5
+        for start, spot, end in ((at - 7 - long, at - 7, True), (at + 5, at + 5, False)):
+            if start >= 0 and start + long <= wide and (start + long <= left or start >= right):
+                return spot, end
+        return (left, True) if long <= left else (right, False)
+
+    svg = "".join(f'<rect x="{x(t) - 1.25:.1f}" y="17" width="2.5" height="13" rx="1.25" fill="var(--okd)"{" opacity=\".45\"" if t in pale else ""}/>' for t in past)
+    for t in coming:
+        if read is not None and t < now:
+            svg += f'<rect x="{x(t) - 1:.1f}" y="17.5" width="2.5" height="12" rx="1" fill="none" stroke="var(--i4)" stroke-width=".9"/>'
+        else:
+            svg += f'<rect x="{x(t) - 1.25:.1f}" y="17" width="2.5" height="13" rx="1.25" fill="var(--i4)" opacity=".35"/>'
+    svg += "".join(f'<rect x="{x(t) - 1.75:.1f}" y="12" width="3.5" height="18" rx="1.75" fill="var(--erd)"/>' for t, _ in bad)
+    if bad:
+        at, name = x(bad[-1][0]), bad[-1][1]
+        spot, end = beside(at, 6 * len(name))
+        svg += f'<text class="er" x="{spot:.1f}" y="7" text-anchor="{"end" if end else "start"}">{esc(name)}</text>'
+    svg += f'<path d="M{x(now)} 3V33" stroke="var(--acc)" stroke-width="1.5" stroke-linecap="round"/><text class="nw" x="{said:.1f}" y="7">Now</text>'
+    if read is not None:
+        svg += f'<path d="M{x(read)} 31.5V34H{x(now)}V31.5" stroke="var(--wad)" stroke-width="1.2" fill="none"/>'
+    svg += "".join(f'<text x="{x(h)}" y="46" text-anchor="{a}">{h:02d}:00</text>' for h, a in ((0, "start"), (6, "middle"), (12, "middle"), (18, "middle"), (24, "end")))
+    return (f'<div class="day"><div class="dh">Today<em>{esc(text)}</em><em class="far">{esc(right)}</em></div>'
+            f'<svg viewBox="0 0 {wide} 49" role="img" aria-label="Runs today: {esc(text)}, {esc(right)}">{svg}</svg></div>\n')
+
+
+SLOTS = [n / 6 for n in range(47)]   # many runs: one mark for each 10 minutes
+MANY_BAD = (4, 9, 15, 21, 27, 33, 38)
+MANY_DAY = today("212 runs so far, 40 failed", "430 more to come", [t for n, t in enumerate(SLOTS) if n not in (*MANY_BAD, 43)], [(SLOTS[n], "") for n in MANY_BAD] + [(SLOTS[43], "Invoice export, 39 more")],
+                 [n / 6 for n in range(49, 144)])
+EMPTY_DAY = today("no run yet", "nothing planned", (), (), ())
+WIDE = 771   # a strip on a page without a pane
+STALE_DAY = today("23 runs until 07:50, 1 failed", now=8.03, read=7.83)
+
+
+# ---------- Jobs
+def tabs(on, *names):
+    return '<div class="seg">' + "".join(f'<span class="{"on" if n == on else ""}">{n}</span>' for n in names) + "</div>\n"
+
+
+def filters(failed="Failed 1", running="Running 24", waiting="Waiting"):
+    return tabs("All", "All", failed, waiting, running)
+
+
+def job(name, node, word, on=False, off=False, old=False, note="", log=True, kind=None, run=True, look="", lead=None):
+    """lead: its sign, when the name does not say it. look: "hov" is under the pointer, "on focus" is chosen and has the keyboard. on: selected, so it shows Log and Run. off: the node is view only. old: the node did not answer. log: there is a log file.
+    run: the app may start jobs here. When it may only look, Run is not there at all"""
+    act = lambda icon, works: f'<i class="{"" if works and not off else "off"}">{ic(icon)}</i>'
+    acts = f'<span class="ib">{act("log", log)}{act("play", True) if run else ""}</span>' if on or look else ""
+    label = f'<span class="n t">{esc(name)}{f"""<span class="nt">{esc(note)}</span>""" if note else ""}</span>'
+    return (f'<div class="rw{" on" if on else ""}{f" {look}" if look else ""}{" old" if old else ""}">{lead or sign(name)}{label}{acts}{f"""<span class="w t">{node}</span>""" if node else ""}'
+            f'{state(word, "mute" if old else kind, "j")}</div>')
+
+
+CHEVRON = f'<span class="cv">{ic("next", 11)}</span>'
+
+
+def counted(n, what="job"):
+    return f"{n} {what}{'' if n == 1 else 's'}"
+
+
+def system(name, count, text="", kind=None, lead=None):
+    """lead: the logo of its jobs. Its own title comes first"""
+    found = known(name, False)
+    return f'<div class="rw">{logo(found[0]) if found else lead or tile(SYSTEMS[name])}<span class="n t">{esc(name)}</span>{state(text, kind) if text else ""}{fact(counted(count))}{CHEVRON}</div>'
+
+
+def show_more(text, lead=""):
+    return f'<div class="rw">{lead}<span class="n more">{esc(text)}</span></div>'
+
+
+def group(name, count, *rows, note=""):
+    return sh(name, counted(count) + (f", {note}" if note else "")) + cd(*rows, cls="lead2")
+
+
+def folded(systems, title="All healthy"):
+    return sh(title) + cd(*(system(*s) for s in systems), cls="lead2")
+
+
+REST = (("Kit and workspace upkeep", 7), ("Example finance and payroll", 9), ("Example team operations", 3), ("Network and remote access", 8), ("Secrets and accounts", 3), ("Assistant, personal", 2))
+FAMILY = {"Photo check": "Failed", "Photos": "Healthy", "Contacts copy": "Healthy", "Calendar pull": "Healthy"}
+
+
+def job_list(pick="Photo check", words={}, asleep=False, one=False, strip=today(), tabs_=filters(), first="", extra=""):
+    """words: {job: another state}, or (state, kind of its dot). pick: the selected job, or some. one: only one Mac, so no row names a node. first: a line above. extra: a group on top"""
+    on = lambda name: "" if one else name
+    now = {n: w if isinstance(w, tuple) else (w, None) for n, w in {**FAMILY, **words}.items()}
+    family = [job(n, on("Mini"), w, n == pick or n in (pick if isinstance(pick, tuple) else ()), kind=k) for n, (w, k) in now.items()]
+    said = [w for w, _ in now.values()]
+    note = ", ".join(f"{said.count(w)} {short}" for w, short in (("Failed", "failed"), ("No news", "without news"), ("Not sure", "not sure"), ("With the agent", "with the agent")) if w in said)
+    runners = [job("Runnerpool Hub", on("Mini"), "Running"), job("Runner node", on("Mini"), "Running")]
+    if not one:
+        runners += [job("Runner node", "Air", "Running", old=asleep), job("Runner node", "build-mini", "Running")]
+    return first + strip + tabs_ + extra + group("Home backup", 15, *family, note=note) + group("CI Runners & Hub", len(runners) + 1 - one, *runners) + folded([s for s in REST if s[0] not in extra])
+
+
+def jobs(key="", detail=None, text="67 jobs on 3 machines, checked 07:50", body=None, **more):
+    """detail: the pane, "" for none. The rest goes to window(), or to job_list() when there is no body"""
+    here = {k: more.pop(k) for k in ("node", "counts", "sheet", "menu", "toggle", "search", "reading") if k in more}
+    detail = ISSUE["failed"] if detail is None else detail
+    return window("jobs", text, job_list(**more) if body is None else body, detail or None, key, **here)
+
+
+# ---------- the logos of jobs. The name does not say these: (sign, what the panel says)
+SEEN = {"User": ("watchkeeper", "The app it belongs to", "Watchkeeper.app"), "Assistant family": ("homeassistant", "The program that runs", "hass"), "Site chat": ("chatwoot", "The program that runs", "chatwoot/chatwoot"), "Hermes": ("hermes", "The program that runs", "hermes_cli")}
+CHOSEN = "Simulator cleanup"
+
+
+def logo_jobs(key, pick=None, why=None, own=None, detail=None):
+    """Jobs whose logo comes from each of the steps. own: the logo that the person chose for CHOSEN."""
+    def lead(name):
+        return logo(own) if own and name == CHOSEN else logo(SEEN[name][0]) if name in SEEN else None
+
+    words = {"Nightly build check": "Failed", "Runnerpool": "Running", "Site chat": "Running", "Assistant family": "Running", "Hermes": "Running"}
+    rows = lambda *names: [job(n, "", words.get(n, "Healthy"), n == pick, lead=lead(n)) for n in names]
+    if pick and not detail:
+        why = logo_block(SIGNS["logos"].get(own, [own])[0], "Chosen by you") if own else logo_block("Known from", *SEEN[pick][1:]) if pick in SEEN else None
+        detail = pane(pick, "Host checks" if pick == "User" else "Home and family" if pick in SEEN else "CI Runners & Hub", "", AGAIN + OPEN, (("Type", "Always on" if pick in SEEN else "Scheduled"), ("Last exit", "0"), ("Domain", "gui/501")), log_box("07:41", ("07:41:02 started", "07:41:12 ended rc=0")),
+                      "so.console.watchkeeper.user" if pick == "User" else f"com.noa.{pick.lower().replace(' ', '-')}", words.get(pick, "Healthy"), lead=lead(pick), why=why)
+    strip = today(bad=((7.57, "Nightly build check"),), wide=493 if detail else WIDE)
+    body = (strip + filters(running="Running 11") + group("CI Runners & Hub", 5, *rows("Nightly build check", "Runnerpool", "Runnerpool places", "Github runner check", CHOSEN), note="1 failed")
+            + group("Home and family", 4, *rows("Assistant family", "Site chat", "Hermes", "Google login check")) + (group("Host checks", 2, *rows("User", "Photo check")) if detail else "")
+            + sh("All healthy") + cd(system("Grafana watch", 4), system("Estate Monitor", 4, lead=logo("watchkeeper")), system("Secrets and accounts", 3), cls="lead2"))
+    return jobs(key, detail or "", "30 jobs across 10 systems, checked 07:50", body, node="one", **({} if detail else {"toggle": "off"}))
+
+
+def picker(search=""):
+    """In the place of the pane, until a logo is picked"""
+    names = sorted(((own[0], n) for n, own in {**SIGNS["apps"], **SIGNS["logos"]}.items() if search in own[0].lower()), key=lambda x: x[0].lower())
+    cells = "".join(f'<div style="display:grid;justify-items:center;gap:4px;padding:6px 0;font-size:10px;color:var(--i2);min-width:0"><span style="zoom:1.636">{logo(n)}</span><span class="t" style="max-width:100%">{esc(title)}</span></div>' for title, n in names)
+    grid_ = f'<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:10px">{cells}</div>' if cells else '<p style="text-align:center;font-size:12px;color:var(--i3);padding:14px 0 24px">No logo with this name</p>'
+    return (f'<div class="pc"><div style="color:var(--aci);font-weight:500;font-size:12.5px;margin-bottom:10px">‹ {CHOSEN}</div><div class="q{" on" if search else ""}" style="width:auto;margin-bottom:10px">{ic("find")}{esc(search) or "Search logos"}</div>'
+            f'<div style="display:flex;align-items:center;gap:10px;background:var(--sub);border-radius:9px;padding:8px 10px;margin-bottom:10px;font-size:12px">{sign(CHOSEN)}<div>Let Mini Host choose<div style="font-size:11px;color:var(--i3)">Now: the kind of work</div></div></div>'
+            f'{grid_}<div class="go" style="margin:0">{btn("Choose a picture…")}</div></div>')
+
+
+def hand(key, card, words=None, pick="Photo check", time="07:50", **more):
+    """The window around a card of the issue flow: the row, the group, the tabs and the number in the sidebar follow the state."""
+    now = {**FAMILY, **(words or {})}
+    bad = sum(w in OPEN_WORDS for w in now.values())
+    return jobs(key, ISSUE[card], f"67 jobs on 3 machines, checked {time}", pick=pick, words=words or {}, tabs_=filters(f"Failed {bad}" if bad else "Failed"), counts={**COUNTS, "jobs": bad}, **more)
+
+
+SCRIPT_WHY = "Only an administrator may run it. Open it in Terminal and type your password."
+DISK_WHY = "A full disk stops updates, backups and jobs. Cleaning runs by itself at 04:00."
+OPEN_WORDS = ("Failed", "No news", "Not sure")   # what the sidebar, Overview and the menu bar count
+AGENT = {"Photo check": "With the agent"}
+FIXED_DAY = today("25 runs so far, 1 failed", "26 more to come", (*PAST, 8.2, 8.3), coming=NEXT[1:], now=8.5)
+AGAIN_DAY = today("25 runs so far, 2 failed", "26 more to come", (*PAST, 8.3), ((7.57, ""), (8.2, "Photo check")), NEXT[1:], 8.5)
+QUIET_DAY = today("29 runs so far, 1 failed", "21 more to come", (*PAST, *NEXT[:6]), coming=NEXT[7:], now=11.83)
+
+
+# ---------- sheets
+def sheet(title, ident, *parts, buttons, wide=480):
+    return f'<div class="veil"><div class="sheet" style="width:{wide}px"><h2>{esc(title)}<span>{esc(ident)}</span></h2>{"".join(parts)}<div class="acts">{buttons}</div></div></div>'
+
+
+def words(text):
+    return f'<p class="l">{esc(text)}</p>'
+
+
+RUN_JOB = sheet("Run Job on Mini", "com.noa.backup", words("This runs all of Photos again on the Mini, 14 steps. A run in progress stops and starts over."),
+                cd(two("Job: Photos", "gui/501/com.noa.backup", fact("Machine: Mini"), mono=True)), buttons=CANCEL + btn("Run on Mini", "play", "p"))
+RUN_PARENT = sheet("Run Parent on Mini", "com.noa.backup", words("Photo check cannot run on its own. This runs all of Photos again on the Mini, 14 steps. A run in progress stops and starts over."),
+                   cd(two("Failed stage: Photo check", "com.noa.backup/photo-check", fact("Machine: Mini"), mono=True)), buttons=CANCEL + btn("Run parent", "play", "p"))
+RESTART = ("restart_job, com.noa.models", "user LaunchAgent, last exit 1 (rollback: user-backup)")
+RESTART_BACK = ("restart_job, com.noa.models", "target: jobs, rollback: user-backup")
+RESTART_SOLAR = ("restart_job, com.noa.solar", RESTART[1])
+PLAN_ID, PLAN_NEW, PLAN_GATES = "plan-20261221T135817Z-deadbeef", "plan-20261222T005210Z-cafef00d", "plan-20261221T135819Z-11fbf45f"
+USER, NEEDS = state("user", "run"), state("Needs you")
+
+
+def step(n, name, text, right=USER):
+    return two(name, text, right, lead=f'<span class="g mono" style="font-size:11px">s{n}</span>')
+
+
+def apply_sheet(note, *steps, buttons, ident=PLAN_ID):
+    return sheet("Confirm Apply Plan", ident, note, cd(*steps), buttons=buttons, wide=520)
+
+
+def rollback_sheet(note, right, buttons):
+    return sheet("Confirm Rollback Latest", PLAN_ID, note, cd(step(1, *RESTART_BACK, right)), buttons=buttons, wide=500)
+
+
+# ---------- Setup
+DISKS = (("Internal SSD, hot", 90, "internal, owners on, /"), ("Projects, ci-warm", 72, "Thunderbolt 3, 40 Gb/s (Fast SSD), owners on, /Volumes/Projects"), ("TimeMachine, backup", 89, "10 Gb/s, owners on, /Volumes/TimeMachine"),
+         ("Backup, backup", 58, "10 Gb/s, owners on, /Volumes/Backup"), ("Archive, archive", 12, "10 Gb/s, owners on, /Volumes/Archive"))
+ROOM = tuple((n, {90: 61, 89: 74}.get(p, p), t) for n, p, t in DISKS)   # the same disks, none at 80 percent or more
+CALM = {"jobs": 1, "needsYou": 1}                         # with that room, only the password script waits
+GATE = ("reclaim_internal_disk, /", "/ is 90% used, the limit is 80% (rollback: none)", NEEDS + btn("Copy", "copy"))
+
+
+def plan_card(title, text, *steps, ready=False, ident="", undo="off", needs=False, notes=()):
+    """undo: the button Rollback Latest. It is off when no change is open: a good apply has no undo."""
+    tile = "" if steps else f'<span class="tile ok">{ic("good", 17)}</span>'
+    first = two(title, text, NEEDS if ready or needs else "", btn("Preview Plan", "log"), btn("Rollback Latest...", "back", undo), btn("Apply Plan...", "play", "p" if ready else "off"), lead=tile)
+    return sh("Plan and apply, Mini only", "", f'<span class="mono" style="font-weight:400;font-size:10.5px;color:var(--i3)">{ident}</span>' if ident else "") + cd(first, *steps, *notes)
+
+
+def storage(disks):
+    full = lambda n, p: p >= (98 if n.startswith("TimeMachine") else 80)   # Time Machine fills its disk on purpose
+    one = lambda n, p, t: f'<div class="use"><p>{esc(n)}<span style="color:var(--{"wa" if full(n, p) else "i3"})">{p}%</span></p><div class="bar{" w" if full(n, p) else ""}"><i style="width:{p}%"></i></div><small>{esc(t)}</small></div>'
+    return sh("Storage, Mini", counted(len(disks), "disk")) + cd(*(one(*d) for d in disks))
+
+
+TAILNET = sh("Tailnet names of the Mini", "2 names") + cd(low("noa-mini", "198.51.100.10, utun0, accept-routes=false", state("Up")), low("mac-mini", "198.51.100.11, utun5, accept-routes=false", state("Up")))
+GATES_PLAN = plan_card("1 plan step", "It waits for you: the disk of the Mini is 90% full.", step(1, *GATE), ident=PLAN_GATES)
+ONE_STEP = plan_card("1 plan step", "Apply asks you to confirm first.", step(1, *RESTART), ready=True, ident=PLAN_ID)
+
+
+def setup(key="", text="1 plan step, 5 disks, checked 07:50", card=GATES_PLAN, disks=DISKS, first="", **more):
+    return window("setup", text, first + card + storage(disks) + TAILNET, None, key, **more)
+
+
+def one_step(key, sheet_="", text="1 plan step, 5 disks, checked 07:50", **more):
+    return setup(key, text, **{"card": ONE_STEP, "disks": ROOM, "counts": CALM, "sheet": sheet_, **more})
+
+
+CUT = line("", "The last change stopped halfway at 07:41.", "1 step ran, then the run was cut off. Undo it first.", icon="warn")
+CUT_PLAN = plan_card("1 step to undo", "Apply waits until it is undone.", step(1, *RESTART_BACK, state("Half done", "warn")), needs=True, ident=PLAN_ID, undo="p")
+CUT_COUNTS = {**CALM, "needsYou": 2}
+ACK = "minihost rollback apply-20261221T135820Z-000001-9f3c21aa --ack-reset --apply --plan-id " + PLAN_ID
+
+
+def command(text, under=""):
+    """A command that the owner runs, whole, with one line that says what it does"""
+    return f'<div style="padding:0 12px 12px"><div class="cmd" style="overflow-wrap:anywhere">{esc(text)}</div>{f"""<small style="display:block;margin-top:6px;color:var(--i3)">{esc(under)}</small>""" if under else ""}</div>'
+
+
+ACK_ROWS = (two("com.noa.models still has the new settings", "Put them back by hand. Then close the change with this command.", NEEDS, btn("Copy", "copy")), command(ACK, "It changes nothing on the Mac. It only closes the change, so Apply works again."))
+
+
+def undoing(key, sheet_=""):
+    """Setup while a change is open"""
+    return setup(key, "1 step to undo, 5 disks, checked 07:50", CUT_PLAN, ROOM, CUT, counts=CUT_COUNTS, sheet=sheet_)
+
+
+NOTE = two("Backup", "Only how macOS shows it would change. Nothing to do.", state("Note", "mute"))
+
+
+def matches(time, *notes):
+    return plan_card("The Mini matches the plan", f"No steps to apply, nothing to undo. Last read {time}.", notes=notes)
+
+
+def setup_end():
+    doctor = (("disks, internal-capacity", "/ is 90% used, the limit is 80%"), ("tailnet, check", "runner: home not readable from noa; rerun as runner for the mosh checks"), ("jobs, watchkeeper-agent.plist.prev", "in /Library/LaunchDaemons"),
+              ("jobs, watchkeeper-agent.plist.retired", "in /Library/LaunchDaemons"), ("rootwall, estate-root-verify", "skipped sudo -n estate-root verify (--no-sudo)"), ("dotfiles, chezmoi", "34 drifted entries"))
+    checks = ("com.noa.models loaded, last exit 0", "com.noa.host.1password-connect-tailnet loaded, last exit 0", "com.noa.host.watchkeeper-checks loaded, last exit 0", "so.console.circle loaded, last exit 0", "com.noa.host.runnerpool-tunnel-serve loaded, last exit 0",
+              "so.console.runnerpool loaded, last exit 0", "models answer", "1Password Connect answers on the tailnet", "Runnerpool pools admitting", "Circle.app signature", "Watchkeeper.app signature", "Runnerpool.app signature", "Mini Host.app signature")
+    others = cd(two("Air", "CLI 1.3.0, the Mini has 1.4.0. Its rows still show.", state("CLI is older", "warn"), btn("Copy command", "copy")),
+                two("build-mini", "Read from Runnerpool Hub with a view-only token. Nothing to set up there.", state("View only")), two("Work gateway", "Read from Watchkeeper. Mini Host never connects to it.", state("Kept apart")))
+    body = (sh("Other machines", "how they are read") + others + sh("Doctor findings", "53 pass, 6 warn, 0 fail, 13 skipped") + cd(*(low(n, t, state("Warn", "warn"), width=236) for n, t in doctor))
+            + sh("Host checks and signatures", "13 of 13 pass") + cd('<div class="two2">' + "".join(f'<div class="rw"><i class="dot"></i><span class="n t">{esc(c)}</span></div>' for c in checks) + "</div>"))
+    return window("setup.end", "6 warnings, 13 checks pass, checked 07:50", body)
+
+
+# ---------- Overview
+def verdict(title, text, button="", icon="warn", tile="warn"):
+    return cd(f'<div class="big"><span class="tile {tile}">{ic(icon, 17)}</span><div class="n"><b>{esc(title)}</b><small>{esc(text)}</small></div>{button}</div>')
+
+
+TO_JOBS = btn("Open Jobs", None, "p")
+FULL_DISK = two("The disk of this Mac is 90% full", f"Mini. {DISK_WHY}", btn("Storage"), lead=kind("disk"))
+CADDY_ROW = two("Caddy apply waits for your password", f"Mini. {SCRIPT_WHY}", btn("Show"), lead=sign("Caddy"))
+BOOKS_ROW = two("Photo check failed", "Mini, Home backup, exit 1", state("Failed"), btn("Inspect"), lead=sign("Photo check"))
+
+
+AGENT_ROW = two("Photo check failed", "With the agent since 07:50", state("With the agent"), btn("Inspect"), lead=sign("Photo check"))
+QUIET_ROW = two("Photo check, no news", "Mini, the agent has it since 07:50", state("No news"), btn("Inspect"), lead=sign("Photo check"))
+CLOSED_ROW = two("Photo check failed", "Not sure the agent has it", state("Not sure"), btn("Inspect"), lead=sign("Photo check"))
+AGAIN_ROW = two("Photo check failed again", "Mini, at 08:12, exit 1", state("Failed"), btn("Inspect"), lead=sign("Photo check"))
+FIXED_ROW = two("Photo check, fixed at 08:12", "Mini, it worked 38 minutes after it failed", state("Fixed", ""), btn("Inspect"), lead=sign("Photo check"))
+
+
+def overview(key="", first="", title="1 job needs a look, on Mini", more_rows="", icon="warn", tile="warn", todo=(BOOKS_ROW, CADDY_ROW, FULL_DISK), jobs_ok="66 of 67 ok", systems="18 of 19 systems healthy", mini=62, text="4 machines, 67 jobs, checked 07:50", **more):
+    nodes = (("Mini", f"{mini} jobs, load 28.95, internal SSD 90%"), ("Air", "4 jobs, load 1.9, disk 74%"), ("build-mini", "Runner ready, 1 job running, view only"), ("Work gateway", "Up or down only, from Watchkeeper, last heard 07:49"))
+    body = (first + verdict(title, "All 13 host checks of the Mini pass. Internal SSD is at 90%.", TO_JOBS, icon, tile) + sh("Needs your action") + cd(*todo, cls="lead2") + more_rows + sh("Machines", "4 up") + cd(*(two(n, t, state("Up"), CHEVRON) for n, t in nodes))
+            + sh("Health, all machines") + cd(two("Systems and jobs", systems, fact(jobs_ok)), two("Host checks and app signatures", "Mini only", fact("13 of 13 pass"))))
+    return window("overview", text, body, None, key, **more)
+
+
+NOT_SET_UP = fact("Not set up")   # a part that `host-tools.toml` does not name: gray, never a 0
+
+
+def bare_overview():
+    """One Mac without the file `host-tools.toml`."""
+    health = (("Systems and jobs", "No system is named for this Mac", NOT_SET_UP), ("Host checks and app signatures", "Services, endpoints, and app signatures", NOT_SET_UP),
+              ("Load and memory", "Load 2.10 / 1.94 / 1.88, swap 0.0 of 2.0 GB", fact("14 cores")), ("Names of this Mac on Tailscale", "No tailnet names reported", NOT_SET_UP))
+    body = verdict("Nothing failed, jobs and host checks not set up", "The host checks are not set up.", btn("View Setup"), "ask", "") + sh("Health") + cd(*(two(*row) for row in health))
+    return window("overview", "Checked 07:50", body, None, "not-set-up", node="one", counts={})
+
+
+def bare_setup():
+    disks = (("Internal SSD", 61, "internal, owners on, /"), ("Backup", 74, "Not set up, owners on, /Volumes/Backup"))
+    names = sh("Tailnet names") + cd(low("Names of this Mac on Tailscale", "", NOT_SET_UP, width=300))
+    checks = sh("Host checks and signatures") + cd(low("Services, endpoints, and app signatures", "", NOT_SET_UP, width=300))
+    return window("setup", "0 plan steps, 2 disks, checked 07:50", matches("07:50").replace("The Mini matches", "This Mac matches") + storage(disks) + names + checks, None, "not-set-up", node="one", counts={})
+
+
+# ---------- Network
+def met(name, value):
+    return f'<div class="met"><i>{name}</i>{value}</div>'
+
+
+def internet(address="203.0.113.42", word="Up", rtts=("6.3 ms", "29.3 ms", "77.4 ms"), speed=("Measured 3 days ago", "mute")):
+    numbers = "".join(met(n, v) for n, v in zip(("Gateway RTT", "1.1.1.1 RTT", "DERP fra"), rtts))
+    return sh("Internet") + cd(two("Home internet, double NAT", "Provider router, en1 192.0.2.10", f'<span class="g mono">{address}</span>', state(word)),
+                               f'<div class="rw two" style="gap:22px">{numbers}<span style="flex:1"></span>{state(*speed)}{btn("Run Speed Test", "clock")}</div>')
+
+
+def dns(word="Healthy"):
+    return sh("DNS") + cd(two("Router 192.0.2.1, DoT on, DNSSEC off", "Local resolvers: 198.51.100.100, 1.0.0.1, 1.1.1.1, 127.0.0.1", state(word, "" if word == "Healthy" else "warn")))
+
+
+def mesh():
+    points = (("Cellar", "Main router", 9), ("Upstairs", "5G wireless, -42 dBm, excellent", 6), ("Garage", "5G wireless, -67 dBm, fair", 2), ("Attic", "5G wireless, -46 dBm, excellent", 4), ("Bedroom", "5G wireless, -57 dBm, good", 7))
+    router = f'<div class="rw two" style="gap:22px"><span>Cellar, the router</span>{met("CPU", "7.1%")}{met("RAM", "198 of 512 MB")}{met("Uptime", "23 days")}<span style="flex:1"></span>{state("Online")}</div>'
+    rows = (low(n, t, fact(f"{c} clients", "width:74px;text-align:right"), state("Online", cls="rt"), width=104) for n, t, c in points)
+    return sh("Home Wi-Fi mesh, 5 points", "28 devices online, 12 offline") + cd(router, *rows)
+
+
+PEERS = (("noa-mini", "198.51.100.10, accept-routes=false", "This Mac", "", ""), ("mac-mini", "198.51.100.11, accept-routes=false", "This Mac", "", ""), ("noa-air", "198.51.100.12", "Direct", "", "35 ms"),
+         ("build-mini", "198.51.100.20", "Direct", "", "94 ms"), ("noa-phone", "198.51.100.13", "Direct", "", "105 ms"), ("noa-ipad-mini", "198.51.100.14", "Direct", "", "795 ms"),
+         ("work-gateway", "198.51.100.21", "DERP fra", "run", ""), ("noa-headset", "198.51.100.15", "Offline", "mute", ""))
+
+
+def peers(broken=None):
+    rows = (low(n, t, fact(ms, "width:52px;text-align:right"), f'<span style="width:104px">{state("Off the tailnet", "warn") if n == broken else state(w, k)}</span>') for n, t, w, k, ms in PEERS)
+    return sh("Tailscale peers", counted(len(PEERS), "peer")) + cd(*rows)
+
+
+NETWORK = "Seen from the Mini: 5 Wi-Fi points, 8 peers, 3 tunnels, checked 07:50"
+
+
+def network(key="", first="", parts=internet() + dns() + mesh(), text=NETWORK, **more):
+    return window("network", text, first + parts, None, key, **more)
+
+
+TUNNELS = (("mini-ingress", "talk.example.org, mini-ssh.noa.example, mini-mcp.noa.example"), ("mini-wiki", "wiki.example.com"), ("example-assistant", "chat.example.com"))
+
+
+def devices():
+    """Every word of a device: machine 4 for one that comes or goes, machine 11 for one that is there"""
+    rows = (("Mini", "This Mac, mini-noa, 198.51.100.10", state("Up")), ("Air", "It sleeps. Its last read was at 06:20", state("Asleep")),
+            ("mac-studio", "In minihost.toml. Nothing is set up on it yet", state("Planned")), ("air-m2", "minihost device add runs. It waits for you: log in to Tailscale on it", state("Joining")),
+            ("build-mini", "minihost device remove runs. It waits for 1 job, then its keys go", state("Draining")), ("Work gateway", "Kept apart. Only Watchkeeper speaks for it", state("No path used")))
+    body = (sh("Cloudflare tunnels", "3 tunnels, 0 restarts") + cd(*(low(n, t, state("Up")) for n, t in TUNNELS)) + sh("Machines", "6 devices, 3 of them come or go") + cd(*(two(n, t, s) for n, t, s in rows))
+            + '<p style="font-size:12px;color:var(--i3);padding:0 12px">A device that is on its way in or out never says Up. When it is removed, its row goes.</p>')
+    return window("network.end", NETWORK, body, None, "devices", "asleep")
+
+
+def network_end(key="", first="", broken=None, **more):
+    nodes = (("Mini", "This Mac, mini-noa, 198.51.100.10", state("Up")), ("Air", "Jobs, disk and load over SSH, pool: ready", state("Up")), ("build-mini", "CI part from Runnerpool Hub, pool: ready", state("Up")),
+             ("Work gateway", "Kept apart. Only Watchkeeper speaks for it", state("No path used")))
+    command = "'/Applications/Mini Host.app/Contents/Helpers/minihost-cli' device add --help"
+    add = f'<div class="rw two">{fact("Add a device")}<span class="cmd t" style="flex:1">{esc(command)}</span>{btn("Copy", "copy")}</div>'
+    body = (first + peers(broken) + sh("Cloudflare tunnels", "3 tunnels, 0 restarts") + cd(*(low(n, t, state("Up")) for n, t in TUNNELS))
+            + sh("Machines", "4 machines, 1 kept apart") + cd(*(low(n, t, s, width=90) for n, t, s in nodes), add))
+    return window("network.end", NETWORK, body, None, key, **more)
+
+
+# ---------- All addresses, the page behind a row of Network
+def route(address, service, word="Up", on=False):
+    return f'<div class="rw{" on" if on else ""}"><span class="n t">{esc(address)}</span><span class="g t" style="width:150px">{esc(service)}</span>{state(word, None, "rt")}</div>'
+
+
+INGRESS = ("talk.example.org", "mini-ssh.noa.example", "mini-mcp.noa.example")
+
+
+def tunnel(name, word, notes, buttons, rows, addresses, more=""):
+    listed = '<div class="lh">Addresses on this tunnel</div><div class="kv" style="margin:0">' + "".join(f"<p><b>{esc(a)}</b></p>" for a in addresses) + (f"<p>{more}</p>" if more else "") + "</div>"
+    return pane(name, f"Public, Cloudflare tunnel, {word}", notes, buttons, rows, listed, job_=False)
+
+
+TO_BOTH = btn("Open Network") + btn("Open Jobs")
+UP = tunnel("mini-ingress", "up", say("", "If this stops: 3 public addresses stop answering. Tailnet services stay up."), TO_BOTH, (("Job", "Cloudflare tunnel"), ("Restarts", "0")), INGRESS)
+
+
+def routes(key="", first="", word="Up", groups=None, detail=UP, checked="07:50", **more):
+    if groups is None:
+        groups = (sh("Public, Cloudflare tunnels", "5 addresses") + cd(*(route(a, "mini-ingress", word, a == INGRESS[0]) for a in INGRESS), route("wiki.example.com", "mini-wiki"), route("chat.example.com", "example-assistant"))
+                  + sh("Tailnet only", "3 addresses") + cd(route("198.51.100.11:8090", "1Password Connect"), route("198.51.100.11:8820", "Solar API"), route("198.51.100.10:22", "SSH"))
+                  + sh("Runnerpool tunnel", "1 address") + cd(route("build-mini", "Runnerpool Hub :9443")) + cd(f'<div class="rw"><span class="n">On this Mac only</span>{fact("6 addresses")}{CHEVRON}</div>'))
+    return window("network.addresses", f"Addresses of this Mac, and what answers there, checked {checked}", first + groups, detail, key, title="All addresses", back="Back to Network", **more)
+
+
+# ---------- Needs You. A row says what it is, why it matters and the one next step
+def script(name, file, under=""):
+    return cd(two(f"{name} waits for your password", f"Mini. {SCRIPT_WHY}", NEEDS, btn("Open in Terminal", "term", "p")),
+              f'<div style="padding:0 12px 12px"><div class="cmd t">bash \'~/.local/state/noa/minihost-root/{file}\'</div>{under}</div>')
+
+
+CADDY = script("Caddy apply", "caddy-apply.sh")
+STEPS = cd(two("The disk of this Mac is 90% full", f"Mini. {DISK_WHY}", NEEDS, btn("Copy", "copy")))
+
+
+def logins(scan="07:12"):
+    return (sh("Login items and unmanaged jobs", f"last scan {scan}", btn("Scan again", "turn", "link").replace('class="b', 'style="height:auto" class="b')) + cd(
+        two("allowlist", "all inspected plists covered by registry or allowlist", state("Pass")), two("login-items", "login items scraped", state("Pass"))))
+
+
+def needs_you(key="", scripts=(CADDY,), scan="07:12", text="1 password script, 1 manual step, checked 07:50", first="", steps=STEPS, **more):
+    waiting = "".join(scripts) or cd(f'<div class="rw">{fact("No scripts wait for your password.")}</div>')
+    return window("needsYou", text, first + sh("Needs your password", str(len(scripts))) + waiting + sh("Manual steps", "1") + steps + logins(scan), None, key, **more)
+
+
+# ---------- Settings and About. Both open in the page area, from the foot of the sidebar
+def setting(name, text="", right=""):
+    return f'<div class="rw set"><div class="n">{esc(name)}{f"<small>{esc(text)}</small>" if text else ""}</div>{right}</div>'
+
+
+def choose(value):
+    return f'<span class="pop">{esc(value)}<i>{ic("pick", 11)}</i></span>'
+
+
+SWITCH = '<span class="sw"></span>'
+
+
+MEASURE = "Which program used how much. It stays on this Mac."
+
+
+def own_use():
+    value = lambda text: f'<span class="s" style="width:auto;color:var(--i1)">{esc(text)}</span>'
+    return sh("Mini Host itself") + cd(setting("Memory", "The app, now", value("38 MB")), setting("Processor", "The app and its helper, since the app started", value("1.0% of one core")),
+                                      setting("Space on this Mac", "The app 14 MB, what it measured 6 MB, its other files 1 MB. It keeps what it measured under 16 MB.", value("21 MB")))
+
+
+def settings(key="", file=None, more_nodes=True, **more):
+    others = [setting("Read the other machines", "Air, build-mini and the work gateway.", choose("Every 5 minutes"))] if more_nodes else []
+    file = file or setting("Settings of this host", "minihost.toml", btn("Show in Finder"))
+    body = (own_use() + sh("App") + cd(setting("Open at login", "", SWITCH), setting("Show the number of problems in the menu bar", "", SWITCH))
+            + sh("Reading") + cd(setting("Read this Mac", "Jobs, disks and network.", choose("Every minute")), setting("Measure use for Reports", MEASURE, SWITCH), *others) + sh("Files") + cd(file))
+    return window("settings", "", body, None, key, top='<div class="top" style="height:54px"><div><h1>Settings</h1></div></div>\n', **more)
+
+
+def about(key="", tool=None, first=""):
+    tool = tool or setting("Command line tool", "", fact("1.0, matches the app"))
+    body = (f'<div class="mid"><div class="logo"{""" style="padding-top:38px" """.rstrip() if first else ""}>{LOGO.format(92)}<h1>Mini Host</h1><p>See and set up the Macs at home.</p></div>{first}'
+            + cd(setting("App", "", fact("1.0 (3)")), tool, setting("This Mac", "", fact("Mac mini, M4 Pro")))
+            + cd(setting("What is new", "", CHEVRON), setting("Source on GitHub", "", CHEVRON), setting("Report a problem", "Copies versions and the last error. No log text.", btn("Copy details"))) + "</div>")
+    return window("about", "", body, None, key, top="")
+
+
+# ---------- the menu bar. The real macOS menu, not the window
+DOT = '<circle cx="17" cy="4.6" r="2" fill="currentColor"/>'
+BAR_ICON = ('<svg width="20" height="18" viewBox="0 0 20 18" aria-label="Mini Host"><path fill="currentColor" fill-rule="evenodd" d="M3.5 5h12.5a2.5 2.5 0 0 1 2.5 2.5v3.5a2.5 2.5 0 0 1-2.5 2.5h-12.5a2.5 2.5 0 0 1-2.5-2.5v-3.5a2.5 2.5 0 0 1 2.5-2.5z'
+            'M5.1 7.25a2 2 0 1 0 .01 0zM13 8.3h1.3v1.8h-1.3zM15.2 8.3h1.3v1.8h-1.3z"/><circle cx="5.1" cy="9.25" r="1" fill="currentColor"/><circle cx="17" cy="4.6" r="2" fill="currentColor"/></svg>')
+
+
+def mi(label, icon=None, k="", cls="", job_=False):
+    """job_: the row is a job. Its sign stands in front, and the icon that says how it is goes to the right"""
+    lead = sign(label) if job_ else ic(icon, 14) if icon else ""
+    k = ic(icon, 13) + k if job_ else k
+    return f'<div class="mi {cls}">{lead}<span class="t">{esc(label)}</span>{f"""<span class="k">{k}</span>""" if k else ""}</div>'
+
+
+def sentence(text, detail="", dot="warn"):
+    """The first lines of the menu: a light, one sentence, and when it was read"""
+    under = f'<div style="font-size:12px;color:var(--i3);margin-left:15px">{esc(detail)}</div>' if detail else ""
+    return f'<div style="padding:7px 9px 8px"><div style="display:flex;align-items:baseline;gap:8px"><i class="dot {dot}" style="flex:none"></i><span>{esc(text)}</span></div>{under}</div>'
+
+
+def menu_bar(key, time, *said, more="", rows=(), wide=264, **how):
+    """The menu of the app. said: its sentence and the line below. rows: each thing that the number counts, with its machine when that is not this Mac"""
+    items = "<hr>".join((sentence(*said, **how), *(["".join(rows)] if rows else []), mi("Open Home", None, "⌘1") + mi("Overview", None, "⌘O") + mi("All Jobs", None, "⌘J"), mi("Settings...", None, "⌘,"), mi("Quit", None, "⌘Q")))
+    number = f'<span>{len(rows)}</span>' if rows else ""
+    icon = BAR_ICON if how.get("dot", "warn") == "warn" else BAR_ICON.replace(DOT, "")
+    return (f'<div class="mh light desk" data-screen="menubar" data-state="{key}" style="height:440px">\n<div class="mbar"><b>Finder</b><span>File</span><span>Edit</span><span style="margin-left:auto;display:flex;align-items:center;gap:16px"><span style="display:flex;align-items:center;gap:3px">{icon}{number}</span><span>{time}</span></span></div>\n'
+            f'<div class="menu" style="right:84px;top:34px;width:{wide}px">{items}</div>{more}\n</div>')
+
+
+SHORT = ("Photo check failed", "Caddy apply waits for your password", "The disk of this Mac is 90% full")
+COUNTED = tuple(mi(t) for t in SHORT)
+# Another machine is named, once. The sentence about the key names it by itself.
+COUNTED_TWO = (COUNTED[0], mi("Workspace sync failed, Air"), mi("The key of build-mini changed"), *COUNTED[1:])
+
+
+# ---------- the state boards that need more than one line
+def many_jobs():
+    name = "Quarterly client invoice reconciliation and currency adjustment export"
+    body = (MANY_DAY + filters("Failed 40", "Running 64", "Waiting 3") + group("Example finance and payroll", 28, job(name, "Mini", "Failed", True), job("Payroll 01 report", "Mini", "Failed"), job("Payroll 15 report", "Mini", "Failed"),
+            job("Contractor timesheet import for all teams", "Mini", "Failed"), show_more("Show 10 more failed, 14 healthy", NO_SIGN), note="14 failed")
+            + folded((("Home backup", 31, "11 failed", "err"), ("Network and remote access", 24, "9 failed", "err"), ("Kit and workspace upkeep", 19, "6 failed", "err"), ("Backup and host upkeep", 17, "3 waiting", "warn")), "Failed or waiting")
+            + folded((("Example team operations", 22), ("CI Runners & Hub", 14), ("Secrets and accounts", 9))))
+    long_error = "/Users/noa/Library/Exports/2026/quarterly/reconciliation-all-entities.csv not found"
+    detail = issue("Failed", "Stopped with exit 1", "It failed 5 times in a row.", HAND + RERUN, (("x", "Failed", "Today 07:12"), ("x", "Failed", "Yesterday 07:12"), ("x", "Failed", "Sunday 07:12")), error=long_error, bad=True, name=name, under="Example finance and payroll, on Mini")
+    return jobs("many", detail, "200 jobs on 3 machines, checked 07:50", body, counts={**COUNTS, "jobs": 40})
+
+
+def few_jobs():
+    body = (today("3 runs so far", "1 more to come", (6, 6.1, 7), (), (18,)) + filters("Failed", "Running 1") + group("Host Upkeep", 2, job("Upkeep", "", "Healthy", True), job("Checkout sync", "", "Healthy"))
+            + group("Home Energy", 1, job("Solar", "", "Running")))
+    rows = (("Type", "Scheduled"), ("Last run", "Today 06:00, 8 s"), ("Next run", "Today 18:00"), ("Last exit", "0"), ("Packaging", "app-starter"), ("Domain", "gui/501"))
+    detail = pane("Upkeep", "Host Upkeep", "", AGAIN + OPEN, rows, log_box("06:00", ("06:00:01 upkeep start", "06:00:09 checkouts in sync", "06:00:09 ended rc=0")), "com.noa.host.upkeep", "Healthy")
+    return jobs("few", detail, "3 jobs, checked 07:50", body, node="one", counts={})
+
+
+BAD_ROW = f'<div class="rw"><span class="sign bad">{ic("warn", 14)}</span><span class="n bad">1 job could not be read</span>{btn("Details")}</div>'
+
+
+def bad_record():
+    body = (today("23 runs so far", past=(*PAST, 7.57), bad=()) + filters("Failed")
+            + group("Kit and workspace upkeep", 6, job("Upkeep", "Mini", "Healthy", True, note="log missing", log=False), job("State drift check", "Mini", "Not loaded"), job("Checkout sync", "Mini", "Never run"),
+                    job("Dotfiles", "Mini", "Unknown", note="no exit code"), job("Weekly recap", "Mini", "Healthy"), BAD_ROW)
+            + group("Home backup", 15, *(job(n, "Mini", "Healthy") for n in list(FAMILY)[:3])) + folded(REST[1:]))
+    gone = '<div class="lh">Log</div>' + say("mute", "The log file is not there. The job itself is fine. Run it again to make a new log.")
+    detail = pane("Upkeep", "Kit and workspace upkeep, on Mini", "", AGAIN + btn("Open Log", "log", "off"), (("Type", "Scheduled"), ("Last exit", "0"), ("Packaging", "app-starter"), ("Domain", "gui/501")), gone, "com.noa.host.upkeep", "Healthy")
+    return jobs("bad-record", detail, body=body, counts={"needsYou": 2})
+
+
+LONG_ADDRESS = "invoices-and-client-portal.staging.europe-west3.example.com"
+
+
+def many_routes():
+    ingress = ("talk.example.org", "status.noa.example", "a-very-long-name-for-one-of-the-pages.noa.example", "mini-ssh.noa.example", "mini-mcp.noa.example")
+    assistant = (LONG_ADDRESS, "chat.example.com", "reports.example.com", "wiki.example.com")
+    closed = lambda name, count: f'<div class="rw"><span class="n">{name}</span>{fact(count)}{CHEVRON}</div>'
+    # The numbers of RoutesPresentation: 9 rows of a group, 3 of a long Tailnet, and with a long list the Runnerpool group is closed.
+    groups = (sh("Public, Cloudflare tunnels", "38 addresses") + cd(*(route(a, "mini-ingress") for a in ingress), *(route(a, "example-assistant", on=a == LONG_ADDRESS) for a in assistant), show_more("Show 29 more"))
+              + sh("Tailnet only", "14 addresses") + cd(route("198.51.100.11:8090", "1Password Connect for every workspace on this Mac"), route("[2001:db8:a1e0:ab12:4843:cd96:6276:172a]:8443", "Personal dashboard"), route("198.51.100.11:8820", "Solar API"), show_more("Show 11 more"))
+              + cd(closed("Runnerpool tunnel", "2 addresses") + closed("On this Mac only", "6 addresses")))
+    detail = tunnel("example-assistant", "up", say("", "If this stops: 17 public addresses stop answering. Tailnet services stay up."), TO_BOTH, (("Job", "Assistant tunnel"), ("Restarts", "0")),
+                    (LONG_ADDRESS, "chat.example.com", "reports.example.com"), "14 more in the list")
+    return routes("many", groups=groups, detail=detail)
+
+
+def view_only(name, under, note, rows, ident, word):
+    return pane(name, under, say("mute", note), btn("Run", "play", "off") + btn("Open Log", "log", "off"), rows, "", ident, word)
+
+
+AIR = view_only("Workspace sync", "Kit and workspace upkeep, on Air", "View only for now. Read the log and run the job on the Air itself.",
+                (("Type", "Scheduled"), ("Read", "07:50, over SSH"), ("Last exit", "0"), ("Also on", "Mini, Healthy")), "air, com.noa.sync.workspace", "Healthy")
+M6 = view_only("Runner node", "CI Runners & Hub, on build-mini", "View only. Another team shares this Mac.",
+               (("Type", "Always on"), ("Read", "07:50, from the Hub"), ("Last contact", "8 s ago"), ("Running jobs", "1"), ("Disk", "ok")), "build-mini, runner node", "Running")
+
+
+def air():
+    body = (today("6 runs so far", "11 more to come", (1, 2, 3, 4, 5, 7), (), (*range(9, 24, 2), 10, 14, 18)) + filters("Failed", "Running 2") + group("Kit and workspace upkeep", 2, job("Workspace sync", "", "Healthy", True, True), job("Memory tidy", "", "Healthy"))
+            + group("CI Runners & Hub", 1, job("Runner node", "", "Running")) + group("Estate Monitor", 1, job("Watch agent", "", "Running")))
+    return jobs("one-node", AIR, "4 jobs on Air, checked 07:50", body, node="air", counts={})
+
+
+def air_failed():
+    body = (today("7 runs so far, 1 failed", "10 more to come", (1, 2, 3, 4, 5, 7), ((7.33, "Workspace sync"),), (*range(9, 24, 2), 14, 18)) + filters("Failed 1", "Running 2")
+            + group("Kit and workspace upkeep", 2, job("Workspace sync", "", "Failed", True, True), job("Memory tidy", "", "Healthy"), note="1 failed") + group("CI Runners & Hub", 1, job("Runner node", "", "Running")) + group("Estate Monitor", 1, job("Watch agent", "", "Running")))
+    return jobs("failed-view-only", ISSUE["air"], "4 jobs on Air, checked 07:50", body, node="air", counts={"jobs": 1})
+
+
+def m6():
+    body = filters("Failed", "Running 1") + group("CI Runners & Hub", 1, job("Runner node", "", "Running", True, True)) + none("rack", "Only the CI part of build-mini shows here", "Another team shares this Mac, so Mini Host does not read the rest.")
+    return jobs("view-only", M6, "1 job on build-mini, checked 07:50", body, node="m6", counts={})
+
+
+def first_load(view):
+    more = {"node": "reading", "counts": {}, "reading": True}
+    if view == "overview":
+        body = (verdict("Checking your Macs...", "The first read takes up to 30 seconds.", icon="clock", tile="") + sh("Machines") + gray((60, 210), (50, 180), (70, 240), (56, 250)) + sh("Needs your action") + gray((190, 130), (150, 170), jobs_=True)
+                + sh("Health, all machines") + gray((120, 170), (190, 90)))
+        return window("overview", "Reading 4 machines", body, None, "first", **more)
+    name = lambda w: f'<div class="sh" style="padding-bottom:9px"><i class="sk" style="width:{w}px"></i></div>'
+    body = (f'<div class="day"><div class="dh">Today<em>Reading runs...</em></div><div style="height:52px;padding-top:14px"><i class="sk" style="height:13px"></i></div></div>' + filters("Failed", "Running")
+            + name(96) + gray(120, 90, 140, 76, cls="", jobs_=True) + name(120) + gray(110, 150, 98, 130, cls="", jobs_=True))
+    return window("jobs", "Reading jobs...", body, None, "first", toggle="off", **more)
+
+
+def cli_missing():
+    places = ("Mini Host.app/Contents/Helpers/minihost-cli", "~/.local/bin/minihost", "/usr/local/bin/minihost", "/opt/homebrew/bin/minihost")
+    body = (cd(none("warn", "Mini Host cannot find its helper", "It needs the minihost command to read this Mac. Your jobs keep running without it. Install minihost, then try again.", "Try again", "warn"))
+            + sh("Where it looked") + cd(*(f'<div class="rw low"><span class="mono g" style="font-size:11px">{p}</span></div>' for p in places)))
+    return window("overview", "Not read yet", body, None, "cli-missing", "one", {})
+
+
+def refused():
+    body = (sh("Refused", "2") + cd(two("Air refused the read", "Its host key is not the one we know. Check on the Air that this is right, then accept the new key.", state("Refused"), btn("Copy command", "copy")),
+                                    two("Watchkeeper refused our key", "Work gateway was up at 07:35. It shows that until the key works again.", state("Refused"), btn("Copy command", "copy")))
+            + sh("Needs your password", "1") + CADDY + sh("Manual steps", "1") + STEPS + '<p style="font-size:12px;color:var(--i3);padding:0 12px">A machine that is asleep never stands here. Password and manual steps exist on the Mini only.</p>')
+    return window("needsYou", "2 refused, 1 password script, 1 manual step, checked 07:50", body, None, "refused", "refused", {**COUNTS, "needsYou": 4})
+
+
+# ---------- boards that explain, drawn with the same parts
+def paper(title, text, body, w, h):
+    shown = title.removesuffix(": " + TODO)
+    return title, f'<div class="mh light sheetpage" style="width:{w}px;height:{h}px">\n<h1>{esc(shown)}</h1><p class="lead">{esc(text)}</p>\n{body}\n</div>', w, h
+
+
+def grid(columns, *cells, gap="22px"):
+    return f'<div class="grid" style="grid-template-columns:{columns};gap:{gap}">{"".join(cells)}</div>'
+
+
+def gt(text):
+    return f'<div class="gt">{esc(text)}</div>'
+
+
+def opt(title, text, body):
+    return f'<div><div class="gt" style="margin:0">{title}</div><p style="font-size:12px;color:var(--i3);margin:2px 0 10px;min-height:49px">{text}</p>{body}</div>'
+
+
+def sidebar(node, menu="", counts=COUNTS, height=440):
+    return f'<div class="frame sidebar" style="height:{height}px;overflow:visible">{side("jobs", node, counts, menu)}</div>'
+
+
+def node_picker():
+    cells = (opt("All machines", "The start. Every page shows all machines.", sidebar("all")), opt("The open menu", "A machine that is asleep is gray, not amber. Sleep is normal for the Air.", sidebar("asleep", node_menu(MENU_ASLEEP))),
+             opt("One machine", "The button says what this machine allows.", sidebar("air", counts={})), opt("Asleep", "The second line counts the machines that sleep.", sidebar("asleep")), opt("No answer", "It did not answer, or nobody could ask it. It can be awake.", sidebar("silent")),
+             opt("Only one Mac", "The button shows the name of the Mac. There is nothing to pick, so it has no arrows.", sidebar("one")))
+    return paper(f"Machine picker{NODES_DONE}", "One menu button at the top of the sidebar says which machine the pages show. A click opens the menu: All machines, then each one with its dot and what it holds. The sidebar has no list of machines. The pages stay the same.",
+                 grid("repeat(6,229px)", *cells, gap="38px"), 1632, 640)
+
+
+def node_states():
+    rows = (("Air", "Not read yet", "mute", ("n", "Reading Air.", "No rows yet."), "Only before the first answer ever. After that the last state is saved."),
+            ("Air", "Asleep", "mute", ("n", "Air is asleep.", "Its rows are from 06:20.", "Try again"), "The Hub does not hear it any more. Normal: no alert, nothing on Needs You."),
+            ("Air", "No answer", "warn", ("", "Air is awake, but did not answer.", "Its rows are from 06:20.", "Try again"), "The Hub heard it after the read began."),
+            ("Air", "No answer", "warn", ("", "Air did not answer, and neither did Runnerpool Hub.", "Its rows are from 06:20.", "Try again"), "Nobody can say that it sleeps, so nobody does."),
+            ("build-mini", "No answer", "warn", ("", "Runnerpool Hub did not answer.", "build-mini is from 07:35.", "Try again"), "This machine should always answer."),
+            ("Air", "Refused", "warn", ("", "The key of Air changed.", "Look on Air if that is right. Then put the new key into ~/.config/minihost/fleet_known_hosts. Its rows are from 06:20."), "Only the owner can fix it, so the line says how. It stays when the Air falls asleep."),
+            ("Work gateway", "Down", "err", ("e", "Work gateway is down.", "Watchkeeper last heard it at 07:22."), "Watchkeeper sends the alert, not this app."),
+            ("Work gateway", "Up at 07:35", "mute", ("", "Watchkeeper did not answer.", "Work gateway was up at 07:35.", "Try again"), "The last word stays, with its time."),
+            ("Work gateway", "Up at 07:35", "mute", ("", "Watchkeeper refused our key.", "Check ~/.config/minihost/fleet-watch-key. Work gateway was up at 07:35."), "The last word stays, and one line on Needs You."))
+    body = "".join(f'<div class="rw" style="min-height:62px;gap:16px"><span style="width:62px">{n}</span><span style="width:96px">{state(w, k)}</span><div style="flex:1;margin-bottom:-14px">{line(*l)}</div><span class="g" style="width:290px">{t}</span></div>' for n, w, k, l, t in rows)
+    return paper(f"What a machine can say{NODES_DONE}", "From the state machine sm-node. The dot stands in the menu of machines, the line above the content of the page: gray when nothing is wrong, amber for No answer and Refused. Old rows stay, in gray, and do not count as failed.", cd(body), 1180, 700)
+
+
+def node_pane():
+    cells = opt("Mini", "Everything works. This one failed.", ISSUE["failed"]), opt("Air", "The same job runs on two machines: Also on.", AIR), opt("build-mini", "Only what the Hub says.", M6)
+    return paper(f"Detail pane that names the machine{NODES_DONE}", "The machine stands with the group. A button that is off says why, above it.", grid("repeat(3,258px)", *cells, gap="32px"), 906, 725)
+
+
+def decide_nodes():
+    def picked(n, title, body, why, dropped, first=False):
+        return (f'<div class="sec"{""" style="margin-top:0" """.rstrip() if first else ""}>{n}. {title}<span style="font-weight:400;font-size:12px;color:var(--i3);margin-left:9px">The owner, 22 Dec</span></div>{body}'
+                f'<p class="why"><b>Why:</b> {why} <b>Dropped:</b> {dropped}</p>')
+
+    column = cd(job("Runnerpool Hub", "Mini", "Running"), job("Runner node", "Air", "Running"), job("Runner node", "build-mini", "Running"), cls="lead2")
+    asleep = cd(*(f'<div class="rw low"><i class="dot {k}"></i><span class="n">{n}</span>{fact(t)}</div>' for n, k, t, _ in MENU_ASLEEP[:3]))
+    name = cd(f'<div class="big">{LOGO.format(34)}<div class="n"><b>Mini Host</b><small>The name stays</small></div></div>')
+    left = (picked(1, "Where do you pick a machine?", sidebar("all", node_menu(), height=430), "the sidebar holds pages, and one button is enough for four machines.", "a list of machines in the sidebar.", True))
+    right = (picked(2, "Where does a job row say its machine?", column, "with 67 rows, one straight column is found at a glance.", "a small tag after the name.", True)
+             + picked(3, "What is the app called?", name, "the app lives on the Mini, and the Mini is the only machine it can change.", "Home Nodes, Fleet Host.")
+             + picked(4, "Which colour has a machine that is asleep?", asleep, "the Air sleeps after a minute on battery, so amber would be there most of the time and mean nothing.", "amber.")
+             + '<div class="sec">5. May the Mini reach the work gateway?<span style="font-weight:400;font-size:12px;color:var(--i3);margin-left:9px">The owner, 22 Dec</span></div><p class="why">Yes, for now. The Mini keeps its path to the work gateway, a known exception: the isolation check reports it, never in red. '
+               'Mini Host only shows what Watchkeeper says: up or down. The report is not built yet.</p>')
+    return paper(f"Decided for more than one machine{NODES_DONE}", "What the owner picked, as it is drawn on every board.", grid("360px 520px", f"<div>{left}</div>", f"<div>{right}</div>", gap="50px"), 998, 795)
+
+
+
+
+def today_strip():
+    one = lambda title, text, strip: f'<div>{gt(title)}{strip}<p style="font-size:12px;color:var(--i3);margin:-4px 0 0">{text}</p></div>'
+    old = today("16 runs until 05:40", "33 more to come", [t for t in PAST if t < 5.6], (), (*(t for t in PAST if t > 5.6), *NEXT), read=5.67)
+    cells = (one("A normal day", "Green ran, and pale green ran with nobody to see how it ended. Red failed, a little higher, with its name. Gray is still to come. The blue line is now.", today()),
+             one("Empty", "No run yet today. The hours stay, so the page does not jump when the first run comes.", EMPTY_DAY),
+             one("Many runs", "Each mark stands for 10 minutes. It is red when one run in it failed. Only the last failure has its name, with the number of the others.", MANY_DAY),
+             one("The read is old", "Read at 05:40, now it is 07:57. The amber bracket is the time that nobody read. A run that was due in it is hollow: it may have run, or not.", old))
+    return paper("Today strip: in the app", "One line over the Jobs list with every run of the day. A job without run times has no mark: a job that always runs, or one that was never read.",
+                 grid("521px 521px", *cells, gap="26px 30px"), 1140, 435)
+
+
+def lists_board():
+    left = (group("Home backup", 15, job("Photo check", "Mini", "Failed", True), job("Photos", "Mini", "Healthy"), job("Quarterly client invoice reconciliation and currency export", "Mini", "Running")) 
+            + sh("One row: under the pointer, then chosen with the keyboard") + cd(job("Photos", "Mini", "Healthy", look="hov"), cls="lead2") + cd(job("Photo check", "Mini", "Failed", look="on focus"), cls="lead2") + folded(REST[:2])
+            + sh("Tailnet only", "3 addresses") + cd(route("198.51.100.11:8090", "1Password Connect"), route("198.51.100.10:22", "SSH")))
+    right = (sh("Two lines, when the second line says more") + cd(two("Host checks and app signatures", "Mini only", fact("13 of 13 pass"), lead=kind("check")), BOOKS_ROW, cls="lead2") + sh("What needs you: the same gray card, an amber dot and its word")
+             + cd(two("Reclaim internal disk, /", "Mini, / is 90% used, the limit is 80%", NEEDS, btn("Copy", "copy"))) + sh("Only the first card on Overview has an amber tile") + verdict("1 job needs a look, on Mini", "All 13 host checks of the Mini pass.", TO_JOBS) + storage(DISKS[:2]))
+    return paper("Lists are cards", "One card for each group, the group name above it. In front of a job stands its sign: app, service or kind of work. Lines start at the text. A row is 36 high, with two lines 44. Healthy groups fold into one card. The chosen row is gray with round corners and a gap of 4 around it, and no line above or below. Under the pointer the same shape is lighter. Log and Run show on the row under the pointer and on the selected one. The type stands in the pane.",
+                 grid("481px 481px", f"<div>{left}</div>", f"<div>{right}</div>", gap="30px"), 1060, 640)
+
+
+def parts_board():
+    tiles = [tile(k) + n for k, n in {**SECTIONS, **FOOT}.items()]
+    groups = "".join(tile(k) for k in SYSTEMS.values())
+    icons = "".join(f'<div style="display:flex;gap:9px;align-items:center;font-size:13px">{t}</div>' for t in tiles)
+    named = lambda pairs: "".join(f'<div style="display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--i3)">{s}{n}</div>' for s, n in pairs)
+    kinds = named((kind(k), k) for k in SIGNS["kinds"])
+    signs = "".join(f'<div>{gt(t)}<div style="display:flex;flex-wrap:wrap;gap:10px {gap}px">{x}</div></div>' for t, x, gap in (("In front of a job: the icon of its app", named((sign(starts[0]), starts[0]) for starts in SIGNS["apps"].values()), 14), ("the logo of its product", named((sign(starts[0]), {"gmail": "Gmail", "googledrive": "Drive", "homebrew": "Homebrew", "restic": "restic"}.get(k, starts[0])) for k, starts in SIGNS["logos"].items()), 11)))
+    row = lambda part, text: f'<div class="rw" style="min-height:40px"><span style="width:160px">{part}</span><span class="g" style="flex:1">{text}</span></div>'
+    states = cd(row(state("Healthy"), "Works as it should. Also Up, Pass, Online."), row(state("Running"), "Working now."), row(state("Waiting"), "Needs a look. Also Not loaded, No answer."), row(state("Failed"), "Broken now, the only red word. Also Down."),
+                row(state("Unknown"), "Quiet. Also Offline, Never run, View only."))
+    buttons = cd(row(btn("Run Again", "play", "p"), "The one main action"), row(btn("Open Log", "log"), "Any other action"), row(btn("Apply Plan...", "play", "off"), "Not possible now, 45%"), row(f'<span class="b link">{ic("log")}Open Log</span>', "A quiet action at the end of the pane"),
+                 row(f'<span class="ib" style="margin-left:-6px"><i>{ic("log")}</i><i>{ic("play")}</i></span>', "Log and Run in a row, on hover or selected"))
+    tools = cd(row('<span class="badge" style="margin:0">3</span>', "Count in the sidebar, only above zero"), row('<span class="seg" style="margin:0"><span class="on">All</span><span>Failed 1</span></span>', "Tabs. One is on"), row(f'<span class="q" style="width:130px">{ic("find")}Search</span>', "Search, in the head of a page"),
+               row(f'<span style="display:flex;gap:8px"><span class="tb">{ic("turn", 14)}</span><span class="tb on">{ic("pane", 14)}</span></span>', "Refresh, and the button for the pane"))
+    choices = cd(row(SWITCH, "On or off, in Settings"), row(choose("Every minute"), "One of a few, in Settings"))
+    count = f'<div class="gt" style="line-height:1.5;font-weight:400">Needs You counts what waits for you: each password script, each manual step, and each disk at 80 percent or more.</div>'
+    return paper("Icons, states and buttons", "A state is a dot and a gray word. Only a failure is red text. No filled pills in a row.",
+                 f'{gt("Sidebar icons, 22 pt. White filled shapes on a gentle gradient. Settings and About are gray")}<div style="display:flex;justify-content:space-between;margin-bottom:16px;padding:0 2px">{icons}</div>'
+                 f'{gt("Group icons, the same tiles. Never amber or red: that would look like an alert")}<div style="display:flex;gap:16px;margin-bottom:16px;padding:0 2px">{groups}</div>'
+                 f'<div style="display:grid;gap:14px;margin-bottom:22px;padding:0 2px">{signs}<div>{gt("when nothing is found, a gray line for the kind of work. The last word of the name says which")}<div style="display:flex;gap:22px">{kinds}</div></div></div>'
+                 + grid("481px 481px", f'<div>{gt("States")}{states}{count}<div style="height:14px"></div>{gt("Choices")}{choices}</div>', f'<div>{gt("Buttons")}{buttons}{gt("Head, tabs and count")}{tools}</div>', gap="30px"), 1060, 1010)
+
+
+def pane_board():
+    example = apply_sheet(words("Mini Host will run the steps below on the Mini."), step(1, *RESTART), buttons=CANCEL + btn("Run Apply", "play", "p")).replace('<div class="veil">', "<div>", 1)
+    marks = "".join(f'<div style="padding:0 12px">{events([e])}</div>' for e in (("o", "It worked", "with the time of the run"), ("x", "It failed", "with the time of the run"), ("a", "Sent to the agent", "when the app sent it"), ("w", "No answer", "when the app gave up")))
+    right = (gt("What happened, newest first") + cd(f'<div style="padding:5px 0">{marks}</div>') + gt("Log box: white in light mode, dark in dark mode") + cd(f'<div style="padding:12px">{log_box("07:34", BOOKS_LOG)}</div>')
+             + gt("Last 5 runs, newest on the right. The pointer shows time, length and result")
+             + cd(f'<div class="rw" style="gap:22px"><span class="s">{runs("o")}ok</span><span class="s">{runs("x")}failed</span><span class="s">{runs("u")}unknown</span>{fact("No history: the line is not there")}</div>')
+             + gt("Confirm sheets: Apply 520, Rollback 500, Run 480 wide. Hand to agent has no sheet") + example)
+    return paper("Detail pane, log and confirm sheet", "The pane is one card, 258 wide, level with the list. It opens with a job, or with an address on All addresses, and the button next to Refresh closes it. A failed job says what broke first; Details opens the type, the parent and the log.",
+                 grid("258px 258px 520px", f"<div>{gt('A job that failed')}{ISSUE['failed']}</div>", f"<div>{gt('A job that is fine')}{OFFICE}</div>", f"<div>{right}</div>", gap="32px"), 1168, 770)
+
+
+FLOW = (("failed", "1. Failed", "Says what broke, and what to do first."), ("ask", "2. Before it is sent", "Nothing leaves before Send."), ("sending", "2b. Sending", "Both buttons are off, 30 seconds at most."),
+        ("not-sent", "2c. Not sent", "Counted as open again. Says why."), ("unsure", "2d. Not sure", "Still counted. No second send from here."), ("closed", "2e. After Close", "The job stays open."),
+        ("sent", "3a. Sent", "Until bot watch moved the packet."), ("agent", "3b. With the agent", "Not counted as open any more."),
+        ("agent-failed", "3c. Failed once more", "In the first 15 minutes after Send."),
+        ("fixed", "4a. Fixed", "Stays for a day, then goes away by itself."), ("again", "4b. Failed again", "Comes back as open, and says so."), ("quiet", "4c. No news", "After 4 hours. Counted as open again."), ("ask-again", "5. Before it is sent again", "Cancel goes back to 2e, 4b or 4c."),
+        ("dismiss", "After a Mac restart", "Dismiss in place of Cancel."), ("two", "Two steps of one parent", "Failed in the same run, sent together."), ("air", "On a view-only machine: Air", "The card says who can fix it."), ("m6", "On a view-only machine: build-mini", "Here it is not the owner."))
+
+
+def issue_flow():
+    cells = (f'<div><div class="gt" style="margin:0;font-size:13.5px;color:var(--i1)">{t}</div><p style="font-size:12px;color:var(--i3);margin:2px 0 10px">{w}</p>{ISSUE[k]}</div>' for k, t, w in FLOW)
+    return paper("A failed job, every card: in the app in part", "One card in the pane, it changes in place. No sheet. The app knows the exit code, the last error line, the run times and when it sent the job. It does not know what the agent does: Open Orca opens the app.",
+                 grid("repeat(6,258px)", *cells, gap="30px 28px"), 1756, 1430)
+
+
+def issue_places():
+    """What the rest of the app shows for each card."""
+    bar = lambda text: f'<div style="display:flex;gap:10px;align-items:flex-start"><span style="color:var(--i1);margin-top:4px">{BAR_ICON}</span><div style="flex:1;min-width:0;background:var(--men);border-radius:8px;box-shadow:0 0 0 .5px var(--cb);padding:4px;font-size:12px">{sentence(text, "Checked 07:50")}</div></div>'
+    failed, quiet, next_ = bar("1 job failed · 13 checks pass"), bar("1 job without news · 13 checks pass"), bar("Network, 1 to look at")
+    rows = (("Failed", "Failed", "1 failed", "err", 1, BOOKS_ROW, failed, today()),
+            ("Sent, or with the agent", "With the agent", "1 with the agent", "run", 0, AGENT_ROW, next_, today()),
+            ("No news", "No news", "1 without news", "warn", 1, QUIET_ROW, quiet, QUIET_DAY),
+            ("Not sure, after Close", "Not sure", "1 not sure", "warn", 1, CLOSED_ROW, quiet, today()),
+            ("Failed again", "Failed", "1 failed", "err", 1, AGAIN_ROW, failed, AGAIN_DAY),
+            ("Fixed, for one day", "Healthy", "", None, 0, FIXED_ROW, next_, FIXED_DAY),
+            ("Not sent, or not sure", "Failed", "1 failed", "err", 1, BOOKS_ROW, failed, today()))
+    head_ = "".join(f'<div class="gt">{t}</div>' for t in ("The card says", "Row, and its group when it is folded", "Sidebar", "Overview", "Menu bar", "Today strip"))
+    body = ""
+    for title, word, note, tone, count, over, menu, strip in rows:
+        badge = f'<span class="badge">{count}</span>' if count else ""
+        bar_row = f'<div class="nav" style="background:var(--side);box-shadow:0 0 0 .5px var(--cb)">{tile("jobs")}Jobs{badge}</div>'
+        body += (f'<div style="font-size:13px;font-weight:600;padding-top:9px">{title}</div><div>{cd(job("Photo check", "Mini", word), system("Home backup", 15, note, tone), cls="lead2")}</div><div style="padding-top:4px">{bar_row}</div>'
+                 f'<div>{cd(over, cls="lead2")}</div><div>{menu}</div><div>{strip}</div>')
+    return paper(f"A failed job, what the other places show: in the app in part", "One rule: a failed job is open, unless an agent has had it for less than four hours. So No news counts, and With the agent does not. The number in the sidebar and the first line of the menu say the same. When no failed job is open, the menu names the next thing to look at. The strip keeps the red run: it is what happened.",
+                 f'<div style="display:grid;grid-template-columns:130px 390px 170px 430px 330px 420px;gap:14px 24px">{head_}{body}</div>', 2058, 910)
+
+
+REASONS = (("Another run is changing the Mini.", "minihost apply runs in Terminal since 07:49.", "Try again", "apply_lock_held"),
+           ("The last change stopped halfway.", "Undo it first.", "Rollback Latest...", "unfinished_tx_exists"),
+           ("The plan changed, so nothing ran.", "Check the new steps.", "Run Apply", "plan_id_mismatch"),
+           ("A step needs your hand.", "It stands on Needs You with its command.", "Open Needs You", "human_gate_required"),
+           ("Homebrew is busy.", "Wait until it ends.", "Try again", "brew_lock_held"),
+           ("A disk is not there.", "Connect Projects.", "Try again", "disk_missing"),
+           ("A disk is on the wrong cable.", "Projects runs at USB speed, it needs Thunderbolt.", "Try again", "disk_usb_fallback"),
+           ("The tailnet does not answer.", "Open Tailscale.", "Try again", "tailnet_down"),
+           ("Two jobs want the same place.", "Change one name in minihost.toml.", "Try again", "duplicate_root_slot"),
+           ("The root helper is too old.", "Update estate-root first.", "Copy command", "estate_root_missing_verb"),
+           ("The plan could not be read.", "The check took too long, or its answer was broken.", "Try again", "no answer"),
+           ("Apply cannot run now.", "The code tells an agent why: snapshot_failed.", "Try again", "any other code"))
+
+
+def sheet_reasons():
+    rows = "".join(f'<div class="rw" style="min-height:56px;gap:20px"><div style="flex:1;margin-bottom:-14px">{line("", bold, text, icon="warn")}</div><span style="width:130px">{btn(button, None, "p")}</span><span class="g mono" style="width:180px;font-size:11px">{code}</span></div>' for bold, text, button, code in REASONS)
+    return paper(f"A sheet that cannot run, every reason: in the app", "The sheet stays open. One amber line says why in words, and one blue button is the next step. Run Apply is off until the plan can run. Cancel is always there. The code on the right is what the CLI sends: the sheet does not show it, except the last row.",
+                 cd(rows), 1060, 830)
+
+
+def state_parts():
+    old = ("", "These numbers are from 07:50, 12 minutes ago.", "Logs still work.")
+    left = (gt("Something is wrong or old: one amber line above the content") + line(*old, "Try again") + gt("While Try again reads: the line stays, the button says so") + line(*old, "Reading...", off=True)
+            + gt("An action runs or ended") + line("o", "Applied 1 step at 07:53.", "The Mini matches the plan.", "Dismiss", "good") + line("i", "Applying 1 step.", "Up to 90 seconds.", icon="turn")
+            + gt("One record is bad, the rest stay") + cd(job("State drift check", "Mini", "Not loaded"), BAD_ROW, cls="lead2"))
+    right = (gt("Nothing to show: what is missing, what still works, one button") + cd(none("jobs", "No jobs on this Mac yet", "Jobs show here once Setup installs them.", "Open Setup").replace('class="none"', 'class="none" style="padding:20px"', 1))
+             + gt("First load: gray rows, as high as the real ones") + gray(120, 90, 140, cls="", jobs_=True) + gt("A job with no result: the word says what is true")
+             + cd(*(f'<div class="rw low"><span style="width:110px">{state(w)}</span>{fact(t)}</div>' for w, t in (("Never run", "No run yet"), ("Not loaded", "macOS does not know the job"), ("Unknown", "It ran, the result is not there")))))
+    return paper("Shared state parts", "Every state board uses only these. What happened, what still works, one next step. An error never blanks a page that still has numbers.", grid("481px 481px", f"<div>{left}</div>", f"<div>{right}</div>", gap="30px"), 1060, 590)
+
+
+RULES = (("Sidebar", "A floating panel, 8 from the window edges, with round corners, its own light ground, a thin line and a soft shadow. The page is white, the grays have no blue. No line between it and the page. The picked row is gray, its text stays dark. The window buttons sit in it."),
+         ("Machine button", "One gray field under the window buttons picks the machine. No list of machines in the sidebar. With one Mac it shows the name of the Mac."),
+         ("Settings and About", "Two gray rows at the foot. Both open in the page area. No second window, no system About panel."),
+         ("Page head", "Title 20, one line with the numbers and the check time, then search, refresh and the pane button. No line under it."),
+         ("Spacing", "20 on the left, on the right, and between the list and the pane. One gap, never a gap plus a padding. Both columns start at the same height."),
+         ("Lists", "One card for each group, very light gray, no border, no shadow, the name above it. A sign stands in front of each job, and lines start at the text. Healthy groups fold into one card. The chosen row is gray with round corners, 4 from the edges of the card, never blue. No table from edge to edge, no column heads in capitals."),
+         ("States", "A dot and a gray word. Only a failure is red text. An alert is a dot, a word or a soft ground, never a frame around a card. No filled pills in a row. Log and Run show on the selected row and the one under the pointer, always in the pane, and by keyboard."),
+         ("Pane", "One card. A failed job says what broke and changes in place: before it is sent, with the agent, fixed. No sheet for it. The log is white in light mode. The type of a job stands here, not in the list."),
+         ("Today", "Green ran, red failed with its name, gray is to come, a line for now. A job without run times has no mark."))
+SPOTS = ((203, 300), (203, 34), (120, 650), (330, 12), (757, 130), (505, 232), (748, 268), (1034, 56), (430, 70))   # where the numbers stand on the picture, in points of the window
+
+
+def language():
+    card = "background:var(--sur);border-radius:11px;box-shadow:0 0 0 .5px var(--cb);height:104px;display:grid;align-content:center;overflow:hidden;padding:0 16px"
+    small_menu = '<div class="menu" style="position:static;width:180px;justify-self:center;font-size:12px;padding:4px">' + "".join(mi(n, None, k, c) for n, k, c in (("Refresh", "⌘R", "hi"), ("Jobs", "⌘J", ""), ("Quit", "⌘Q", ""))).replace('class="mi', 'style="height:22px" class="mi') + "</div>"
+    web = '<div style="display:grid;gap:8px;grid-template-columns:repeat(3,1fr)">' + '<i style="height:52px;border-radius:16px;background:linear-gradient(135deg,var(--pur),var(--acc));opacity:.55"></i>' * 3 + "</div>"
+    lines = '<div class="lead2" style="margin:0 -12px">' + "".join(f'<div class="rw low" style="padding:0 12px;min-height:29px">{sign(n)}<span class="n">{n}</span>{state(w)}</div>' for n, w in list(FAMILY.items())[:3]) + "</div>"
+    pair = lambda b, t, ink="i3": f'<div style="display:grid;gap:3px"><b style="font-size:13.5px;font-weight:600">{b}</b><span style="font-size:11.5px;color:var(--{ink})">{t}</span></div>'
+    wall = '<div style="display:flex;justify-content:space-between;font-size:28px;font-weight:600;color:var(--i2);padding:0 14px"><span>66</span><span>1</span><span>19</span><span>13</span></div>'
+    ideas = (("Native macOS", "It looks like System Settings, so nothing has to be learned.", small_menu, "The real macOS menu, SF Pro, system shortcuts.", web, "A web page in a window: own menus, own scroll bars."),
+             ("Dense but calm", "Sixty jobs fit, and the healthy ones stay quiet.", lines, "One line per job. Healthy groups fold into one card.", f'<div style="font-size:19px;font-weight:600;display:flex;justify-content:space-between;align-items:center">Office{state("Healthy")}</div>', "A big card per job. Too few fit on a page."),
+             ("State first", "The answer comes before the numbers.", pair("1 job needs a look, on Mini", "Photo check failed at 07:34"), "One sentence on top, the failed job next.", wall, "A wall of counts that the owner has to add up."),
+             ("Colour means attention", "If it is amber, it needs the owner.", f'<div style="display:flex;justify-content:space-between;align-items:center">{pair("Internal SSD is at 90%", "Under 80% is fine")}{NEEDS}</div>', "An amber dot and its word on that one thing.",
+              f'<div style="background:var(--ers);color:var(--er);border-radius:11px;padding:14px">{pair("Home backup", "15 jobs, 1 failed", "er")}</div>', "A whole group in red for one failed job."),
+             ("Plain words", "What a person would say out loud.", pair("Photo check failed at 07:34", "Open Log"), "The name, what happened, the next step.", '<span class="mono" style="font-size:10.5px;color:var(--i3)">com.noa.backup/photo-check rc=1</span>', "A raw label and a code with no next step."))
+    cell = lambda pic, word, ink, text: f'<div><div style="{card}">{pic}</div><p style="font-size:11.5px;color:var(--i3);margin-top:7px"><b style="color:var(--{ink})">{word}</b> {text}</p></div>'
+    left = "".join(f'<div style="display:grid;grid-template-columns:150px 1fr 1fr;gap:14px;align-items:center;margin-bottom:26px"><div><b style="font-size:14.5px;font-weight:600">{n}</b><p style="font-size:11.5px;color:var(--i3);margin-top:4px">{w}</p></div>{cell(a, "Do", "ok", at)}{cell(b, "Do not", "er", bt)}</div>'
+                   for n, w, a, at, b, bt in ideas)
+    k = .82
+    mark = lambda n: f'<b style="width:22px;height:22px;border-radius:22px;background:#6D3FE8;color:#fff;display:grid;place-items:center;font-size:12px;flex:none">{n}</b>'
+    small = f'<div class="small" style="width:{round(1060 * k)}px;height:{round(720 * k)}px"><div style="transform:scale({k})">{jobs().replace("mh light ", "mh ", 1)}</div></div>'
+    shot = f'<div style="position:relative">{small}' + "".join(f'<div style="position:absolute;left:{round(x * k)}px;top:{round(y * k)}px">{mark(n)}</div>' for n, (x, y) in enumerate(SPOTS, 1)) + "</div>"
+    rules = "".join(f'<div style="display:flex;gap:10px"><div>{mark(n)}</div><p style="font-size:12.5px;color:var(--i2)"><b style="color:var(--i1)">{a}.</b> {b}</p></div>' for n, (a, b) in enumerate(RULES, 1))
+    return paper("Design language", "Five ideas behind every page, and the rules of the page that the owner picked on 22 Dec. The same rules in short text: BRAND.md.",
+                 grid("760px 870px", f"<div>{left}</div>", f'<div>{shot}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 26px;margin-top:20px">{rules}</div></div>', gap="56px"), 1754, 1110)
+
+
+def boards():
+    """name -> (title, root element, width, height)"""
+    amber = lambda bold, text, button="Try again", icon="clock": line("", bold, text, button, icon)
+    jobs_old = lambda reading: line("", "Jobs are from 07:50, 12 minutes ago.", "You can still open logs.", "Reading..." if reading else "Try again", off=reading)
+    run_apply, run_rollback = CANCEL + btn("Run Apply", "play", "p"), CANCEL + btn("Run Rollback", "back", "p")
+    retry = btn("Close") + btn("Open Log", "log") + btn("Try again", "turn", "p")
+    two_down = {**COUNTS, "network": 1}
+    pairs = {
+        "Overview": ("Overview", overview()), "Jobs": ("Jobs", jobs()), "Network": ("Network, top", network()), "NetworkScrolled": ("Network, scrolled", network_end()),
+        "AllAddresses": ("All addresses, opened from Network", routes()), "Setup": ("Setup, top", setup()), "SetupScrolled": ("Setup, scrolled", setup_end()),
+        "NeedsYou": ("Needs You", needs_you()), "Settings": ("Settings", settings()), "About": ("About", about()),
+        "SheetApply": ("Confirm sheet, Apply Plan", one_step("sheet-apply", apply_sheet(words("Mini Host will run the steps below on the Mini."), step(1, *RESTART), buttons=run_apply))),
+        "SheetRollback": ("Confirm sheet, Rollback Latest", undoing("sheet-rollback", rollback_sheet(words("Mini Host will undo the change that stopped halfway on the Mini, 1 step."), USER, run_rollback))),
+        "SheetRunJob": ("Confirm sheet, Run Job", jobs("sheet-run", OFFICE, pick="Photos", sheet=RUN_JOB)), "SheetRunParent": ("Confirm sheet, Run Parent", jobs("sheet-parent", sheet=RUN_PARENT)),
+        "HandAsk": ("Hand to agent, before it is sent", hand("hand-ask", "ask")), "HandRunning": ("Hand to agent, sending", hand("hand-sending", "sending")), "HandDone": ("Hand to agent, with the agent", hand("hand-agent", "agent", AGENT)),
+        "HandFixed": ("Hand to agent, fixed", hand("hand-fixed", "fixed", {"Photo check": "Healthy"}, time="08:30", strip=FIXED_DAY)), "HandAgain": ("Hand to agent, failed again", hand("hand-again", "again", time="08:30", strip=AGAIN_DAY)),
+        "HandQuiet": ("Hand to agent, no news", hand("hand-quiet", "quiet", {"Photo check": "No news"}, time="11:50", strip=QUIET_DAY)), "HandFailed": ("Hand to agent, not sent", hand("hand-not-sent", "not-sent")),
+        "HandUnsure": ("Hand to agent, not sure it was sent", hand("hand-unsure", "unsure")),
+    }
+
+    two_day = today("23 runs so far, 2 failed", past=[t for t in PAST if t != 7.35], bad=((7.35, ""), (7.57, "Photo check, and 1 more")))
+    running = issue("Failed", "Photos runs again since 07:52", "All 14 steps. This card changes when they end.", btn("Running...", "play", "p off") + OPEN, (FAIL, WORKED, AGO), "")
+    ran = issue("Healthy", "It works again since 07:53", "Photos finished at 07:54. All 14 steps are ok.", OPEN, (("o", "Worked", "Today 07:53"), FAIL, WORKED), "")
+    no_start = issue("Failed", "Photos did not start", "macOS did not answer in 15 seconds. Nothing changed. Try again.", btn("Try again", "turn", "p") + btn("Hand to agent", "bot"), (FAIL, WORKED, AGO), bad=True)
+    cash = pane("Contacts copy", "Home backup, on Mini", "", btn("Open Log", "log"),
+                (("Type", "Stage"), ("Last run", "Today 07:31, 6 s"), ("Next run", "Tomorrow 07:30"), ("Parent job", "Photos"), ("Other steps", "12 of 14 ok"), ("Last 5 runs", runs("oouoo", "20 Dec 07:31, unknown"))),
+                log_box("07:31", ("07:31:04 contacts-copy start", "07:31:10 3 contact lists read", "07:31:10 stage ended rc=0")), "com.noa.backup/contacts-copy", "Healthy")
+    spacedown = pane("Spacedown", "Example finance and payroll, on Mini", "", AGAIN + OPEN, (("Type", "On demand"), ("Last run", "2 Dec 18:20, 41 s"), ("Last exit", "0"), ("Domain", "gui/501")),
+                     log_box("Last written 2 Dec", ("18:20:04 spacedown start", "18:20:44 12 pages written", "18:20:45 ended rc=0")), "com.noa.spacedown", "Healthy")
+    finance = group("Example finance and payroll", 9, job("Finance", "Mini", "Healthy"), job("Spacedown", "Mini", "Healthy", True), show_more("Show 7 more", NO_SIGN))
+    old_plan = plan_card("1 plan step, from 07:46", "Read the plan again before you apply it.", step(1, *GATE), ident=PLAN_GATES)
+    new_steps = step(1, *RESTART), step(2, *RESTART_SOLAR)
+    refused_sheet = apply_sheet(line("", "The plan changed, so nothing ran.", "Check the new steps below.", icon="warn"), *new_steps, buttons='<span class="b" style="box-shadow:0 0 0 3px var(--sel)">Cancel</span>' + btn("Run Apply", "play", "p"), ident=PLAN_NEW)
+    down = tunnel("mini-ingress", "down", say("err", "The tunnel is not running. It restarted 4 times."), btn("Open job", None, "p") + btn("Open Network"), (("Job", "Cloudflare tunnel"), ("Restarts", "4")), INGRESS)
+    no_router = internet(rtts=("--", "29.3 ms", "77.4 ms")) + dns("Unreachable") + sh("Home Wi-Fi mesh, 5 points") + cd(f'<div class="rw">{fact("The 5 Wi-Fi points show here when the router answers.")}</div>') + peers()
+    blocked = f'<div style="margin:10px 0 -14px">{amber("macOS blocked Mini Host from opening Terminal.", "The script did not run. Allow it in Privacy settings.", "Open Settings", "warn")}</div>'
+    forty = (two("Quarterly client invoice reconciliation and currency adjustment export failed", "Mini, Example finance and payroll, exit 1", state("Failed"), btn("Inspect"), lead=sign("Quarterly client invoice reconciliation and currency adjustment export")), BOOKS_ROW, two("38 more failed jobs", "In 4 systems", btn("Show in Jobs"), lead=NO_SIGN),
+             CADDY_ROW, FULL_DISK)
+    nothing = verdict("Nothing needs you", "No password scripts, no manual steps, no full disk. Last read 07:50.", icon="good", tile="ok") + logins()
+    no_file = setting("Settings of this host", "minihost.toml is not in ~/.config/minihost. Setup and checks wait for it, jobs still run.", state("Missing", "warn") + btn("Choose file..."))
+    old_tool = setting("Command line tool", "", state("0.9, the app wants 1.0", "warn"))
+    kit = group("Kit and workspace upkeep", 7, job("State drift check", "Mini", "Not loaded", True, True, note="macOS does not know it", log=False), job("Memory tidy", "Mini", "Never run", note="No run yet"),
+                job("Workspace sync", "Air", "Unknown", note="It ran, the result is not there"), job("Dotfiles watcher", "Mini", "Healthy"), show_more("Show 3 more", NO_SIGN), note="3 with no result")
+    drift = pane("State drift check", "Kit and workspace upkeep, on Mini", say("warn", "macOS does not know this job, so it cannot run. Setup loads it again."), btn("Open Setup", None, "p") + btn("Run Again", "play", "off"),
+                 (("Type", "Scheduled"), ("Last run", "Not known"), ("Next run", "None, it is not loaded"), ("Domain", "gui/501")), "", "com.noa.drift-reconcile", "Not loaded")
+    blocked_sheet = apply_sheet(line("", "Another run is changing the Mini.", "minihost apply runs in Terminal since 07:49. Wait until it ends, then try again.", icon="warn"), step(1, *RESTART), buttons=CANCEL + btn("Run Apply", "play", "off") + btn("Try again", "turn", "p"))
+    reading_sheet = sheet("Confirm Rollback Latest", "", words("Reading what can be undone on the Mini. Nothing runs yet."), gray((150, 230)), buttons=CANCEL + btn("Reading...", "turn", "p off"), wide=500)
+    stuck = plan_card("1 change is stuck", "Rollback failed 2 times. Apply waits.", step(1, *RESTART_BACK, state("Failed")), *ACK_ROWS, needs=True, ident=PLAN_ID, undo="")
+    stuck_row = sh("Stuck change", "1") + cd(*ACK_ROWS)
+    restore = sh("Restore of this Mac", "6 of 8 phases are done") + cd(
+        two("Set up the root wall", "Phase daemons, stopped at 07:31. Terminal asks for your password.", NEEDS, btn("Copy", "copy", "p")), command("sudo bash ~/mini-host/harden-root-wall --apply"),
+        two("Then go on with the restore", "It checks this step again and goes on. Phases that are done do not run again.", btn("Copy", "copy")), command("minihost restore --apply"))
+    restoring = window("needsYou", "1 restore step, 0 password scripts, 0 manual steps, checked 07:50", restore + sh("Needs your password", "0") + cd(f'<div class="rw">{fact("No scripts wait for your password.")}</div>')
+                       + sh("Manual steps", "0") + cd(f'<div class="rw">{fact("The plan has no manual steps.")}</div>') + logins(), None, "restore", "one", {"needsYou": 1})
+    calm_todo = (CADDY_ROW, FULL_DISK)
+    states = {
+        "OverviewAgent": ("Overview, a job with the agent", overview("agent", title="1 job with the agent, on Mini", icon="bot", tile="", todo=calm_todo, more_rows=sh("With the agent") + cd(AGENT_ROW, cls="lead2"), systems="18 of 19 systems healthy, 1 with the agent", text="4 machines, 67 jobs, checked 07:52", counts={**COUNTS, "jobs": 0})),
+        "OverviewQuiet": ("Overview, no news from the agent", overview("quiet", todo=(QUIET_ROW, *calm_todo), text="4 machines, 67 jobs, checked 11:50")),
+        "OverviewAgain": ("Overview, a job failed again", overview("again", todo=(AGAIN_ROW, *calm_todo), text="4 machines, 67 jobs, checked 08:30")),
+        "OverviewFixed": ("Overview, a job was fixed", overview("fixed", title="All 67 jobs are ok", icon="good", tile="ok", todo=calm_todo, more_rows=sh("Fixed, for one day") + cd(FIXED_ROW, cls="lead2"), jobs_ok="67 of 67 ok", systems="19 of 19 systems healthy", text="4 machines, 67 jobs, checked 08:30", counts={**COUNTS, "jobs": 0})),
+        "HandClosed": ("Hand to agent, after Close on not sure", hand("hand-closed", "closed", {"Photo check": "Not sure"}, time="07:52")), "HandDismiss": ("Hand to agent, dismiss after a Mac restart", hand("hand-dismiss", "dismiss", time="08:05")),
+        "HandSent": ("Hand to agent, sent, bot watch did not take it yet", hand("hand-sent", "sent", AGENT)), "HandAskAgain": ("Hand to agent, before it is sent again", hand("hand-ask-again", "ask-again", time="08:30", strip=AGAIN_DAY)),
+        "JobsNoResult": ("Never run, Not loaded, Unknown", jobs("no-result", drift, pick=None, extra=kit)), "NetworkDevices": ("Network, a device joins and one leaves", devices()),
+        "NeedsYouRestore": ("Needs you, a restore waits", restoring), "NeedsYouStuck": ("Needs you, a stuck change", needs_you("stuck", first=stuck_row, text="1 stuck change, 1 password script, 1 manual step, checked 07:58", counts={**COUNTS, "needsYou": 3})),
+        "SheetReading": ("Sheet, reading its plan", undoing("sheet-reading", reading_sheet)), "SheetBlocked": ("Sheet, blocked by another run", one_step("sheet-blocked", blocked_sheet)),
+        "ApplyCutOff": ("Apply, cut off halfway", undoing("cut-off")),
+        "StuckChange": ("Rollback, a change that is stuck", setup("stuck", "1 stuck change, 5 disks, checked 07:58", stuck, ROOM, counts=CUT_COUNTS)),
+        "FirstLoadOverview": ("First load, Overview", first_load("overview")), "FirstLoadJobs": ("First load, Jobs", first_load("jobs")),
+        "EmptyJobs": ("Empty, no jobs", jobs("empty", "", "0 jobs, checked 07:50", today("no run yet", "nothing planned", (), (), (), wide=WIDE) + filters("Failed", "Running") + cd(none("jobs", "No jobs on this Mac yet", "Jobs show here once Setup installs them.", "Open Setup")), counts={}, node="one", toggle="off")),
+        "EmptySearch": ("Empty, no match", jobs("no-match", body=today() + filters() + cd(none("find", "No job matches payrol report", "All 67 jobs are still here.", "Clear search")), search="payrol report")),
+        "EmptyNeedsYou": ("Empty, nothing needs you", window("needsYou", "0 password scripts, 0 manual steps, checked 07:50", nothing, None, "empty", counts={"jobs": 1})),
+        "NeedsYouChosen": ("Needs you, opened from the menu bar", needs_you("chosen", steps=STEPS.replace('class="rw', 'class="rw on'))),
+        "NeedsYouDisk": ("Needs you, only a full disk", needs_you("disks", (), "2 Dec", "0 password scripts, 1 manual step, checked 07:50", counts={**COUNTS, "needsYou": 1})),
+        "NoAddresses": ("Empty, no addresses", routes("empty", groups=cd(none("plug", "No addresses found", "This Mac has no public or tailnet addresses set up. Jobs still run.", "Open Setup")), detail=None, node="one", counts={"jobs": 1}, toggle="off")),
+        "EmptyPlan": ("Empty, no plan steps", one_step("empty", text="0 plan steps, 5 disks, checked 07:50", card=matches("07:50", NOTE))),
+        "FewJobs": ("Few, 3 jobs", few_jobs()), "ManyJobs": ("Many, 200 jobs and 40 failed", many_jobs()), "JobsPaneClosed": ("Detail pane closed, no job picked", jobs("pane-closed", "", pick=None, strip=today(wide=WIDE), toggle="")),
+        "ManyFailedOverview": ("Many, 40 failed on Overview", overview("many", title="40 jobs need a look, on Mini", todo=forty, jobs_ok="160 of 200 ok", systems="20 of 24 systems healthy", mini=195, text="4 machines, 200 jobs, checked 07:50", counts={**COUNTS, "jobs": 40})),
+        "ManyAddresses": ("Many, 60 long addresses", many_routes()), "JobHistoryNone": ("Run history, none", jobs("no-history", OFFICE, pick="Photos")), "JobHistoryUnknown": ("Run history, one unknown result", jobs("unknown-run", cash, pick="Contacts copy")),
+        "JobsLogos": ("Jobs with logos", logo_jobs("logos")), "LogoApp": ("The logo of a job, from its app", logo_jobs("logo-app", "User")), "LogoProgram": ("The logo of a job, from the program that runs", logo_jobs("logo-program", "Site chat")),
+        "LogoWord": ("The logo of a job, from its name", logo_jobs("logo-word", "Github runner check")), "LogoNone": ("The logo of a job, nothing found", logo_jobs("logo-none", CHOSEN)), "LogoChosen": ("The logo of a job, chosen by you", logo_jobs("logo-chosen", CHOSEN, own="docker")),
+        "LogoPick": ("Change Logo", logo_jobs("logo-pick", CHOSEN, detail=picker())), "LogoPickNone": ("Change Logo, no logo with this name", logo_jobs("logo-pick-none", CHOSEN, detail=picker("zebra"))),
+        "JobLogOld": ("Old log, last written 2 Dec", jobs("old-log", spacedown, pick=None, extra=finance)),
+        "StaleOverview": ("Stale data, Overview", overview("stale", amber("These numbers are from 07:50, 12 minutes ago.", "The latest check failed. Logs and buttons still work."))),
+        "OverviewNotSetUp": ("No host file, Overview", bare_overview()), "SetupNotSetUp": ("No host file, Setup", bare_setup()),
+        "StaleJobs": ("Stale data, Jobs", jobs("stale", first=jobs_old(False), strip=STALE_DAY)), "RefreshingJobs": ("Stale data, Jobs, while Try again reads", jobs("stale-reading", first=jobs_old(True), strip=STALE_DAY, reading=True)),
+        "StaleNetwork": ("Stale data, Network", network("stale", amber("Network numbers are from 07:46, 16 minutes ago.", "The latest check timed out. Jobs are up to date."), text=NETWORK.replace("07:50", "07:46"))),
+        "CliMissing": ("CLI missing, no data yet", cli_missing()), "CliCrashed": ("CLI crashed, old data stays", setup("cli-crashed", "1 plan step, 5 disks, checked 07:46", old_plan, first=amber("The plan and the checks are from 07:46.", "The last read stopped early. Disks and tailnets are up to date."))),
+        "CliBadJson": ("CLI sent broken data", routes("bad-json", amber("Mini Host could not read the latest network numbers.", "These are from 07:46. Update Mini Host if it happens again."), checked="07:46")),
+        "NetOffline": ("Network trouble, Mini offline", network("offline", amber("No internet since 07:50.", "Jobs still run. Public addresses and tailnet do not answer. Check the provider router.", icon="warn"), internet("--", "Down", ("6.3 ms", "--", "--"), ("No speed test yet", "mute")) + dns("Upstream failing") + mesh(), counts=two_down)),
+        "NetNodeDown": ("Network trouble, the Mini is off the tailnet", network_end("node-down", amber("mac-mini is off the tailnet, seen at 07:50.", "1Password Connect and Solar API do not answer there. SSH still works on noa-mini.", icon="warn"), "mac-mini", counts=two_down)),
+        "NetTunnelDown": ("Network trouble, a tunnel down", routes("tunnel-down", amber("Tunnel mini-ingress is down, seen at 07:50.", "3 public addresses do not answer. The other 2 tunnels are up.", icon="warn"), "Down", detail=down, counts=two_down)),
+        "NetRouterBlind": ("Network trouble, router not answering", network("router", amber("The router is not answering, seen at 07:50.", "Wi-Fi may still work. Internet and tailnet are up.", icon="warn"), no_router, counts={**COUNTS, "network": 2})),
+        "BadRecordJobs": ("One bad record, Jobs", bad_record()), "SettingsNoFile": ("Settings, the settings file is missing", settings("no-file", file=no_file)),
+        "AboutToolOld": ("About, the command line tool does not match the app", about("tool-old", old_tool, amber("The command line tool is older than the app.", "Numbers still show. Apply and Run wait until both match.", "Copy command", "warn"))),
+        "PasswordNeeded": ("Password needed", needs_you("password", (CADDY, script("Backup wall", "backup-wall-apply.sh")), text="2 password scripts, 1 manual step, checked 07:50", counts={**COUNTS, "needsYou": 3})),
+        "PermissionTerminal": ("Permission needed, Terminal blocked", needs_you("permission", (script("Caddy apply", "caddy-apply.sh", blocked),))),
+        "RunRunning": ("Run, running", jobs("run-running", running, "67 jobs on 3 machines, checked 07:52", words={"Photos": "Running"}, tabs_=filters(running="Running 25"))),
+        "RunDone": ("Run, done", jobs("run-done", ran, "67 jobs on 3 machines, checked 07:54", words={"Photo check": "Healthy"}, tabs_=filters("Failed"), strip=today("25 runs so far, 1 failed", past=(*PAST, 7.83, 7.89)), counts={"needsYou": 2})),
+        "RunFailed": ("Run, failed to start", jobs("run-failed", no_start)),
+        "ApplyRunning": ("Apply, running", one_step("apply-running", apply_sheet(line("i", "Applying 1 step.", "This can take up to 90 seconds.", icon="turn"), step(1, *RESTART), buttons=CANCEL_OFF + btn("Applying...", "turn", "p off")))),
+        "ApplyDone": ("Apply, done", one_step("apply-done", text="0 plan steps, 5 disks, checked 07:53", card=matches("07:53"), first=line("o", "Applied 1 step at 07:53.", "Nothing is left to do.", "Dismiss", "good"))),
+        "ApplyFailed": ("Apply, failed", one_step("apply-failed", apply_sheet(line("e", "Apply stopped at step s1.", "com.noa.models did not restart. Nothing else changed. Read its log, then try again.", icon="warn"), step(1, *RESTART, state("Failed")), buttons=retry))),
+        "ApplyRefused": ("Apply, refused because the plan changed", one_step("apply-refused", refused_sheet, "2 plan steps, 5 disks, checked 07:52", card=plan_card("2 plan steps", "Apply asks you to confirm first.", *new_steps, ready=True, ident=PLAN_NEW))),
+        "RollbackRunning": ("Rollback, running", undoing("rollback-running", rollback_sheet(line("i", "Undoing 1 step.", "This can take up to 90 seconds.", icon="turn"), USER, CANCEL_OFF + btn("Rolling back...", "back", "p off")))),
+        "RollbackDone": ("Rollback, done", one_step("rollback-done", text="1 plan step, 5 disks, checked 07:56", first=line("o", "Undid 1 step at 07:56.", "The plan below is back to where it was.", "Dismiss", "good"))),
+        "RollbackFailed": ("Rollback, failed", undoing("rollback-failed", rollback_sheet(line("e", "Rollback did not finish.", "com.noa.models still has the new settings. Other jobs are fine. Read its log, then try again. If it fails again, Needs You has the command that ends it.", icon="warn"), state("Failed"), retry))),
+        "HandText": ("Hand to agent, the exact text", hand("hand-text", "text")), "HandDetails": ("A failed job, details open", hand("details", "details")),
+        "HandTwo": ("Hand to agent, two steps of one parent", hand("hand-two", "two", {"Contacts copy": "Failed"}, ("Photo check", "Contacts copy"), strip=two_day)),
+        "HandTwoSent": ("Hand to agent, two steps with the agent", hand("hand-two-sent", "two-sent", {**AGENT, "Contacts copy": "With the agent"}, ("Photo check", "Contacts copy"), strip=two_day)),
+        "HandViewOnly": ("A failed job on a view-only machine", air_failed()),
+        "NodesMenu": ("Jobs, the open menu of machines", jobs("node-menu", menu=node_menu())), "NodesOneMac": ("Jobs, only one Mac", jobs("one-mac", ISSUE["failed"].replace("Home backup, on Mini", "Home backup"), "62 jobs, checked 07:50", node="one", one=True, tabs_=filters(running="Running 21"))),
+        "SettingsOneMac": ("Settings, only one Mac", settings("one-mac", more_nodes=False, node="one")), "NodesJobsAir": ("Jobs, one machine: Air", air()), "NodesViewOnly": ("Jobs, a view-only machine: build-mini", m6()),
+        "NodesAsleep": ("Jobs, the Air is asleep", jobs("asleep", node="asleep", asleep=True, first=line("n", "Air is asleep.", "Its rows are from 06:20.", "Try again"), tabs_=filters(running="Running 22"))), "NodesNeedsYou": ("Needs You, a machine and Watchkeeper refused", refused()),
+    }
+    LISTED[:] = {**pairs, **states}
+    new = {name + "Light" * (name in pairs): (f"{title}: {'in the app' if name in IN_APP else 'in the app in part' if name in IN_PART else TODO}", body, 1060, 720) for name, (title, body) in {**pairs, **states}.items()}
+    aside = '<div class="aside" style="left:420px;top:44px"><b>The menu says the numbers are old</b>The first line gives the time of the last good read. The icon keeps its dot.</div>'
+    new |= {"MenuBarLight": ("Menu bar: in the app in part", menu_bar("", "Tue 07:50", "1 job failed · 13 checks pass", "Checked 07:50", rows=COUNTED, wide=316), 1060, 440),
+            "MenuTwoMachines": ("Menu bar, rows of this Mac and of others: in the app in part", menu_bar("two-machines", "Tue 07:50", "2 jobs need a look, on Mini and Air", "Checked 07:50", rows=COUNTED_TWO, wide=316), 1060, 440),
+            "MenuAgent": ("Menu bar, a job with the agent: in the app in part", menu_bar("agent", "Tue 07:52", "Needs You, 2 to look at", "Checked 07:52", rows=COUNTED[1:], wide=316), 1060, 440),   # the job is not open, so the menu names the next thing
+            "MenuQuiet": ("Menu bar, no news from the agent: in the app in part", menu_bar("quiet", "Tue 11:50", "1 job without news · 13 checks pass", "Checked 11:50", rows=(mi("Photo check, no news"), *COUNTED[1:]), wide=316), 1060, 440),
+            "StaleMenu": ("Stale data, menu bar: in the app in part", menu_bar("stale", "Tue 08:02", "Old numbers, last read 07:50", more=aside), 1060, 440)}
+    new |= {"IssueFlowLight": issue_flow(), "IssuePlacesLight": issue_places(), "SheetReasons": sheet_reasons()}
+    new |= {"DesignLanguage": language(), "CardsTable": lists_board(), "IconsPillsButtons": parts_board(), "DetailSheetLog": pane_board(), "StateParts": state_parts(), "TodayStrip": today_strip(), "NodePicker": node_picker(), "NodeStates": node_states(), "NodesPane": node_pane(), "DecideNodes": decide_nodes()}
+    return new
+
+
+# ---------- the rules of the frame
+UNDO_ON = re.compile(r'<span class="b(?: p)?">(?:(?!</span>).)*Rollback Latest')   # the button, not switched off
+OPEN_CHANGE = ("step to undo", "change is stuck", "stopped halfway")
+OWNED = re.compile(r"Home backup|Photo check|\bOrca\b|[Rr]unnerpool|Watchkeeper|[Ww]ork gateway|com\.noa\.(?:backup/|models|solar)|estate-root|op://|minihost\.toml|build-mini|Example (?:finance|team)|bot watch")   # the big home of the pages 2 to 7
+OLD_PARTS = re.compile(r'class="(main|head|host|nds|nd|pane|list|chips|g jb|g ro|g th|col)[ "]')
+ALERT = r"var\(--(?:wad|wa|was|erd|er|ers)\)"
+ALERT_FRAME = re.compile(rf"(?:border(?!-radius)[\w-]*|outline)\s*:[^;}}\"]*{ALERT}|box-shadow\s*:[^;}}\"]*0 0 0 [\d.]+px {ALERT}")
+WINDOW = re.compile(r'<div class="mh (?:light |dark )?window"[^>]*>')
+
+
+BLUE_ROW = re.compile(r'<div class="rw[^>]*>(?:<i [^>]*>)?')   # a row, and a ground laid under it
+BLUE = re.compile(r"background[\w-]*\s*:[^;}\"]*var\(--(?:acs|sel|acc|aci|fil)\)")
+
+
+def closing(text, start):
+    """The end of the div that starts at start."""
+    depth = 0
+    for m in re.finditer(r"<(/?)div\b", text[start:]):
+        depth += -1 if m[1] else 1
+        if not depth:
+            return start + m.end()
+    sys.exit("screen-boards: a div does not close")
+
+
+def rules_for(css, name):
+    """Every declaration for the class name, from the style lines."""
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if any(re.search(rf"\.{name}$", s.strip()) for s in selector.split(",")):
+            yield from ((k.strip(), v.strip()) for k, v in (r.split(":", 1) for r in body.split(";") if ":" in r))
+
+
+def gaps(css):
+    """What stands between the list and the pane."""
+    left_of = lambda v: (v * 4)[3] if len(v) in (1, 4) else v[1]
+    right_of = lambda v: v[0] if len(v) == 1 else v[1]
+    found = [f"gap {v.split()[-1]}" for k, v in rules_for(css, "cols") if k in ("gap", "column-gap")]
+    for name, side_, at in (("ls", "right", right_of), ("pn", "left", left_of)):
+        for k, v in rules_for(css, name):
+            value = at(v.split()) if k in ("padding", "margin") else v if k in (f"padding-{side_}", f"margin-{side_}", f"border-{side_}") else "0"
+            if value not in ("0", "0px"):
+                found.append(f"{k} {value} on the {'list' if name == 'ls' else 'pane'}")
+    return found
+
+
+def unsigned(css, body):
+    """What breaks the rule of the signs: a job without one, a sign without its picture, a list where a row starts at another edge"""
+    rows = [body[m.start():closing(body, m.start())] for m in re.finditer(r'<div class="rw[ "]', body)]
+    for row_ in rows:
+        is_job = 'class="dl' not in row_ and re.search(r'class="s(?: err)? j"', row_) or ">Inspect</span>" in row_
+        if is_job and not re.match(r'<div class="rw[^>]*>(?:<i [^>]*></i>)*<span class="sign [^"]+"', row_):
+            yield f"a job without a sign: {re.sub('<[^>]+>', ' ', row_).split('  ')[0].strip() or re.sub('<[^>]+>', ' ', row_).strip()[:40]}"
+    for name in sorted(set(re.findall(r'class="sign[^"]* sign-(\w+)"', body))):
+        if f".sign-{name}{{" not in css:
+            yield f"a sign without its picture: {name}"
+    for m in re.finditer(r'<div class="cd( lead2)?"', body):
+        card = body[m.start():closing(body, m.start())]
+        starts = re.findall(r'<div class="rw[^>]*>(?:<i style[^>]*></i>)*<(?:span|i) class="(?:sk )?(\w+)', card)
+        if ("sign" in starts and not m[1]) or (m[1] and set(starts) - {"sign", "sq"}):
+            yield "a list with signs where a row starts at another edge"
+
+
+def faults(text):
+    """What breaks the frame on one board."""
+    css, body = "\n".join(re.findall(r"<style>(.*?)</style>", text, re.S)), re.sub(r"<style>.*?</style>", "", text, flags=re.S)
+    yield from unsigned(css, body)
+    if m := OLD_PARTS.search(body):
+        yield f"old frame, it has {m[0].rstrip()}"
+    if m := ALERT_FRAME.search(text):
+        yield f"an alert has a frame: {m[0]}"
+    if UNDO_ON.search(body) and not any(t in body for t in OPEN_CHANGE):
+        yield "Rollback Latest is on, but no change is open"
+    if 'class="sq"' in body and re.search(r'class="sq"[^>]*>\s*<svg class="ic', body):
+        yield "a thin line icon in a tile, want a filled shape"
+    if re.search(r'<div class="rw[^"]* (?:on|hov)[ "]', body):
+        for name, ground, what in (("on", "sub", "chosen row"), ("hov", "hov", "row under the pointer")):
+            rules = list(rules_for(css, rf"rw\.{name}"))
+            if {v for k, v in rules if k.startswith("background")} != {f"var(--{ground})"}:
+                yield f"the {what} is not gray"
+            if [v for k, v in rules if k.startswith("margin")] != ["4px"] or "border-radius" not in dict(rules):
+                yield f"the {what} wants a gap of 4 around it and round corners"
+        if ".rw.on:before" not in css or not re.search(r"\.rw\.on\+\.rw:before[^{}]*\{display:none\}", css):
+            yield "a line above or below the chosen row"
+    if any(BLUE.search(m[0]) for m in BLUE_ROW.finditer(body)):
+        yield "a blue ground on a row"
+    for card in re.finditer(r'<div class="sel[ "]', body):
+        said = body[card.start():closing(body, card.start())]
+        if 'class="dv"' not in said or "data-logo" in said or re.search(r"\bnodes\b", said):
+            yield "the card at the top of the sidebar wants the sign of a machine, and says machines"
+    for w in WINDOW.finditer(body):
+        inner = body[w.start():closing(body, w.start())]
+        if inner.count('class="side"') != 1 or inner.count('class="cols"') != 1:
+            yield "a window without the one frame"
+            continue
+        if 'class="pill' in inner:
+            yield "a filled pill in the window"
+        start = inner.index('<div class="side"')
+        bar = re.sub(r"<svg.*?</svg>", "", inner[start:closing(inner, start)], flags=re.S)
+        if (n := bar.find('<div class="nmenu"')) >= 0:
+            bar = bar[:n] + bar[closing(bar, n):]
+        if 'class="lights"' not in bar or len(re.findall(r'class="sel[ "]', bar)) != 1:
+            yield "the sidebar wants the window buttons and one menu button"
+        labels = [re.sub(r"<span class=\"badge\">.*?</span>|<[^>]+>", "", n).strip() for n in re.findall(r'<div class="(?:hit )?nav[^>]*>(.*?)</div>', bar, re.S)]
+        others = set(re.findall(r'<div class="(?:hit )?([\w-]+)', bar)) - {"side", "lights", "sel", "nav", "foot"}
+        named = set(html.unescape(x).strip() for x in re.findall(r">([^<>]+)<", re.sub(r'<div class="sel.*?</div>.*?</div>', "", bar, flags=re.S))) & {n for n, *_ in MENU}
+        if named or others:
+            yield f"a list of nodes in the sidebar: {', '.join(sorted(named | others))}"
+        fewer = re.search(r'data-pages="([^"]*)"', inner[:200])
+        want = [n for k, n in SECTIONS.items() if not fewer or k in fewer[1].split()] + list(FOOT.values())
+        if not (named or others) and (labels != want or 'class="foot"' not in bar):
+            yield "the sidebar wants the pages of the app, and Settings and About at its foot" if not fewer else f"the sidebar wants {', '.join(want)}"
+        look = dict(rules_for(css, "side"))
+        if look.get("margin") != "8px 0 8px 8px" or "border-radius" not in look or {"border", "border-right"} & set(look):
+            yield "the sidebar is not a floating panel, 8 from the window edges, with no line to the page"
+        picked = dict(rules_for(css, r"nav\.on"))
+        if picked.get("background") != "var(--sub)" or "color" in picked:
+            yield "the picked row of the sidebar is not gray with dark text"
+        found = gaps(css + "".join(f".{c}{{{s}}}" for c, s in re.findall(r'class="(ls|pn|cols)" style="([^"]*)"', inner)))
+        if found != ["gap 20px"]:
+            yield f"the list and the pane want one gap of 20, found {', '.join(found) or 'none'}"
+
+
+LISTED = []   # the names that boards() gave a title
+
+
+def check_titles():
+    """Every board of boards() says how far the app has it, in one list and not in two."""
+    said = NOT_YET + IN_APP + IN_PART
+    return [f"{n}: put the name in one of NOT_YET, IN_APP and IN_PART" for n in LISTED if said.count(n) != 1] + [f"{n}: in a list, and no board has the name" for n in said if n not in LISTED]
+
+
+def check_pages():
+    """SECTIONS has the pages of the app, with the same names and in the same order."""
+    swift = (HERE.parents[1] / "Sources/MiniHostCore/ViewModels.swift").read_text()
+    order = re.findall(r"\.(\w+)", re.search(r"let pages: \[AppSection\] = \[(.*?)\]", swift)[1])
+    names = dict(re.findall(r'case \.(\w+): return "([^"]*)"', re.search(r"var title: String \{(.*?)\n    \}", swift, re.S)[1]))
+    want = [(k, names.get(k)) for k in order]
+    return [] if want == list(SECTIONS.items()) else [f"SECTIONS is not AppSection.pages of the app: {', '.join(str(n) for _, n in want)}"]
+
+
+def check_canvas(texts, plan):
+    """texts: board -> html, plan: canvas/plan.json. Every rule, on every board that is not on the old page."""
+    page = {b: p["id"] for p in plan for r in p["rows"] for b in r["boards"]}
+    bad, seen = [], {}
+    if plan[-1]["id"] != OLD_PAGE:
+        bad.append("canvas/plan.json: the last page is not the one with the old options")
+    dark = [n for n, p in enumerate(plan) if p["id"].startswith("p-dark")]
+    if dark != list(range(len(plan) - 1 - len(dark), len(plan) - 1)):
+        bad.append("canvas/plan.json: the Dark pages stand right before the old options")
+    for name, text in sorted(texts.items()):
+        if name.startswith("Tech") or page.get(name) == OLD_PAGE:
+            continue
+        if (page.get(name) or "").startswith("p-other") and name != "OtherLayers":
+            words_ = set(OWNED.findall(re.sub(r"<style>.*?</style>|<svg.*?</svg>", "", text, flags=re.S)))
+            if words_:
+                bad.append(f"{name}: a word of the big home on a board of the small one: {', '.join(sorted(words_))}")
+        if name.startswith(("Old", "Apple")):
+            bad.append(f"{name}: an old option on a page with current boards")
+        bad += [f"{name}: {f}" for f in dict.fromkeys(faults(text))]
+        root = re.search(r'</helmet>\s*<div class="mh (light|dark) (window|desk)"(?: data-screen="([^"]*)" data-state="([^"]*)")?', text)
+        if not root:
+            continue
+        theme, kind, screen, shown = root.groups()
+        if not screen:
+            bad.append(f"{name}: a window without data-screen")
+        elif (screen, shown, theme) in seen:
+            bad.append(f"{name}: a second current board for {screen}{', ' + shown if shown else ''}, {theme}: also {seen[screen, shown, theme]}")
+        seen.setdefault((screen, shown, theme), name)
+        if kind == "window" and not re.search(rf"<title>.*: ({TODO}|in the app|in the app in part)</title>", text):
+            bad.append(f'{name}: the title must say if the app has it, for example ": {TODO}"')
+    return bad
+
+
+def built():
+    """Every file this script owns, as it has to be on disk."""
+    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    tokens = json.loads((HERE / "tokens.json").read_text())
+    logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
+    out = {}
+    for name, (title, body, w, h) in boards().items():
+        text = PAGE.format(title=esc(title), css=CSS + pictures(body), body=body, w=w, h=h)
+        out[name] = sync.sync_board(name + END, text, sync.css_block(tokens), logo, sync.shown_values(tokens, logo))
+        if name.endswith("Light"):
+            out[name.removesuffix("Light") + "Dark"] = out[name].replace('class="mh light', 'class="mh dark')
+    return out
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    check, new = bool(sys.argv[1:]), built()
+    stale = [n for n, text in new.items() if not (p := CANVAS / (n + END)).exists() or p.read_text() != text]
+    if not check:
+        for n in stale:
+            (CANVAS / (n + END)).write_text(new[n])
+    texts = {p.name.removesuffix(END): p.read_text() for p in CANVAS.glob("*" + END)}
+    bad = check_titles() + check_pages() + check_canvas(texts, json.loads((CANVAS / "plan.json").read_text()))
+    for b in bad:
+        print("screen-boards: " + b)
+    windows = sum(bool(WINDOW.search(t)) for t in texts.values())
+    print(f"screen-boards: {len(new)} boards, {len(stale)} " + ("out of step" if check else "written") + (": " + ", ".join(stale) if check and stale else "") + f". {windows} boards show the window, {len(bad)} faults")
+    sys.exit(1 if bad or (check and stale) else 0)
+
+
+if __name__ == "__main__":
+    main()

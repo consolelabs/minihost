@@ -1,0 +1,7 @@
+{
+ "board": "SheetRunJobLight",
+ "section": "jobs",
+ "fleet": {},
+ "pick": "user:com.noa.backup",
+ "runs": true
+}

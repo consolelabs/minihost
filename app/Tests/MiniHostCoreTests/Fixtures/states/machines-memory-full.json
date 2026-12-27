@@ -1,0 +1,6 @@
+{
+  "board": "WideMemoryFull",
+  "section": "machines",
+  "things": "machines-evening",
+  "pick": "machine:this"
+}

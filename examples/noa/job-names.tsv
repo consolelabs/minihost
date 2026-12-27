@@ -1,0 +1,10 @@
+# Job labels: old<TAB>new. For a job that changes its label: Mini Host finds it under both. The file may be missing.
+com.noa.host.1password-connect	so.console.minihost.1password-connect
+com.noa.host.1password-connect-tailnet	so.console.minihost.1password-connect-tailnet
+com.noa.host.backup	so.console.minihost.backup
+com.noa.host.caddy	so.console.minihost.caddy
+com.noa.host.cloudflare-tunnel	so.console.minihost.cloudflare-tunnel
+com.noa.host.system-settings	so.console.minihost.system-settings
+com.noa.host.upkeep	so.console.minihost.upkeep
+com.noa.photos.import	so.console.minihost.photos-import
+com.noa.probes	so.console.watchkeeper.user

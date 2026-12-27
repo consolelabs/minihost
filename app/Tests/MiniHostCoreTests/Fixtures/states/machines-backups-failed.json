@@ -1,0 +1,7 @@
+{
+  "board": "WideStates",
+  "section": "machines",
+  "things": "machines",
+  "pick": "backups",
+  "failed": {"copies": "timedOut"}
+}

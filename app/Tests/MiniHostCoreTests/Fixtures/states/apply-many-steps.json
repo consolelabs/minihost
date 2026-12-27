@@ -1,0 +1,32 @@
+{
+  "board": "SheetApplyLight",
+  "section": "setup",
+  "plan": {"steps": [{"id": "s1", "target": "jobs", "action": "restart_job", "subject": "com.noa.models", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false}]},
+  "applyDryRun": {
+    "schema_version": 1,
+    "plan_id": "plan-20261221T135817Z-deadbeef",
+    "host": "mini-noa",
+    "target": "jobs",
+    "dry_run": true,
+    "final_state": "planned",
+    "steps": [
+      {"id": "s1", "target": "jobs", "action": "restart_job", "subject": "com.noa.models", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s2", "target": "jobs", "action": "restart_job", "subject": "com.noa.solar", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s3", "target": "jobs", "action": "restart_job", "subject": "com.noa.host.upkeep", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s4", "target": "jobs", "action": "restart_job", "subject": "com.noa.dotfiles", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s5", "target": "jobs", "action": "restart_job", "subject": "com.noa.backup", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s6", "target": "jobs", "action": "restart_job", "subject": "com.noa.host.weekly-recap", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s7", "target": "jobs", "action": "restart_job", "subject": "com.noa.host.backup", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s8", "target": "jobs", "action": "restart_job", "subject": "so.console.spacedown", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s9", "target": "jobs", "action": "restart_job", "subject": "com.example.finance", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false},
+      {"id": "s10", "target": "jobs", "action": "restart_job", "subject": "com.noa.circle", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false}
+    ],
+    "applied": [],
+    "reverted": [],
+    "human_gate": null,
+    "error_code": null,
+    "error": ""
+  },
+  "sheet": "apply",
+  "phase": "ready"
+}

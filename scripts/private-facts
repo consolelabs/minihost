@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Find private facts of the owner in the files of Mini Host.
+
+  private-facts --words FILE          check every file, FILE holds the owner's own words
+  PRIVATE_WORDS=... private-facts     the same, the value holds the words, one on each line
+  private-facts --shapes-only         check without the own words
+  private-facts --words FILE --write  write private-facts.todo again, it can only get shorter
+  private-facts --shapes-only --tree DIR   the base check: this script and this list, the files of DIR
+
+The base check is for CI, where DIR is a pull request that nobody trusts. A listed file that is cleaner or gone, or has another text, is a note there.
+A listed file at a new place is a new file.
+More hits, a longer list in DIR, or no script or list in DIR is a failure, so a pull request cannot switch the check off.
+A line with "private-data: allow <reason>" may hold a form of a private fact, but never one of the owner's own words.
+private-facts.todo lists the files that still fail. To see the lines of such a file, take its row out and run the check.
+In the list of words "#" starts a comment, and a space stands for any space, dot or dash, or for nothing.
+A hit is "file:line: rule", never the word. Line 0 is the file name. Exit 0: clean, 1: hits or an old row, 2: wrong use.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FOLDERS = [ROOT]
+TODO = Path(__file__).resolve().with_suffix(".todo")
+PICTURES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".tiff", ".pdf", ".icns", ".ico", ".mov", ".mp4"}
+ALLOWED_LABELS = ("com.noa.", "com.example.", "com.apple.", "homebrew.mxcl.", "so.console.", "com.stablyai.")
+PART = r"[a-z0-9_-]+"
+# Machines around the home of Noa that stand on boards and in samples. Any name that starts with "noa" may stand too.
+SAMPLE_HOSTS = ("attic", "attic-nas", "backup", "bridge", "cast-1f", "debian", "garage-box", "garage-bx", "home-hub", "kho", "kitchen", "mac-mini",
+                "macbook-air", "printer", "raspberrypi", "studio-mini", "tv-1", "tv-airplay", "ubuntu")
+SAMPLE_TAILNETS = ("example", "home-example", "client-example", "work-team")
+MARK = re.compile(r"private-data: allow\s+\S")
+LABEL = rf"(?!{'|'.join(map(re.escape, ALLOWED_LABELS))}){PART}(?:\.{PART})+"
+
+
+def address(start: str, rest: str, whole: str) -> tuple:
+    """An address of a private range. Only the whole range itself may stand, for code that asks if an address is private."""
+    return "address", [start], rf"{re.escape(start)}(?<![\d.]{re.escape(start)})(?!{re.escape(whole)}(?!\d)){rest}(?!\d)"
+
+
+def host(end: str, samples: tuple = ()) -> tuple:
+    """A name on a network of a home. "config.local" and "Brewfile.2026-12-21-195500.local" are files, Calendar.local is code, _tcp.local a service. A part of a name has at most 63 letters."""  # private-data: allow a rule, no fact
+    allowed = "|".join([r"noa[\w-]*", "config", "calendar", "tcp", "udp", r"\d{4}-\d\d-\d\d-\d+", *map(re.escape, samples)])
+    after = r"(?![a-z0-9-]|_\w)" + ("" if end == ".ts.net" else r"(?!\.\w)")  # private-data: allow a rule, no fact
+    return "host", [end], rf"(?<![a-z0-9-])(?!(?:{allowed}){re.escape(end)}{after})[a-z0-9][\w-]{{0,62}}{re.escape(end)}{after}"
+
+
+def label_from(top: str) -> tuple:
+    """A label that shows by its first part."""
+    allowed = "|".join(re.escape(label[len(top):]) for label in ALLOWED_LABELS if label.startswith(top)) or "(?!)"
+    return "label", [top], rf"{re.escape(top)}(?<![\w./@-]{re.escape(top)})(?!{allowed}){PART}(?:\.{PART})+"
+
+
+# (rule, texts a file must have, pattern for small letters). A pattern starts with fixed text where it can: that makes it fast.
+SHAPES = [
+    address("100.", r"(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}", "64.0.0/10"),
+    address("10.", r"\d{1,3}\.\d{1,3}\.\d{1,3}", "0.0.0/8"),
+    address("172.", r"(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}", "16.0.0/12"),
+    address("192.168.", r"\d{1,3}\.\d{1,3}", "0.0/16"),
+    ("address", [":"], r"f[cd](?<![a-z0-9:]f[cd])(?!00::/[78](?!\d)|7a:115c:a1e0::/48(?!\d))[0-9a-f]{2}(?::[0-9a-f]{0,4}){2,}"),
+    host(".ts.net", SAMPLE_TAILNETS),  # private-data: allow a rule, no fact
+    host(".local", SAMPLE_HOSTS),
+    host(".lan"),
+    host(".home.arpa"),
+    ("mail", ["@", ".local"], r"(?<![\w.%+-])(?!(?:noa(?:-[\w-]*)?|git)@)[\w.%+-]+@[\w.-]+\.local(?![\w-])(?!\.\w)"),
+    ("secret", ["op://"], r"op://(?!example/)\w"),  # private-data: allow a rule, no fact
+    ("home", ["/users/"], r"/users/(?!noa(?![\w-]|\.\w)|runner/)\w"),
+    ("label", ["label"], rf"label(?:\\?[\"'])?\s*[:=]\s*\\?[\"']{LABEL}"),
+    ("label", ["<key>label<"], rf"<key>label</key>\s*<string>{LABEL}"),
+    ("label", ["gui/"], rf"gui/\d+/{LABEL}"),
+    ("label", ["system/"], rf"system/(?<![\w.-]system/){LABEL}"),
+    ("label", [".plist"], rf"(?<![\w.-]){LABEL}\.plist\b"),
+    *map(label_from, ("com.", "org.", "io.", "so.", "ws.", "us.", "at.", "eu.", "de.", "homebrew.")),
+]
+CUT = r"(?:-?\n[\s#/*>|]*)?"  # a word can go on in the next line
+# In "\tword" the t is no letter of the word. "%2f", "\u002f" and "\/" are a slash.
+ESCAPE = re.compile(r"(?:%|\\u00|\\x)([0-7][0-9a-f])|\\([/\"'])|\\[abfnrtv]")
+# The data of an embedded font is noise: its letters make short words by chance. Only that data, no picture and no text around it
+FONT = re.compile(r"(data:(?:font/|application/(?:x-)?font)[\w.+-]*(?:;[\w=-]+)*;base64,)([a-z0-9+/]+)")
+SIGNS = bytes(n for n in range(128) if not chr(n).isalnum())
+
+
+def squeeze(text: str) -> bytes:
+    return text.encode("utf-8", "surrogatepass").translate(None, SIGNS)
+
+
+def word_rule(word: str) -> tuple:
+    """A word of 5 signs or more counts inside other words too, a short one only when it stands alone."""
+    if len(word) < 5:
+        fixed, side = re.escape(word), lambda ch: r"\d" if ch.isdigit() else r"[^\W\d_]"
+        return "words", [squeeze(word)], rf"{fixed}(?<!{side(word[0])}{fixed})(?!{side(word[-1])})"
+    parts = word.split()
+    return "words", [squeeze(part) for part in parts], r"[\W_]*".join(CUT.join(map(re.escape, p)) for p in parts) + (r"(?!\d)" if word[-1].isdigit() else "")
+
+
+def own_words(path: str) -> list:
+    try:
+        inside = path and any(folder in Path(path).resolve().parents for folder in FOLDERS)
+        text = Path(path).read_text(encoding="utf-8") if path else os.environ.get("PRIVATE_WORDS", "")
+    except (OSError, ValueError):  # the text of the error can hold the words
+        raise ValueError("cannot read the file of --words") from None
+    if inside:
+        raise ValueError("the list of own words must not stand in a folder that moves")
+    words = {line.split("#")[0].strip().lower() for line in text.lstrip("\ufeff").splitlines()} - {""}
+    if not words:
+        raise ValueError("the list of own words is empty or missing: give --words FILE, PRIVATE_WORDS or --shapes-only")
+    return sorted(words)
+
+
+def git(folder: Path, *args: str) -> list:
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}  # a git hook sets its own
+    # A pull request can commit files that make its folder look like a bare repo, with a config that starts a program.
+    safe = ("-c", "safe.bareRepository=explicit", "-c", "core.fsmonitor=false")
+    run = subprocess.run(["git", *safe, "-C", str(folder), *args], capture_output=True, env=env)
+    return [os.fsdecode(name) for name in run.stdout.split(b"\0") if name] if run.returncode == 0 else []
+
+
+def read(path: Path) -> str:
+    if path.is_symlink():
+        return os.readlink(path)
+    # Plain letters stay readable in every encoding: UTF-16 only has a zero next to each
+    return path.read_text(encoding="utf-8", errors="replace").replace("\0", "")
+
+
+def is_picture(path: Path) -> bool:
+    """The zero is the sign that git takes: this is no text. A short own word in it is noise, a form is not."""
+    return path.suffix.lower() in PICTURES and not path.is_symlink() and b"\0" in path.read_bytes()[:8000]
+
+
+def marked_lines(body: str) -> list:
+    return [number for number, line in enumerate(body.split("\n"), 1) if MARK.search(line)]
+
+
+def unescape(found: re.Match) -> str:
+    return chr(int(found[1], 16)).lower().replace("\n", " ") if found[1] else found[2] or " "
+
+
+def find(name: str, body: str, rules: list) -> list:
+    """All hits as (line, rule). Lines with escapes are read twice, as they stand and without them."""
+    one_line = re.sub(r"[\x00-\x1f\x7f]", " ", name)
+    text = f"{one_line}\n\n{body}".replace(".Local", ",Local").lower()  # time.Local of Go is no host
+    hits = search(text, rules)
+    if "\\" in text or "%" in text:
+        lines = [ESCAPE.sub(unescape, line) if "\\" in line or "%" in line else "" for line in text.split("\n")]
+        hits |= search("\n".join(lines), rules)
+    marked = marked_lines(body)
+    return sorted((line, rule) for line, rule in hits.elements() if rule == "words" or line not in marked)
+
+
+def search(text: str, rules: list) -> Counter:
+    no_font = FONT.sub(lambda found: found[1] + "0" * len(found[2]), text)  # as long as before, so each line keeps its number
+    squeezed = squeeze(no_font)
+    in_file = [(rule, pattern) for rule, needs, pattern in rules if all(need in (squeezed if rule == "words" else text) for need in needs)]
+    starts = {(match.start(), rule) for rule, pattern in in_file for match in pattern.finditer(no_font if rule == "words" else text)}
+    return Counter((max(0, text.count("\n", 0, start) - 1), rule) for start, rule in starts)
+
+
+def files_of(folder: Path) -> list:
+    """Every file git would take. In a copy without git: every file."""
+    names = git(folder, "ls-files", "-coz", "--exclude-standard") or [str(p.relative_to(folder)) for p in folder.rglob("*") if ".git" not in p.parts]
+    return [name for name in sorted(set(names)) if (folder / name).is_symlink() or (folder / name).is_file()]
+
+
+def say_pictures() -> None:
+    """No search can read a picture, so name the ones a person must look at. A picture that only moved is not named."""
+    for folder in filter(Path.is_dir, FOLDERS):
+        if not (base := "".join(git(folder, "merge-base", "HEAD", "origin/main")).strip()):
+            print(f"Pictures of {os.path.relpath(folder, ROOT)}: not compared, there is no origin/main here")
+            continue
+        names = git(folder, "diff", "--relative", "--name-only", "-z", "-M100%", "--diff-filter=ACMT", base, "--", ".")
+        for name in sorted({*names, *git(folder, "ls-files", "-oz", "--exclude-standard")}):
+            if Path(name).suffix.lower() in PICTURES:
+                print(f"Picture to look at: {shown(os.path.relpath(folder / name, ROOT))}")
+
+
+def shown(name: str) -> str:
+    """A name as one harmless line: in a log of GitHub, "::" or "##[" at the start of a line is a command."""
+    return re.sub(r"[\x00-\x1f\x7f]|::|##\[", "?", name).encode("utf-8", "replace").decode()
+
+
+def read_todo(path: Path) -> dict:
+    todo = {}
+    for row in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+        if row and not row.startswith("#"):
+            name, _, counts = row.partition("\t")
+            todo[name] = Counter({rule: int(n) for rule, n in (part.split("=") for part in counts.split())})
+    return todo
+
+
+def follow_moves(todo: dict, hits: dict) -> None:
+    """Give the row of a file that is gone to a file on no row that has the same name and no more hits."""
+    gone = {name for name in todo if not (ROOT / name).exists()}
+    for name in sorted(set(hits) - set(todo)):
+        same = [old for old in gone if Path(old).name == Path(name).name and not hits[name] - todo[old]]
+        if same:
+            old = max(same, key=lambda old: len(os.path.commonprefix([old[::-1], name[::-1]])))
+            gone.remove(old)
+            todo[name] = todo.pop(old)
+
+
+def guard_of_head(todo: dict) -> list:
+    """What a pull request did to the check itself. Its own list must hold too: it is the base of the next one."""
+    script, path = ROOT / "scripts" / TODO.stem, ROOT / "scripts" / TODO.name
+    if gone := [file.name for file in (script, path) if file.resolve() != file or not file.is_file()]:
+        return [f"scripts/{name} is gone, the check must stay" for name in gone]
+    try:
+        head = read_todo(path)
+    except ValueError:
+        return [f"scripts/{path.name}: cannot read the list"]
+    faults = [f"{shown(name)}: the list is longer than the one of the base" for name in head if head[name] - todo.get(name, Counter())]
+    for name in todo:
+        todo[name] &= head.get(name, Counter())
+    return faults
+
+
+def main() -> int:
+    global ROOT, FOLDERS
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.error = lambda _: parser.exit(2, "private-facts: wrong arguments, not shown here because they can hold the words. See --help\n")
+    parser.add_argument("--words", metavar="FILE")
+    parser.add_argument("--shapes-only", action="store_true")
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--tree", metavar="DIR")
+    args = parser.parse_args()
+    if args.shapes_only and (args.words or args.write):
+        raise ValueError("--shapes-only goes with no other flag than --tree")
+    if args.tree and args.write:
+        raise ValueError("--tree writes nothing")
+    if args.tree:
+        ROOT = Path(args.tree).resolve()
+        FOLDERS = [ROOT]
+        if (ROOT / "HEAD").exists() and (ROOT / "objects").exists() and (ROOT / "refs").exists():
+            raise ValueError("this folder looks like a bare repo, git would read its config")
+    rules = SHAPES + ([] if args.shapes_only else [word_rule(word) for word in own_words(args.words)])
+    rules = [(rule, needs, re.compile(pattern)) for rule, needs, pattern in rules]
+    paths = {os.path.relpath(folder / name, ROOT): (folder / name, name) for folder in FOLDERS if folder.is_dir() for name in files_of(folder)}
+    listed = f"scripts/{TODO.name}"
+    paths.pop(listed, None)
+    if not paths:
+        raise ValueError(f"no file to check in {ROOT}")
+    forms = [row for row in rules if row[0] != "words"]
+    found = {name: find(inside, read(path), rules) if not is_picture(path) else find(inside, "", rules) + find("", read(path), forms) for name, (path, inside) in paths.items()}
+    if not args.write and (ROOT / listed).is_file():  # a comment, or a row of no file, could hold a fact
+        rows = read(ROOT / listed).split("\n")
+        found[listed] = find(listed, "\n".join(row.partition("\t")[2] if row.partition("\t")[0] in paths else row for row in rows), rules)
+    hits = {name: Counter(rule for _, rule in lines) for name, lines in found.items() if lines}
+    fresh, todo = args.write and not TODO.exists(), read_todo(TODO)
+    todo.pop(listed, None)
+    if args.write:
+        follow_moves(todo, hits)
+    faults = guard_of_head(todo) if args.tree else []
+    bad = len(faults)
+    print(*faults, sep="\n", end="\n" if faults else "")
+    for name, counts in {} if fresh else hits.items():
+        allowed = todo.get(name, Counter())
+        for rule in counts - allowed:
+            bad += 1
+            for line in sorted({line for line, r in found[name] if r == rule}):
+                print(f"{shown(name)}:{line}: {rule}")
+            if name in todo:
+                print(f"{shown(name)}: {counts[rule]} hits of the rule {rule}, the list allows {allowed[rule]}")
+    if args.write and not bad:
+        rows = [name + "\t" + " ".join(f"{rule}={n}" for rule, n in sorted(counts.items())) for name, counts in sorted(hits.items())]
+        TODO.write_text("\n".join(["# Files that still fail private-facts, with their hits for each rule. This list only gets shorter.", *rows]) + "\n", encoding="utf-8")
+        todo = hits
+    for name, (path, _) in paths.items() if args.tree else ():  # a person must see each mark
+        for line in marked_lines(read(path)):
+            print(f"note  {shown(name)}:{line}: allowed by a mark")
+    base = Path(__file__).resolve().parents[1]
+    unseen = {name for name in todo if args.shapes_only and todo[name]["words"] and name in paths}  # this run does not look for own words
+    for name in sorted(set(todo) & (set(hits) | unseen)) if args.tree else ():  # the count alone does not show a sample that became a real value
+        if not (base / name).is_file() or read(base / name) != read(ROOT / name):
+            print(f"note  {shown(name)}: on the list, and its text is not the one of the base, look at it")
+    for name in sorted(set(todo) - set(hits) - unseen):
+        if args.tree:
+            print(f"note  {shown(name)}: clean or gone, the list can get shorter")
+        else:
+            bad += 1
+            print(f"{name}: clean or gone, take it off the list with --write")
+    say_pictures()
+    print(f"private-facts: {len(paths)} files, {len(todo)} on the list, {'FAIL' if bad else 'ok'}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError) as err:
+        print(f"private-facts: {err}", file=sys.stderr)
+        sys.exit(2)

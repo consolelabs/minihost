@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Write canvas/MapFlows.dc.html and MapFlowsOther.dc.html: every flow of the flow map with its boards, and how far each one is.
+
+  map-board               write the two boards
+  map-board --check       change nothing, exit 1 when a board is out of step
+  map-board --self-test   change a title, a flow and the video in memory, and see the board follow
+
+Nothing on it is written by hand. The flows, and the board after each move, come from sim/flow_boards.py and
+the state machines. The word of a board comes from its title, and "in the video" from the board BrandDemoVideo, when its
+title ends with ": recorded". A board that no flow passes stands at the end, with its page. The flows of the first start
+(machine sm-setup) and of another machine (sm-add) are for somebody who is not the owner: they stand on the second board, with the boards of canvas/walks.json.
+The flow of a thing at home (sm-thing) stands on no map yet, because nothing of the pages 10 is in the app: it is in FLOW-MAP.md.
+"""
+import json
+import re
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[2] / "sim"))
+
+import flow_boards  # noqa: E402
+import flow_map  # noqa: E402
+
+screens = SourceFileLoader("screen_boards", str(HERE / "screen-boards")).load_module()
+CANVAS, END = screens.CANVAS, screens.END
+DRAWN, BUILT, FILMED = "drawn", "in the app", "in the video"
+KIND = {DRAWN: "mute", BUILT: "", FILMED: "run"}
+APP_PAGES = ("p-first", "p-jobs", "p-issue", "p-again", "p-net", "p-setup", "p-needs", "p-nodes", "p-settings")
+WIDTH = 2600
+# board -> its pages, if it has the walks of somebody else, its title, its height
+MAPS = {"MapFlows": (APP_PAGES, False, "Every flow and its boards", 1480), "MapFlowsOther": (("p-other", "p-other-day", "p-other-fails", "p-other-later", "p-other-machines", "p-other-machines-day", "p-other-machines-fail", "p-other-move", "p-other-edge"), True, "Every flow for someone else, and its boards", 1420)}
+
+
+def words(titles):
+    """board -> (its title, drawn, in the app or in the video)"""
+    filmed = set()
+    if titles["BrandDemoVideo"].endswith(": recorded"):
+        scenes = SourceFileLoader("flow_boards_script", str(HERE / "flow-boards")).load_module().VIDEO
+        filmed = {frame[0] for scene in scenes for frame in scene[1:3] if frame}
+    return {n: (t.partition(": ")[0], FILMED if n in filmed else BUILT if t.endswith(": in the app") else DRAWN) for n, t in titles.items()}
+
+
+def state(word):
+    return screens.state(word, KIND[word])
+
+
+def line(title, names, known):
+    """One flow, or one page: its name and its word, then its boards"""
+    boards_ = "".join(f'<div style="display:flex;align-items:center;gap:10px;min-width:0;height:25px"><span class="n t">{screens.esc(known[n][0])}</span>{state(known[n][1])}</div>' for n in names)
+    return (f'<div class="rw" style="align-items:flex-start;gap:26px;padding:6px 14px"><div style="width:270px;flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;line-height:25px"><b style="font-weight:600">{screens.esc(title)}</b><span style="height:25px;display:flex;align-items:center">{state(far(names, known))}</span></div>'
+            f'<div style="flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:34px">{boards_}</div></div>')
+
+
+def far(names, known):
+    """The word of a flow: as far as its slowest board."""
+    all_ = {known[n][1] for n in names}
+    return FILMED if all_ == {FILMED} else BUILT if all_ <= {BUILT, FILMED} else DRAWN
+
+
+def render(name, titles, plan, journeys):
+    here, walks, title, height = MAPS[name]
+    known, after, seen = words(titles), {}, set()
+    setup = set()
+    for mid, machine in flow_map.machines_of((flow_map.tests.DOCS / "design/STATE-MACHINES.md").read_text()).items():
+        for move in machine["rows"]:
+            show = flow_boards.STATES[mid][move[5]]
+            setup |= {move[0]} if mid in ("sm-setup", "sm-add", "sm-thing") else set()
+            after[move[0]] = show.boards.split() if isinstance(show, flow_boards.On) else []
+    flows = ""
+    for number, journey in enumerate(journeys, 1):
+        if walks or journey.steps[0][0].split()[0] in setup:
+            continue
+        mine = list(dict.fromkeys(b for moves, _ in journey.steps for m in moves.split() for b in after[m]))
+        seen |= set(mine)
+        flows += line(f"{number}. {journey.title}", mine, known)
+    if walks:
+        ways = {}
+        for walk in json.loads((CANVAS / "walks.json").read_text())["walks"]:
+            ways.setdefault(walk["flow"], []).extend(step["board"] for step in walk["steps"])
+        for flow, names in ways.items():
+            flows += line(flow, list(dict.fromkeys(names)), known)
+            seen |= set(names)
+    pages = {p["name"]: [b for r in p["rows"] for b in r["boards"] if b != "|"] for p in plan if p["id"] in here}
+    rest = "".join(line(name, left, known) for name, names in pages.items() if (left := [b for b in names if b not in seen]))
+    said = [known[b][1] for names in pages.values() for b in names]
+    legend = "".join(f'<span style="margin-right:26px">{state(w)} <span class="g" style="margin-left:4px">{said.count(w)} boards, {text}</span></span>'
+                     for w, text in ((DRAWN, "the app does not have it, or only in part"), (BUILT, "the app shows it"), (FILMED, "the demo video shows it")))
+    body = (f'<div style="display:flex;font-size:12.5px;margin-bottom:6px">{legend}</div>' + screens.sh("Flows", "the boards of every step" if walks else "the boards of every state that a flow passes") + screens.cd(flows)
+            + screens.sh("In no flow yet", "by page") + screens.cd(rest))
+    return screens.paper(title, "Read from the flow map and from the titles of the boards, so it changes when they change. A flow is as far as its slowest board.", body, WIDTH, height)
+
+
+def board(name, titles, plan, journeys):
+    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    title, body, w, h = render(name, titles, plan, journeys)
+    tokens = json.loads((HERE / "tokens.json").read_text())
+    logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
+    text = screens.PAGE.format(title=screens.esc(title), css=screens.CSS, body=body, w=w, h=h)
+    return sync.sync_board(name + END, text, sync.css_block(tokens), logo, sync.shown_values(tokens, logo))
+
+
+def self_test(titles, plan):
+    flows = tuple(j for j in flow_boards.JOURNEYS if not j.steps[0][0].startswith(("S", "M", "T")))   # S: the first start, M: add a machine, T: a thing at home
+    plain = board("MapFlows", titles, plan, flows)
+    count = lambda text, word: int(re.search(rf">{word}</span> <span[^>]*>(\d+) boards", text)[1])
+    jobs = titles["JobsLight"].partition(": ")[0]
+    built = board("MapFlows", {**titles, "JobsLight": f"{jobs}: in the app"}, plan, flows)
+    filmed = board("MapFlows", {**titles, "BrandDemoVideo": titles["BrandDemoVideo"] + ": recorded"}, plan, flows)
+    checks = (("the app got a board", count(built, BUILT) == count(plain, BUILT) + 1), ("the video was made", count(filmed, FILMED) > count(plain, FILMED)),
+              ("a flow is gone", f"{len(flows)}. {flows[-1].title}" in plain and f"{len(flows)}. " + flows[-1].title not in board("MapFlows", titles, plan, flows[:-1])))
+    other = board("MapFlowsOther", titles, plan, flow_boards.JOURNEYS)
+    checks += (("a flow of somebody else stands on its own board only", "8 Leave" in other and flow_boards.JOURNEYS[-1].title not in board("MapFlows", titles, plan, flow_boards.JOURNEYS)),)
+    for label, good in checks:
+        print(f"{'ok' if good else 'FAIL'}: {label}")
+    return 0 if all(good for _, good in checks) else 1
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"], ["--self-test"]):
+        sys.exit(__doc__)
+    titles = {p.name.removesuffix(END): re.search(r"<title>(.*?)</title>", p.read_text())[1].replace("&amp;", "&") for p in CANVAS.glob("*" + END)}
+    plan = json.loads((CANVAS / "plan.json").read_text())
+    if sys.argv[1:] == ["--self-test"]:
+        sys.exit(self_test(titles, plan))
+    new = {CANVAS / (name + END): board(name, titles, plan, flow_boards.JOURNEYS) for name in MAPS}
+    stale = [p for p, text in new.items() if not p.exists() or p.read_text() != text]
+    if not sys.argv[1:]:
+        for p in stale:
+            p.write_text(new[p])
+    print(f"map-board: {len(flow_boards.JOURNEYS)} flows, " + ("in step" if not stale else "out of step" if sys.argv[1:] else "written"))
+    sys.exit(1 if sys.argv[1:] and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+com.noa.work.assistant: running, pid 4204
+SUB-JOB                SCHEDULE        LAST RUN         RESULT                   TAG      OWNER
+gateway-serve          on-failure      2026-12-21 00:46 up 16h, pid 4205         no-LLM   bot:hm
+tunnel-serve           always          2026-12-21 00:45 up 16h, pid 4203        no-LLM   bot:hm

@@ -1,0 +1,80 @@
+schema_version = 2
+[host]
+name = "mini-noa"
+local_hostname = "Studio-mini"
+timezone = "Europe/Lisbon"
+lan_interface = "en1"
+lan_ip = "192.0.2.10"
+autologin_user = "noa"
+filevault = false
+systems_file = "tools/watchkeeper-deploy/systems.json"
+[[devices]]
+id = "mini"
+role = "host"
+roles = ["host", "runnerpool-hub"]
+state = "joined"
+tailnet = "noa-home.ts.net"
+tailscale_name = "noa-mini"
+tailscale_ip = "198.51.100.10"
+secondary_ts = "mac-mini"
+ssh_alias = "home-mini"
+ssh_user = "noa"
+ssh_key_ref = "op://example/mini-login/public-key"
+tags = ["tag:home-server"]
+expected_services = ["com.noa.host.caddy", "com.noa.host.1password-connect", "so.console.runnerpool"]
+primary_host = true
+[[devices]]
+id = "air"
+role = "client"
+roles = ["client", "workstation"]
+state = "joined"
+tailnet = "noa-home.ts.net"
+tailscale_name = "noa-air"
+tailscale_ip = "198.51.100.12"
+ssh_alias = "air"
+ssh_user = "noa"
+ssh_key_ref = "op://example/air-login/public-key"
+expected_services = ["so.console.runnerpool"]
+[[devices]]
+id = "build-mini"
+role = "runnerpool-node"
+roles = ["runnerpool-node", "runnerpool-hub"]
+state = "joined"
+tailnet = "work-team.ts.net"
+tailscale_name = "build-mini"
+tailscale_ip = "198.51.100.20"
+share_mode = "one-way-share"
+ssh_alias = "build-mini"
+ssh_user = "admin"
+ssh_key_ref = "op://example/agent-login/public-key"
+tags = ["tag:build-servers"]
+runnerpool_hub = "https://127.0.0.1:9443"
+expected_services = ["build.runnerpool-node", "build.runnerpool-build-hub", "build.runnerpool-linux-net-isolation"]
+[[devices]]
+id = "mini-retired"
+role = "runnerpool-node"
+state = "removed"
+tailnet = "noa-home.ts.net"
+tailscale_name = "mini-retired"
+tailscale_ip = "198.51.100.40"
+ssh_alias = "mini-retired"
+ssh_user = "admin"
+archived_at = "2026-12-01T00:00:00Z"
+[[devices.isolation]]
+from = "mini"
+to = "work-gateway"
+expected = "absent"
+reason = "work WireGuard 203.0.113.0/24 never bridges to Mini tailnet"
+[storage.internal]
+mount = "/"
+max_used_pct = 80
+[network.tailscale]
+[[network.tailscale.nodes]]
+name = "noa-mini"
+kind = "brew-tailscaled"
+expected_ip = "198.51.100.10"
+[root_wall]
+libexec_dir = "/usr/local/libexec/mini-root"
+log_dir = "/var/log/mini-root"
+estate_root_bin = "/usr/local/libexec/estate-root"
+required_team = "TEAM000000"

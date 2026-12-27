@@ -1,0 +1,211 @@
+[
+  {
+    "id": "node-id-sentinel-mini",
+    "name": "example-mini",
+    "state": "ready",
+    "paused": false,
+    "draining": false,
+    "connected": true,
+    "last_seen": "2026-12-22T07:01:55Z",
+    "active_leases": [
+      "lease-sentinel-mini-1"
+    ],
+    "capacity": {
+      "disk_pressure_state": "normal",
+      "active_leases": [
+        "cap-lease-sentinel-mini-1",
+        "cap-lease-sentinel-mini-2"
+      ]
+    },
+    "profile": "profile-sentinel-mini",
+    "capabilities": [
+      "cap-sentinel-linux",
+      "cap-sentinel-macos"
+    ],
+    "image_digests": {
+      "linux": "sha256:digest-sentinel-mini-linux",
+      "macos": "sha256:digest-sentinel-mini-macos"
+    },
+    "cert_serial": "cert-sentinel-mini-001",
+    "tags": [
+      "tag-sentinel-mini",
+      "tag-sentinel-hub-host"
+    ],
+    "share_allowlist": [
+      "allow-sentinel-mini-team"
+    ],
+    "owner_login": "owner-sentinel-mini",
+    "telemetry": {
+      "vms": [
+        {
+          "vm_name": "vm-sentinel-mini-01",
+          "state": "busy",
+          "repository": "acme-example/mini-app-01"
+        },
+        {
+          "vm_name": "vm-sentinel-mini-02",
+          "state": "idle",
+          "repository": ""
+        }
+      ]
+    },
+    "network_badge": "badge-sentinel-mini",
+    "cli_version": "cli-ver-sentinel-mini",
+    "boot_session_id": "boot-sentinel-mini-111",
+    "reason": "reason-sentinel-mini",
+    "repositories": [
+      "acme-example/mini-app-01",
+      "acme-example/mini-app-02",
+      "acme-example/mini-service-03",
+      "acme-example/mini-service-04",
+      "acme-example/mini-worker-05",
+      "acme-example/mini-worker-06",
+      "acme-example/mini-platform-07",
+      "acme-example/mini-cli-08"
+    ]
+  },
+  {
+    "id": "node-id-sentinel-air",
+    "name": "example-air",
+    "state": "ready",
+    "paused": false,
+    "draining": false,
+    "connected": true,
+    "last_seen": "2026-12-22T07:01:50Z",
+    "active_leases": [],
+    "capacity": {
+      "disk_pressure_state": "normal",
+      "active_leases": []
+    },
+    "profile": "profile-sentinel-air",
+    "capabilities": [
+      "cap-sentinel-air-linux"
+    ],
+    "image_digests": {
+      "linux": "sha256:digest-sentinel-air-linux"
+    },
+    "cert_serial": "cert-sentinel-air-002",
+    "tags": [
+      "tag-sentinel-air",
+      "tag-sentinel-laptop"
+    ],
+    "share_allowlist": [
+      "allow-sentinel-air-team"
+    ],
+    "owner_login": "owner-sentinel-air",
+    "telemetry": {
+      "vms": [
+        {
+          "vm_name": "vm-sentinel-air-01",
+          "state": "idle",
+          "repository": ""
+        }
+      ]
+    },
+    "network_badge": "badge-sentinel-air",
+    "cli_version": "cli-ver-sentinel-air",
+    "boot_session_id": "boot-sentinel-air-222",
+    "reason": "reason-sentinel-air",
+    "repositories": [
+      "acme-example/air-client-01",
+      "acme-example/air-client-02",
+      "acme-example/air-mobile-03",
+      "acme-example/air-mobile-04",
+      "acme-example/air-tools-05",
+      "acme-example/air-tools-06"
+    ]
+  },
+  {
+    "id": "node-id-sentinel-build",
+    "name": "build-mini",
+    "state": "ready",
+    "paused": false,
+    "draining": false,
+    "connected": true,
+    "last_seen": "2026-12-22T07:01:52Z",
+    "active_leases": [
+      "lease-sentinel-build-1",
+      "lease-sentinel-build-2"
+    ],
+    "capacity": {
+      "disk_pressure_state": "normal",
+      "active_leases": [
+        "cap-lease-sentinel-build-1",
+        "cap-lease-sentinel-build-2",
+        "cap-lease-sentinel-build-3",
+        "cap-lease-sentinel-build-4",
+        "cap-lease-sentinel-build-5"
+      ]
+    },
+    "profile": "profile-sentinel-build",
+    "capabilities": [
+      "cap-sentinel-build-linux",
+      "cap-sentinel-build-macos"
+    ],
+    "image_digests": {
+      "linux": "sha256:digest-sentinel-build-linux",
+      "macos": "sha256:digest-sentinel-build-macos"
+    },
+    "cert_serial": "cert-sentinel-build-003",
+    "tags": [
+      "tag-sentinel-build-shared",
+      "tag-sentinel-build-build"
+    ],
+    "share_allowlist": [
+      "allow-sentinel-build-team-a",
+      "allow-sentinel-build-team-b"
+    ],
+    "owner_login": "owner-sentinel-build-alice",
+    "telemetry": {
+      "vms": [
+        {
+          "vm_name": "vm-sentinel-build-01",
+          "state": "busy",
+          "repository": "acme-example/build-secret-alpha"
+        },
+        {
+          "vm_name": "vm-sentinel-build-02",
+          "state": "busy",
+          "repository": "acme-example/build-secret-beta"
+        },
+        {
+          "vm_name": "vm-sentinel-build-03",
+          "state": "idle",
+          "repository": ""
+        }
+      ]
+    },
+    "network_badge": "badge-sentinel-build",
+    "cli_version": "cli-ver-sentinel-build",
+    "boot_session_id": "boot-sentinel-build-333",
+    "reason": "reason-sentinel-build",
+    "repositories": [
+      "acme-example/build-secret-alpha",
+      "acme-example/build-secret-beta",
+      "acme-example/build-service-03",
+      "acme-example/build-service-04",
+      "acme-example/build-service-05",
+      "acme-example/build-service-06",
+      "acme-example/build-worker-07",
+      "acme-example/build-worker-08",
+      "acme-example/build-worker-09",
+      "acme-example/build-infra-10",
+      "acme-example/build-infra-11",
+      "acme-example/build-infra-12"
+    ],
+    "leases": [
+      {
+        "id": "lease-sentinel-build-1",
+        "repo": "acme-example/build-secret-alpha",
+        "owner": "owner-sentinel-build-alice",
+        "vm_name": "vm-sentinel-build-01"
+      },
+      {
+        "id": "lease-sentinel-build-2",
+        "repo": "acme-example/build-secret-beta",
+        "owner": "owner-sentinel-build-bob",
+        "vm_name": "vm-sentinel-build-02"
+      }
+    ]
+  }
+]

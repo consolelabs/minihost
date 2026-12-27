@@ -1,0 +1,1 @@
+{"schema_version":1,"at":"2026-12-24T00:45:40Z","readers":[{"reader":"ports","ok":false,"took_ms":19}],"things":[],"gaps":[{"what":"Ports, sites and the firewall","why":"this part of Mini Host crashed, the others went on"}]}

@@ -1,0 +1,36 @@
+{
+  "about": "What Mini Host cannot read by itself and shows in topology. peer: up when Tailscale lists this name or the first address as online. ssh: asked with --peers. No peer: always up, or down with away.",
+  "machines": [
+    {"id": "home", "self": true, "roles": ["host", "runnerpool-hub"], "users": ["noa", "server"]},
+    {"id": "laptop", "hostname": "noa-air", "peer": "noa-air", "ssh": "air", "tailnet_ips": ["198.51.100.12"], "roles": ["workstation"], "users": ["noa"]},
+    {"id": "build-mini", "hostname": "build-mini", "peer": "build-mini", "ssh": "build-mini", "tailnet_ips": ["198.51.100.20"], "roles": ["runnerpool-node"], "users": ["admin"]},
+    {"id": "hub-home", "hostname": "Studio-mini", "tailnet_ips": ["127.0.0.1"], "roles": ["runnerpool-hub"], "users": ["noa"]},
+    {"id": "work-gateway", "hostname": "work-gateway", "away": true, "tailnet_ips": ["203.0.113.1"], "roles": ["gateway"], "users": ["admin"]}
+  ],
+  "links": [
+    {"from": "home", "to": "laptop", "kind": "tailscale+lan"},
+    {"from": "home", "to": "build-mini", "kind": "tailscale-1way-share"},
+    {"from": "home", "to": "hub-home", "kind": "loopback-tunnel"}
+  ],
+  "tailnets": [
+    {"id": "noa-home.ts.net", "scope": "personal", "nodes": ["noa-mini", "mac-mini", "noa-air", "noa-phone"]},
+    {"id": "work-team.ts.net", "scope": "client-org", "nodes": ["build-mini"]}
+  ],
+  "services": [
+    {"name": "caddy", "bind": "127.0.0.1", "port": 443, "owner_job": "so.console.minihost.caddy"},
+    {"name": "1p-connect", "bind": "127.0.0.1", "port": 8090, "owner_job": "so.console.minihost.1password-connect"},
+    {"name": "photos", "bind": "127.0.0.1", "port": 2342, "owner_job": "com.noa.photos"},
+    {"name": "sshd", "bind": "198.51.100.10", "port": 22, "owner_job": "sshd"}
+  ],
+  "endpoints": [
+    {"id": "photos", "kind": "cf-tunnel", "url": "https://photos.noa.example", "owner_scope": "personal"}
+  ],
+  "internet": {"isp": "Example Fiber", "double_nat": true, "ont_model": "Example Modem 5", "forwarded_udp_ports": [41641], "router_ip": "192.0.2.1"},
+  "tunnels": [
+    {"subjob": "ingress-tunnel-serve", "name": "home-ingress", "routes": ["photos.noa.example"]},
+    {"subjob": "team-tunnel-serve", "name": "team", "routes": ["team.noa.example"]}
+  ],
+  "supervised_tunnels": [
+    {"supervisor": "assistant-supervise", "name": "assistant", "job": "com.noa.work.assistant", "routes": ["chat.noa.example"]}
+  ]
+}

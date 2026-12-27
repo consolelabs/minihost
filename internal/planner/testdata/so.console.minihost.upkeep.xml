@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>AssociatedBundleIdentifiers</key>
+  <array>
+    <string>com.noa.minihost</string>
+  </array>
+  <key>Label</key>
+  <string>so.console.minihost.upkeep</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/noa/.local/libexec/jobs/so.console.minihost.upkeep</string>
+    <string>/Users/noa/home-tools/tools/home/host-upkeep</string>
+  </array>
+</dict>
+</plist>

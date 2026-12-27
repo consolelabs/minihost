@@ -1,0 +1,34 @@
+{
+ "boards": {
+  "WideAgent.dc.html": {
+   "title": "For AI agents, before the first agent",
+   "w": 1060,
+   "h": 720
+  },
+  "WideAgentConnected.dc.html": {
+   "title": "For AI agents, Claude Code is connected and asked",
+   "w": 1060,
+   "h": 720
+  },
+  "WideAgentCommand.dc.html": {
+   "title": "For AI agents, the command stands there before it runs",
+   "w": 1060,
+   "h": 720
+  },
+  "WideAgentBusy.dc.html": {
+   "title": "For AI agents, a command and the text are on their way",
+   "w": 1060,
+   "h": 720
+  },
+  "WideAgentStopped.dc.html": {
+   "title": "For AI agents, the switches cannot be read and Claude Code said no",
+   "w": 1060,
+   "h": 720
+  },
+  "WideAgentNeedsYou.dc.html": {
+   "title": "Needs you, an agent prepared a change",
+   "w": 1060,
+   "h": 720
+  }
+ }
+}

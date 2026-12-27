@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Send the shared design values from one place to every place that uses them.
+
+  sync           write tokens.json and logo.svg into every canvas board, and the colours and logo into Theme.swift
+  sync --check   change nothing, exit 1 when a board or Theme.swift differs from the source
+
+Theme.swift takes the value "app" of a colour, and "appSections", where the app does not have the new look yet.
+
+On a board, sync owns three things and nothing else:
+  the `.mh{--...}` lines, the inside of every <svg data-logo ...>, and the text of every data-val="key" element.
+
+Light and dark never stand side by side. A page of canvas/plan.json shows the light theme, and only a page with an id that starts with p-dark
+holds dark boards. sync writes <Name>Dark from <Name>Light, or from <Name>. A board with no dark one has no theme in its name.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SWIFT = HERE.parents[1] / "Sources" / "MiniHostApp" / "Theme.swift"
+GROUPS = (("fs", "type"), ("r", "radius"), ("sp", "space"))
+END = ".dc.html"
+DARK = "p-dark"
+MORE = r"(?:, \.\w+)*"  # a case of Theme.swift may name more sections: the first one is that of tokens.json, the others borrow its colours
+
+
+def split(color):
+    """'#0F172A 0.05' -> ('0F172A', '0.05'); a colour without opacity gives ''."""
+    m = re.fullmatch(r"#([0-9A-F]{6})(?: (\d?\.\d+))?", color)
+    if not m:
+        sys.exit(f"sync: not a colour: {color!r} (want '#RRGGBB' or '#RRGGBB 0.5', upper case)")
+    return m.group(1), m.group(2) or ""
+
+
+def css_color(color, opaque=False):
+    rgb, alpha = split(color)
+    return "#" + rgb if not alpha or opaque else "rgba(%d,%d,%d,%s)" % (*bytes.fromhex(rgb), alpha.lstrip("0"))
+
+
+def swift_color(color):
+    rgb, alpha = split(color)
+    return ".white" if color == "#FFFFFF" else f"Self.hex(0x{rgb}" + (f", alpha: {alpha})" if alpha else ")")
+
+
+def check_names(tokens, swift):
+    """Theme.swift and tokens.json name the same colours and sections, and every CSS name is usable once."""
+    pairs = (("colour", r"var (\w+): Color \{", {n for n, c in tokens["colors"].items() if c.get("swift") is not False}),
+             ("section", rf"case \.(\w+){MORE}: return \[Self\.hex", set(tokens["sections"])))
+    for what, pattern, ours in pairs:
+        theirs = set(re.findall(pattern, swift))
+        if ours != theirs:
+            sys.exit(f"sync: {what} only in Theme.swift: {sorted(theirs - ours)}, only in tokens.json: {sorted(ours - theirs)}")
+    named = [n for case in re.findall(r"case (\.\w+(?:, \.\w+)*): return \[Self\.hex", swift) for n in re.findall(r"\w+", case)]
+    if twice := sorted({n for n in named if named.count(n) > 1}):
+        sys.exit(f"sync: Theme.swift: section in more than one case, Swift takes the first: {twice}")
+    names = [str(c["css"]) for c in tokens["colors"].values()] + [f"s-{n}" for n in tokens["sections"]]
+    names += [f"{short}-{n}" for short, group in GROUPS for n in tokens[group]]
+    bad = [n for n in names if not re.fullmatch(r"[A-Za-z0-9_-]+", n)] + sorted({n for n in names if names.count(n) > 1})
+    if bad:
+        sys.exit(f"sync: tokens.json: blank, malformed or repeated CSS name: {bad}")
+
+
+def css_block(tokens, board=""):
+    """The token lines of a board. A colour with "only" stands on the boards whose name starts with one of them (a dot ends the name), so a new one does not change all the others"""
+    colors = [c for c in tokens["colors"].values() if f"{board}.".startswith(tuple(c.get("only", [""])))]
+    line = lambda theme, only: "".join(
+        f"--{c['css']}:{css_color(c[theme], c.get('boards') == 'opaque')};" for c in colors if only(c))
+    shared = [f"--s-{name}:linear-gradient({a},{b})" for name, (a, b) in tokens["sections"].items()]
+    shared += [f"--{short}-{name}:{v['px']}px" for short, group in GROUPS
+               for name, v in tokens[group].items()]
+    return (".mh{%s}\n.mh.dark{%s}\n.mh{%s}\n" % (
+        line("light", lambda c: True).rstrip(";"),
+        line("dark", lambda c: c["dark"] != c["light"]).rstrip(";"), ";".join(shared)))
+
+
+def shown_values(tokens, logo):
+    """key -> the text a board prints for it, for example windowBG.light -> #F5F6F8."""
+    values = {f"logo.{part}": fill for part, fill in re.findall(r'class="l-(\w+)"[^>]* fill="(#\w+)"', logo)}
+    for name, c in tokens["colors"].items():
+        for theme in ("light", "dark"):
+            rgb, alpha = split(c[theme])
+            values[f"{name}.{theme}"] = f"#{rgb}" + (f" {float(alpha) * 100:g}%" if alpha else "")
+        values[f"{name}.use"] = c["use"]
+    for group in ("type", "radius", "space"):
+        for name, v in tokens[group].items():
+            values[f"{group}.{name}"], values[f"{group}.{name}.use"] = f"{v['px']:g}", v["use"]
+    return values
+
+
+def swift_parts(logo):
+    """logo.svg shapes as Swift tuples: x, y, width, height, corner radius, colour. A circle is a round square."""
+    parts = []
+    for attrs, fill in re.findall(r'<(?:rect|circle) ([^>]*)fill="(#\w+)"/>', logo):
+        a = {k: float(v) for k, v in re.findall(r'(\w+)="([\d.]+)"', attrs)}
+        box = (a["cx"] - r, a["cy"] - r, 2 * r, 2 * r, r) if (r := a.get("r")) else [a[k] for k in ("x", "y", "width", "height", "rx")]
+        parts.append("(%s, 0x%s)" % (", ".join(f"{v:.6g}" for v in box), split(fill)[0]))
+    return ", ".join(parts)
+
+
+def sync_board(name, text, block, logo, values):
+    def value(m):
+        if m.group(2) not in values:
+            sys.exit(f"sync: {name}: unknown data-val {m.group(2)!r}")
+        return m.group(1) + values[m.group(2)]
+
+    text, found = re.subn(r"(?:^\.mh(?:\.dark)?\{--.*\n)+", lambda m: block, text, flags=re.M)
+    if found != 1:
+        sys.exit(f"sync: {name}: want one block of token lines, found {found}")
+    text = re.sub(r"(<svg data-logo[^>]*>).*?(</svg>)", lambda m: m.group(1) + logo + m.group(2), text, flags=re.S)
+    text = re.sub(r'(data-val="([^"]+)"[^>]*>)[^<]*', value, text)
+    undefined = set(re.findall(r"var\(--([\w-]+)", text)) - set(re.findall(r"--([\w-]+)\s*:", text))
+    if undefined:
+        sys.exit(f"sync: {name}: uses variables nothing defines: {sorted(undefined)}")
+    return text
+
+
+def sync_swift(text, tokens, logo):
+    def replace(pattern, body, what):
+        nonlocal text
+        text, found = re.subn(pattern, lambda m: m.group(1) + body + m.group(2), text, flags=re.M)
+        if found != 1:
+            sys.exit(f"sync: Theme.swift: {what} found {found} times")
+
+    for name, c in tokens["colors"].items():
+        if c.get("swift") is False:
+            continue
+        light, dark = map(swift_color, c.get("app") or (c["light"], c["dark"]))
+        body = light if light == dark else f"isDark ? {dark} : {light}"
+        replace(rf"^( +var {name}: Color \{{ ).*( \}})$", body, name)
+    for name, pair in tokens.get("appSections", tokens["sections"]).items():
+        replace(rf"^( +case \.{name}{MORE}: return \[)Self\.hex.*(\])$", ", ".join(map(swift_color, pair)), name)
+    replace(r"^( +private static let parts: .* = \[).*(\])$", swift_parts(logo), "logo parts")
+    return text
+
+
+def twins(name):
+    """The light boards that a dark one can come from."""
+    return name.removesuffix("Dark") + "Light", name.removesuffix("Dark")
+
+
+def check_themes(pages, files):
+    """pages: board file -> the id of its page, from plan.json. files: the board files on disk. Returns what breaks the theme rule."""
+    bad = [f"{f}: not in plan.json" for f in sorted(files - set(pages))]
+    bad += [f"{f}: in plan.json, but there is no file" for f in sorted(set(pages) - files)]
+    for f, page in sorted(pages.items()):
+        stem, dark_page = f.removesuffix(END), page.startswith(DARK)
+        if stem.endswith("Dark") and not dark_page:
+            bad.append(f"{f}: a dark board stands on a Dark page only")
+        elif stem.endswith("Dark") and sum(t + END in pages for t in twins(stem)) != 1:
+            bad.append(f"{f}: want one light board, {' or '.join(twins(stem))}")
+        elif dark_page and not stem.endswith("Dark"):
+            bad.append(f"{f}: a Dark page holds dark boards only")
+        elif stem.endswith("Light") and stem.removesuffix("Light") + "Dark" + END not in pages:
+            bad.append(f"{f}: its dark board is missing, or name it {stem.removesuffix('Light')}")
+    return bad
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    check = bool(sys.argv[1:])
+    tokens = json.loads((HERE / "tokens.json").read_text())
+    logo = re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S).group(1)
+    logo = re.sub(r">\s+<", "><", logo)
+    check_names(tokens, SWIFT.read_text())
+    values = shown_values(tokens, logo)
+
+    # Every check runs while `new` is built, so a bad source stops here with nothing written.
+    new = {SWIFT: sync_swift(SWIFT.read_text(), tokens, logo)}
+    canvas = HERE / "canvas"
+    plan = json.loads((canvas / "plan.json").read_text())
+    pages = {b + END: page["id"] for page in plan for row in page["rows"] for b in row["boards"] if b != "|"}
+    retired = {b + END for b in json.loads((canvas / "retired.json").read_text())}
+    bad = check_themes(pages, {p.name for p in canvas.glob("*" + END)} - retired)
+    if bad:
+        sys.exit("sync: " + "\nsync: ".join(bad))
+    for name in sorted(pages):
+        stem = name.removesuffix(END)
+        if stem.endswith("Dark"):
+            continue
+        text = sync_board(name, (canvas / name).read_text(), css_block(tokens, stem), logo, values)
+        if text.count('class="mh light') != 1:
+            sys.exit(f"sync: {name}: want one root element with class \"mh light\"")
+        new[canvas / name] = text
+        twin = stem.removesuffix("Light") + "Dark" + END
+        if twin in pages:
+            new[canvas / twin] = text.replace('class="mh light', 'class="mh dark')
+    stale = [path for path, text in new.items() if path.read_text() != text]
+    for path in stale:
+        if not check:
+            path.write_text(new[path])
+        print(("differs from the source: " if check else "wrote ") + path.name)
+    print(f"sync: {len(new) - 1} boards and Theme.swift read, {len(stale)} " + ("differ" if check else "written"))
+    sys.exit(1 if check and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

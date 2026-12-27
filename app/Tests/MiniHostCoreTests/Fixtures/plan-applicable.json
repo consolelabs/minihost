@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-21T13:58:17Z",
+  "plan_id": "plan-20261221T135817Z-deadbeef",
+  "host": "mini-noa",
+  "target": "jobs",
+  "diff_empty": false,
+  "duplicate_root_slot": false,
+  "steps": [
+    {"id": "s1","target": "jobs","action": "restart_job","subject": "com.noa.models","summary": "user LaunchAgent last exit 1","privilege": "user","rollback_kind": "user-backup","requires_bootout": false}
+  ],
+  "ignored_unmanaged": [],
+  "errors": []
+}

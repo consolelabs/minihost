@@ -1,0 +1,1 @@
+{"zones":[["human surfaces",[["noa-air","198.51.100.12"],["noa-phone","198.51.100.13"]]],["ops scope",[["noa-mini","198.51.100.10"]]],["work scope",[["work-exit","198.51.100.30 wg"]]]],"links":[["noa-air","noa-mini","tailscale + LAN"],["noa-air","work-exit","ssh :2222 + wg"]]}

@@ -1,0 +1,6 @@
+label:     com.noa.host.caddy
+domain:    system
+plist:     /Library/LaunchDaemons/com.noa.host.caddy.plist
+program:   /usr/local/libexec/mini-root/caddy/com.noa.host.caddy
+state:     running
+last exit: (never exited)

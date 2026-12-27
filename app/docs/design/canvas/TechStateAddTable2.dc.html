@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Add a machine: states and moves, not in the app yet, part 2 of 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.mh{--win:#FFFFFF;--can:#FFFFFF;--sur:#F7F7F7;--sur2:#FBFBFB;--side:#FAFAF9;--sub:rgba(0,0,0,.055);--sel:rgba(10,108,240,.12);--hov:rgba(0,0,0,.03);--hl:rgba(0,0,0,.07);--cb:rgba(0,0,0,.09);--i1:#262626;--i2:#3C3C3E;--i3:#67676C;--i4:#8A8A8E;--acc:#0A6CF0;--aci:#0058CC;--acs:rgba(10,108,240,.09);--okd:#2DB56B;--ok:#0F6B3A;--oks:rgba(20,138,76,.12);--wad:#D97706;--wa:#92400E;--was:rgba(217,119,6,.12);--atb:rgba(217,119,6,.055);--erd:#D93036;--er:#A81D22;--ers:rgba(217,48,54,.12);--teal:#0D9488;--tealink:#0F625C;--pur:#7C4DFF;--tbg:#11151D;--tin:#E6EDF3;--tdi:#9AA5B5;--tok:#5EF2B6;--twa:#FBBF24;--ter:#FF8085;--soft:rgba(0,0,0,.045);--ln:rgba(0,0,0,.065);--men:#FDFDFD;--fil:#0A6CF0;--pik:#FFFFFF;--dvb:#D6D6D9;--dim:rgba(0,0,0,.28)}
+.mh.dark{--win:#1B1B1D;--can:#1B1B1D;--sur:#262628;--sur2:#202022;--side:#232325;--sub:rgba(255,255,255,.08);--sel:rgba(64,146,255,.20);--hov:rgba(255,255,255,.05);--hl:rgba(255,255,255,.08);--cb:rgba(255,255,255,.10);--i1:#F2F2F4;--i2:#D0D0D4;--i3:#A1A1A7;--i4:#87878D;--acc:#2F86FF;--aci:#7DB7FF;--acs:rgba(64,146,255,.17);--okd:#3FCB82;--ok:#5EF2B6;--oks:rgba(69,241,166,.13);--wad:#F59E0B;--wa:#FBBF24;--was:rgba(245,158,11,.15);--atb:rgba(245,158,11,.08);--erd:#FF6B6B;--er:#FF8E8E;--ers:rgba(255,99,105,.15);--teal:#2DD4BF;--tealink:#5EEAD4;--pur:#A78BFA;--soft:rgba(255,255,255,.07);--ln:rgba(255,255,255,.075);--men:#2C2C2F;--fil:#1C6FE0;--pik:#48484C;--dvb:#5C5C61;--dim:rgba(0,0,0,.5)}
+.mh{--s-overview:linear-gradient(#0EA770,#098351);--s-jobs:linear-gradient(#1493FE,#0D6CFF);--s-network:linear-gradient(#7480F5,#545FE0);--s-home:linear-gradient(#5ECADE,#44B8D0);--s-setup:linear-gradient(#858585,#616161);--s-needsYou:linear-gradient(#F29720,#ED7017);--fs-title:20px;--fs-pane:16px;--fs-verdict:14.5px;--fs-row:13px;--fs-cell:12px;--fs-detail:11.5px;--fs-pill:11px;--fs-small:10.5px;--r-icon:6px;--r-button:8px;--r-item:8px;--r-card:11px;--r-pane:13px;--r-panel:14px;--r-window:12px;--sp-xs:4px;--sp-s:8px;--sp-m:12px;--sp-l:16px;--sp-page:20px}
+.mh{position:relative;overflow:hidden;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--i1);background:var(--can);-webkit-font-smoothing:antialiased;padding:30px 34px}
+.mh h1{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.lvl{font-size:13px;font-weight:600;color:var(--aci);margin-bottom:2px}
+.lead{color:var(--i3);margin:4px 0 20px}
+.fig{margin-bottom:20px}.fig h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.cap{color:var(--i3);font-size:13px;margin-top:8px}
+.src{color:var(--i3);font-size:12px}
+.mh svg{display:block}
+.tb{border-collapse:separate;border-spacing:0;table-layout:fixed;background:var(--sur);border:1px solid var(--cb);border-radius:10px;overflow:hidden;font-size:13px;line-height:18px;margin-bottom:20px}
+.tb th{text-align:left;font-size:12px;font-weight:600;color:var(--i3);background:var(--sur2);padding:8px 10px}
+.tb td{vertical-align:top;padding:7px 10px;border-top:1px solid var(--hl);overflow-wrap:anywhere}
+.tb td+td,.tb th+th{border-left:1px solid var(--hl)}
+.tb code{font:12px/1 ui-monospace,"SF Mono",Menlo,monospace}
+.tb .st{font-weight:600}.tb .same td{color:var(--i3);background:var(--sur2)}.tb .same td[rowspan]{color:var(--i1);background:var(--sur)}
+.tag{display:inline-block;vertical-align:top;border-radius:20px;padding:0 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag.g{color:var(--er);background:var(--ers)}.tag.p{color:var(--ok);background:var(--oks)}.tag.m{color:var(--wa);background:var(--was)}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+.map section{margin-bottom:20px;background:var(--sur);border:1px solid var(--cb);border-radius:10px;padding:14px 16px}
+.map h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.map p{font-size:13px;line-height:18px;padding:5px 0;border-top:1px solid var(--hl);display:grid;grid-template-columns:200px 1fr;gap:12px}.map b{font-weight:600}.map span{color:var(--i3)}
+
+</style></helmet>
+<div class="mh light" style="width:1625px;height:988px">
+<div class="lvl">Add a machine · Table</div><h1>Add a machine: states and moves, not in the app yet, part 2 of 2</h1><p class="lead">What does each state mean, what does the app show, and what comes next?</p>
+<table class="tb" style="width:1557px"><colgroup><col style="width:136px"><col style="width:264px"><col style="width:284px"><col style="width:56px"><col style="width:117px"><col style="width:164px"><col style="width:94px"><col style="width:442px"></colgroup><tr><th>State</th><th>Meaning</th><th>What the app shows</th><th>ID</th><th>Event</th><th>Guard</th><th>Next state</th><th>Action</th></tr><tr><td rowspan="10" class=st><code>checking</code></td><td rowspan="10">One read with the key, and over SSH one try to do more, which has to fail</td><td rowspan="10">The same sheet, with Checking</td><td><code>M10a</code></td><td><code>check_ok</code></td><td><code>add_there_already</code></td><td><code>closed</code></td><td><code>go_on_with_the_saved_machine</code></td></tr><tr><td><code>M10b</code></td><td><code>check_ok</code></td><td>else</td><td><code>ready</code></td><td><code>list_what_is_read_and_what_is_not</code></td></tr><tr><td><code>M11</code></td><td><code>denied</code></td><td>always</td><td><code>needs</code></td><td><code>say_who_refused_and_what_to_do</code></td></tr><tr><td><code>M12</code></td><td><code>no_answer</code></td><td>always</td><td><code>needs</code></td><td><code>say_that_it_went_silent</code></td></tr><tr><td><code>M16a</code></td><td><code>script_wrong</code></td><td><code>add_script = gone</code></td><td><code>needs</code></td><td><code>say_that_the_script_is_gone</code></td></tr><tr><td><code>M16b</code></td><td><code>script_wrong</code></td><td><code>add_script = changed</code></td><td><code>needs</code></td><td><code>say_that_the_script_was_changed</code></td></tr><tr><td><code>M16c</code></td><td><code>script_wrong</code></td><td>else</td><td><code>needs</code></td><td><code>say_that_the_script_is_too_old</code></td></tr><tr><td><code>M17</code></td><td><code>not_held</code></td><td>always</td><td><code>needs</code></td><td><code>forget_the_key_and_offer_up_or_down</code></td></tr><tr><td><code>M23</code></td><td><code>cancel</code></td><td><code>add_there_already</code></td><td><code>closed</code></td><td><code>keep_the_saved_machine_and_its_key</code></td></tr><tr><td><code>M15d</code></td><td><code>cancel</code></td><td>else</td><td><code>closed</code></td><td><code>delete_the_key_and_save_nothing</code></td></tr><tr><td rowspan="4" class=st><code>ready</code></td><td rowspan="4">The app knows what it gets there</td><td rowspan="4">What it read once, what it cannot read and why, the role of the machine, and that it only looks</td><td><code>M13</code></td><td><code>add</code></td><td><code>add_secret_works</code></td><td><code>closed</code></td><td><code>save_look_only_and_the_secret_in_the_keychain</code></td></tr><tr><td><code>M24</code></td><td><code>add</code></td><td>else</td><td><code>closed</code></td><td><code>save_look_only_for_up_or_down_without_a_secret</code></td></tr><tr><td><code>M14</code></td><td><code>back</code></td><td>else</td><td><code>address</code></td><td><code>delete_the_key_and_forget_what_was_typed</code></td></tr><tr><td><code>M15e</code></td><td><code>cancel</code></td><td>else</td><td><code>closed</code></td><td><code>delete_the_key_and_save_nothing</code></td></tr></table><p class="cap" style="width:1557px;margin:0 0 12px">- The person runs one command, and the sheet shows it. It makes a key on this Mac, puts the script on the other machine and adds one line to <code>authorized_keys</code>, with <code>restrict</code> and <code>command=</code>. The app never sees the password of the other machine.
+- <code>M17</code> is the reason why "it only looks" is true and not a promise. Each check also asks for a harmless command that is not the script. If that one runs, the key is not held: the app deletes its half, and says which line to delete on the other machine.
+- The same command repairs everything: it writes the script and the line again, and never adds a second line.
+- "Also start and stop" is a second key with a command of its own. It comes later and is not part of this sheet. An API key or the password of a reader goes to the Keychain, never to the profile.
+- Cancel, Back and Only up or down delete the half of the key on this Mac, or the secret that was typed. The script and its line stay on the other machine, where the app cannot delete them. Without the key they do nothing, and the page with the script names both.
+- The command runs in Terminal, so a key can also come after Cancel, or the app can be closed in the middle. At each start the app deletes a key <code>minihost_...</code> that belongs to no machine of its list.
+- One rule for a secret: it is saved only by Add, and only when it passed the check (<code>add_secret_works</code>). After Only up or down there is none, so <code>M24</code> saves the machine without one.
+- Set up again (<code>repair</code>) opens the sheet for a machine of the list. In <code>needs</code> and <code>checking</code>, <code>add_there_already</code> means exactly that. Its key is in use, so Cancel and Back keep it, as long as the check did not find that it can do more (<code>M17</code>). Only up or down deletes it, and the machine of the list goes on with that one question. No way from <code>repair</code> leads to Add, so one machine never stands in the list twice.
+- Add a machine is there in <code>watching</code> and <code>managing</code> only. While sample data shows or the first read runs, Settings, its page Machines and Overview do not have the button: a real machine does not belong into made up data, and there is no profile yet that could hold it.
+- <code>check_ok</code> is also right when a part is refused. <code>ready</code> then lists that part with its reason. That is the honest end for disk health without root, or for the tasks of a Synology.
+- The rights of a machine are not part of this sheet: every machine starts with only looking.</p><p class="cap" style="width:1557px;margin:0 0 12px">The simulator also plays every path of this machine, <code>sim/explore.py</code>: the command ran or not, a machine of the list, and every way out.</p>
+<p class="src">Source: docs/design/STATE-MACHINES.md, sim/machines.py, OTHER-MACHINES.md</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1625,"height":988}}'>
+class Component extends DCLogic { renderVals() { return {} } }
+</script>
+</body>
+</html>

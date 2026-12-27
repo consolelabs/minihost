@@ -1,0 +1,5 @@
+DISK   MODEL                    BUS  LINK     VOLUMES
+disk6  USB SSD 2000GB  USB  10 Gb/s  Projects (/Volumes/Projects)
+disk8  USB SSD 2000GB           USB  10 Gb/s  TimeMachine (/Volumes/TimeMachine), Backup (/Volumes/Backup)
+
+FLAG: Projects (disk6) links over USB, about 1 GB/s. Move it to the free rear Thunderbolt port with its Thunderbolt cable; Studio Display ports are USB only.

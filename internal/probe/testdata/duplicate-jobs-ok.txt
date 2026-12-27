@@ -1,0 +1,1 @@
+duplicate-jobs: 36 jobs, each runs its own program or config

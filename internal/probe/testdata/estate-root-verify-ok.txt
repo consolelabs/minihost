@@ -1,0 +1,4 @@
+mac-ui-net-isolation       pin 000000000001 payload ok live current
+mini-caddy-launcher        pin 000000000002 payload ok live current
+estate-root-sudoers        pin 000000000003 payload ok live current
+restic-stable              live 000000000004 (pinned)

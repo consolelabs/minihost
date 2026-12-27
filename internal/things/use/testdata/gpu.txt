@@ -1,0 +1,24 @@
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000abc, !registered, !matched, active, busy 0, retain 7>
+    {
+      "AppUsage" = ({"API"="Metal","lastSubmittedTime"=60402551083125,"accumulatedGPUTime"=2851578593541})
+      "IOUserClientCreator" = "pid 680, WindowServer"
+    }
+    
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000abd, !registered, !matched, active, busy 0, retain 7>
+    {
+      "IOUserClientCreator" = "pid 900, Google Chrome"
+      "AppUsage" = ({"API"="Metal","lastSubmittedTime"=1,"accumulatedGPUTime"=1000},{"API"="GL","lastSubmittedTime"=1,"accumulatedGPUTime"=500})
+    }
+    
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000abe, !registered, !matched, active, busy 0, retain 7>
+    {
+      "IOUserClientCreator" = "pid 900, Google Chrome"
+      "AppUsage" = ({"API"="Metal","accumulatedGPUTime"=20})
+    }
+    
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000abf, !registered, !matched, active, busy 0, retain 7>
+    {
+      "IOUserClientCreator" = "pid 901, Music"
+      "AppUsage" = ()
+    }
+    

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "plan_id": "plan-20261221T135819Z-11fbf45f",
+  "host": "mini-noa",
+  "target": "all",
+  "dry_run": true,
+  "final_state": "planned",
+  "steps": [
+    {"id": "s1","target": "disks","action": "reclaim_internal_disk","subject": "/","summary": "/ is 88% used (threshold <80%)","privilege": "human_gate","rollback_kind": "none","requires_bootout": false,"command_hint": "/Users/noa/tools/disk-reclaim"}
+  ],
+  "applied": [],
+  "reverted": [],
+  "human_gate": {"code": "human_gate_required","reason": "step s1 (/): / is 88% used (threshold <80%)","command": "/Users/noa/tools/disk-reclaim"},
+  "error_code": "human_gate_required",
+  "error": "step s1 (/): / is 88% used (threshold <80%)"
+}

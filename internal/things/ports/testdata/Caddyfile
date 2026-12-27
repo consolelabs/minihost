@@ -1,0 +1,70 @@
+# Names and addresses are made up.
+{
+	admin off
+}
+
+(guard) {
+	@bad path /api/*
+	respond @bad "No {" 403
+}
+
+http://*.example.com {
+	bind 127.0.0.1
+	redir https://{host}{uri} permanent
+}
+
+*.example.com:1 {
+	bind 127.0.0.1
+	tls {
+		issuer acme {
+			dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+		}
+	}
+	handle @photos {
+		import guard
+		reverse_proxy http://127.0.0.1:9120 {
+			header_up -Authorization
+		}
+	}
+	@photos host photos.example.com
+	@films {
+		host films.example.com Movies.example.com
+		path /watch/*
+	}
+	handle @films {
+		reverse_proxy /watch/* localhost:9121
+	}
+	handle {
+		abort
+	}
+}
+
+nas.example.com:9119,
+nas2.example.com:9119 {
+	bind 198.51.100.7
+	basic_auth {
+		anna SECRETHASH
+	}
+	reverse_proxy http://192.0.2.20:8820 {
+		to 192.0.2.30:5000
+	}
+}
+
+nhà.example.org, http://plain.example.org:8081 {
+	reverse_proxy unix//Users/noa/app.sock
+}
+
+{$SECRETSITE} {
+	reverse_proxy {env.SECRETUPSTREAM}
+}
+
+lazy.example.org {
+	tls {
+		on_demand
+	}
+	reverse_proxy :7777
+}
+
+http://127.0.0.1:9137 {
+	reverse_proxy 127.0.0.1:9120
+}

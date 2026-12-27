@@ -1,0 +1,11 @@
+DNS configuration
+
+resolver #1
+  search domain[0] : noa-home.ts.net
+  nameserver[0] : 198.51.100.100
+  nameserver[1] : 2001:db8::53
+  if_index : 27 (utun5)
+
+resolver #2
+  nameserver[0] : 1.0.0.1
+  nameserver[1] : 1.1.1.1

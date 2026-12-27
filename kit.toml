@@ -1,0 +1,49 @@
+# Unified kit settings for this repo (repokit owns [repo]; other tables belong to other tools).
+# Inherited defaults live in embedded defaults/kit.toml (inspect with: repokit config show).
+# Reference: docs/manual/reference.md in the Repokit repo.
+
+[repo]
+profile = "public-app"
+maintainers = ["tieubao"]
+protected_paths = [
+  ".github/workflows/",
+  "LICENSE",
+  "NOTICE",
+  "PRIVACY.md",
+  "SECURITY.md",
+  "TRADEMARKS.md",
+  "VERSION",
+  "app/scripts/release.sh",
+  "app/starter/",
+  "scripts/agent-guard.sh",
+]
+changelog_paths = []
+# This repo is public: no runner of our own ever takes its jobs.
+runner_labels = []
+# agent_files = "committed"
+# changelog_dir = ".changes/"
+# board_id_prefix = "ID"
+# maintainers = ["your-github-login"]
+# secret_scan_exclude = ["tests/fixtures/"]
+# Files that `repokit sync` must not write here, because nothing uses them: no scheduled test run
+# (main tests what no pull request tested), no package per pull request, no release so far,
+# and no Go cache kept on the runners. Take a line out to get the file at the next sync.
+sync_exclude = [
+  ".github/workflows/regression.yml",
+  ".github/workflows/package-size.yml",
+  ".github/workflows/release-card.yml",
+  "scripts/go-cache.sh",
+]
+
+# [repo.ci]
+# cancel_superseded = "warn"
+# affected_only = "warn"
+# nightly_cold = "off"
+# full_run_on_main = "warn"
+# deploy_from_main = "warn"
+
+# How hard the owner readiness probes push (repokit check --report). Each is off,
+# warn (reported, never blocks) or block (a gap fails the report).
+# [repo.readiness]
+# contributor_cold_start = "off"
+# agent_context = "warn"

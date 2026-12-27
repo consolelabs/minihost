@@ -1,0 +1,6 @@
+{
+  "board": "WideAtHomeAgain",
+  "section": "home",
+  "things": "calm",
+  "home": {"devices": {"answer": "home-devices.json", "place": "Hall", "picked": "00:00:5e:00:53:12", "told": {"like": "Kids tablet", "name": "Nina’s tablet"}}}
+}

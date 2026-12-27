@@ -1,0 +1,17 @@
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000001, !registered, !matched, active, busy 0, retain 9>
+    {
+      "AppUsage" = ({"API"="Metal","lastSubmittedTime"=60402551083125,"accumulatedGPUTime"=2500000000},{"API"="Metal","lastSubmittedTime"=1,"accumulatedGPUTime"=500000000})
+      "IOUserClientCreator" = "pid 680, WindowServer"
+    }
+
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000002, !registered, !matched, active, busy 0, retain 9>
+    {
+      "IOUserClientCreator" = "pid 900, Trình duyệt Hân"
+      "AppUsage" = ({"API"="Metal","lastSubmittedTime"=2,"accumulatedGPUTime"=9000000000})
+    }
+
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000003, !registered, !matched, active, busy 0, retain 9>
+    {
+      "IOUserClientCreator" = "pid 901, Never Drew"
+      "AppUsage" = ()
+    }

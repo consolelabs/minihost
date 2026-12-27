@@ -1,0 +1,5 @@
+# the files that the root helper may run
+mini-caddy-plist sha256:fake1 home-tools:tools/home/com.noa.host.caddy.plist
+revoked mini-caddy-plist sha256:fake0
+mac-backup-restic-backup sha256:fake2 home-tools:tools/backup/restic-backup
+root-helper-sudoers sha256:fake3 home-tools:tools/home/root-helper/sudoers

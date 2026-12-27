@@ -1,0 +1,7 @@
+{
+  "board": "WideCopyRefused",
+  "section": "copy",
+  "things": "first",
+  "page": "look",
+  "refused": "minihost: this Mini Host reads only files with [copy] and format = 1, and this one has \"9\""
+}

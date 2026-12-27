@@ -1,0 +1,3 @@
+user noa
+hostname noa-air
+port 22

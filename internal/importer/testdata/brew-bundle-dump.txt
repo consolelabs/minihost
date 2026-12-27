@@ -1,0 +1,11 @@
+tap "hashicorp/tap"
+tap "stablyai/orca"
+brew "fish"
+brew "git-delta", link: false
+brew "jq"
+brew "mosh", args: ["HEAD"]
+brew "tailscale", restart_service: :changed
+brew "hashicorp/tap/terraform"
+cask "1password-cli"
+cask "stablyai/orca/orca", trusted: true
+cask "tailscale-app"

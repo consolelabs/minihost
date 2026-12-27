@@ -1,0 +1,10 @@
+Mini Host
+Copyright (c) 2026 Console Labs
+
+Mini Host is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The full text is in LICENSE.
+
+The license covers the code, not the name Mini Host, its logo, or Neko. Section 7(e) of the AGPL lets a project keep those out of the license; TRADEMARKS.md says what you can do with them.
+
+Contributions are accepted under the MIT license (inbound) and ship under the AGPL (outbound). See CONTRIBUTING.md.
+
+Works of others in this repo keep their own licenses: THIRD_PARTY_NOTICES.md.

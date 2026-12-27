@@ -1,0 +1,66 @@
+{
+  "note": "Proposal. Role first: a system colour or text style by name, a fixed value only where Mini Host has its own meaning. Looks: light, dark, lightContrast, darkContrast.",
+  "text": {
+    "label": {"system": "labelColor", "swift": "Color.primary", "replaces": ["ink1", "ink2"], "use": "Titles, values, table cells"},
+    "detail": {"system": "labelColor", "opacity": 0.75, "swift": "Color.primary.opacity(0.75)", "replaces": ["ink3"], "use": "Small text that carries a fact: times, exit codes, counts, help"},
+    "quiet": {"system": "secondaryLabelColor", "swift": "Color.secondary", "replaces": ["ink4"], "use": "Text the screen still works without: section headers, hints", "belowMinimum": true},
+    "link": {"system": "linkColor", "swift": "Color(nsColor: .linkColor)", "replaces": ["accentInk"], "use": "Links"}
+  },
+  "surface": {
+    "content": {"system": "controlBackgroundColor", "swift": "Table, List and Form draw it", "replaces": ["surfaceBG"], "use": "Table and list"},
+    "window": {"system": "windowBackgroundColor", "swift": "the window draws it", "replaces": ["windowBG", "canvasBG", "surface2BG"], "use": "Window, inspector"},
+    "fill": {"system": "quaternarySystemFill", "over": "content", "swift": ".quaternary", "replaces": ["subtleBG", "hoverBG"], "use": "Grouped rows, quiet pill, count, bar track"}
+  },
+  "control": {
+    "accent": {"system": "controlAccentColor", "swift": "Color.accentColor, .borderedProminent", "replaces": ["accent", "accentSoft"], "use": "The one main button, sidebar icons, focus. Follows the user's accent colour"},
+    "selection": {"system": "selectedContentBackgroundColor", "swift": "List and Table selection", "replaces": ["selectedBG"], "use": "Selected row, key window"},
+    "selectionText": {"system": "alternateSelectedControlTextColor", "swift": "List and Table, .backgroundProminence", "replaces": [], "use": "Text on a selected row. Pills there keep their state colour, on surface.content"},
+    "separator": {"system": "separatorColor", "swift": "Divider()", "replaces": ["hairline", "cardBorder"], "use": "Lines and edges"}
+  },
+  "state": {
+    "note": "Fixed. Apple's systemGreen, systemOrange and systemRed are too light for 11 pt text on white. One ink per state for the word, the dot, the bar and the dashed outline.",
+    "softOpacity": {"light": 0.12, "dark": 0.16, "lightContrast": 0.12, "darkContrast": 0.16},
+    "ok": {"fixed": {"light": "#0F6B3A", "dark": "#5EF2B6", "lightContrast": "#0A4A28", "darkContrast": "#A6F9D8"}, "replaces": ["okInk", "okDot", "okSoft"], "use": "Healthy, Up"},
+    "warn": {"fixed": {"light": "#92400E", "dark": "#FBBF24", "lightContrast": "#6B2D08", "darkContrast": "#FDDC85"}, "replaces": ["warnInk", "warnDot", "warnSoft", "attnBG"], "use": "Waiting, needs a look, dashed outline, old data"},
+    "err": {"fixed": {"light": "#A81D22", "dark": "#FF9498", "lightContrast": "#7D1216", "darkContrast": "#FFC2C4"}, "replaces": ["errInk", "errDot", "errSoft"], "use": "Failed"},
+    "run": {"fixed": {"light": "#0050AD", "dark": "#8EC4FF", "lightContrast": "#003A80", "darkContrast": "#BFDDFF"}, "replaces": [], "use": "Running. Fixed because a red accent would make it look failed"}
+  },
+  "map": {
+    "tailnet": {"system": "systemBlue", "swift": "Color.blue", "replaces": [], "use": "Tailnet line. Was the accent, which now changes with the user's choice"},
+    "tunnel": {"system": "systemPurple", "swift": "Color.purple", "replaces": ["purple"], "use": "Tunnel line to build-mini, dashed"}
+  },
+  "log": {
+    "background": {"fixed": {"light": "#11151D", "dark": "#11151D", "lightContrast": "#11151D", "darkContrast": "#11151D"}, "swift": "with .environment(\\.colorScheme, .dark)", "replaces": ["termBG"], "use": "Log box, dark in both themes"},
+    "plain": {"system": "secondaryLabelColor", "look": "dark", "swift": "Color.secondary", "replaces": ["termInk", "termDim"], "use": "Plain log line"},
+    "ok": {"system": "systemGreen", "look": "dark", "swift": "Color.green", "replaces": ["termOK"], "use": "Line that went well"},
+    "warn": {"system": "systemOrange", "look": "dark", "swift": "Color.orange", "replaces": ["termWarn"], "use": "Warning line"},
+    "err": {"system": "systemRed", "look": "dark", "swift": "Color.red", "replaces": ["termErr"], "use": "Error line"}
+  },
+  "logo": {
+    "tile": {"fixed": "#0D1117"},
+    "body": {"fixed": "#E6EDF3"},
+    "light": {"fixed": "#45F1A6"}
+  },
+  "dropped": {
+    "sidebarBG": "The system sidebar draws its own Liquid Glass",
+    "scrim": "The system sheet dims the window",
+    "teal": "Not used",
+    "tealInk": "Not used",
+    "sections": "Sidebar icons follow the accent. Stays only if the owner keeps the coloured tiles"
+  },
+  "type": {
+    "title": {"style": "window title", "pt": 0, "swift": ".navigationTitle", "was": 16},
+    "verdict": {"style": "title3", "pt": 15, "weight": "semibold", "was": 14.5},
+    "row": {"style": "body", "pt": 13, "weight": "medium", "was": 13},
+    "cell": {"style": "body", "pt": 13, "was": 12},
+    "detail": {"style": "callout", "pt": 12, "was": 11.5},
+    "pill": {"style": "subheadline", "pt": 11, "weight": "medium", "was": 11},
+    "log": {"style": "caption", "pt": 10, "design": "monospaced", "was": 10.5},
+    "mapLabel": {"style": "caption", "pt": 10, "was": "8 to 9.2"}
+  },
+  "shape": {
+    "note": "System controls, table, sheet and window bring their own corners and spacing. Only two values stay.",
+    "card": {"pt": 10, "use": "Attention card, log box"},
+    "page": {"pt": 20, "use": "Page edge on Overview"}
+  }
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Type, spacing and corners</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.mh{--win:#FFFFFF;--can:#FFFFFF;--sur:#F7F7F7;--sur2:#FBFBFB;--side:#FAFAF9;--sub:rgba(0,0,0,.055);--sel:rgba(10,108,240,.12);--hov:rgba(0,0,0,.03);--hl:rgba(0,0,0,.07);--cb:rgba(0,0,0,.09);--i1:#262626;--i2:#3C3C3E;--i3:#67676C;--i4:#8A8A8E;--acc:#0A6CF0;--aci:#0058CC;--acs:rgba(10,108,240,.09);--okd:#2DB56B;--ok:#0F6B3A;--oks:rgba(20,138,76,.12);--wad:#D97706;--wa:#92400E;--was:rgba(217,119,6,.12);--atb:rgba(217,119,6,.055);--erd:#D93036;--er:#A81D22;--ers:rgba(217,48,54,.12);--teal:#0D9488;--tealink:#0F625C;--pur:#7C4DFF;--tbg:#11151D;--tin:#E6EDF3;--tdi:#9AA5B5;--tok:#5EF2B6;--twa:#FBBF24;--ter:#FF8085;--soft:rgba(0,0,0,.045);--ln:rgba(0,0,0,.065);--men:#FDFDFD;--fil:#0A6CF0;--pik:#FFFFFF;--dvb:#D6D6D9;--dim:rgba(0,0,0,.28)}
+.mh.dark{--win:#1B1B1D;--can:#1B1B1D;--sur:#262628;--sur2:#202022;--side:#232325;--sub:rgba(255,255,255,.08);--sel:rgba(64,146,255,.20);--hov:rgba(255,255,255,.05);--hl:rgba(255,255,255,.08);--cb:rgba(255,255,255,.10);--i1:#F2F2F4;--i2:#D0D0D4;--i3:#A1A1A7;--i4:#87878D;--acc:#2F86FF;--aci:#7DB7FF;--acs:rgba(64,146,255,.17);--okd:#3FCB82;--ok:#5EF2B6;--oks:rgba(69,241,166,.13);--wad:#F59E0B;--wa:#FBBF24;--was:rgba(245,158,11,.15);--atb:rgba(245,158,11,.08);--erd:#FF6B6B;--er:#FF8E8E;--ers:rgba(255,99,105,.15);--teal:#2DD4BF;--tealink:#5EEAD4;--pur:#A78BFA;--soft:rgba(255,255,255,.07);--ln:rgba(255,255,255,.075);--men:#2C2C2F;--fil:#1C6FE0;--pik:#48484C;--dvb:#5C5C61;--dim:rgba(0,0,0,.5)}
+.mh{--s-overview:linear-gradient(#0EA770,#098351);--s-jobs:linear-gradient(#1493FE,#0D6CFF);--s-network:linear-gradient(#7480F5,#545FE0);--s-home:linear-gradient(#5ECADE,#44B8D0);--s-setup:linear-gradient(#858585,#616161);--s-needsYou:linear-gradient(#F29720,#ED7017);--fs-title:20px;--fs-pane:16px;--fs-verdict:14.5px;--fs-row:13px;--fs-cell:12px;--fs-detail:11.5px;--fs-pill:11px;--fs-small:10.5px;--r-icon:6px;--r-button:8px;--r-item:8px;--r-card:11px;--r-pane:13px;--r-panel:14px;--r-window:12px;--sp-xs:4px;--sp-s:8px;--sp-m:12px;--sp-l:16px;--sp-page:20px}
+.mh{position:relative;overflow:hidden;font:12.5px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--i1);background:var(--can);-webkit-font-smoothing:antialiased}
+.mh.window{width:1060px;height:720px;display:flex}
+.mh svg{display:block;flex:none}
+.card{background:var(--sur);border:1px solid var(--cb);border-radius:10px;overflow:hidden}
+.card.tint{background:linear-gradient(var(--atb),var(--atb)),var(--sur)}
+.r{display:flex;align-items:center;gap:12px;padding:10px 15px;border-top:1px solid var(--hl)}.r:first-child{border-top:0}
+.r .tx{flex:1;min-width:0}.r b{font-size:13px;font-weight:500;display:block}.r small{font-size:11.5px;color:var(--i3);display:block;margin-top:2px}
+.r.s{padding:7.5px 14px;gap:10px}.r.s b{font-size:12.5px}
+.pane h2{font-size:14.5px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}.pane .s{color:var(--i3);font-size:11.5px;margin:1px 0 11px}
+.desk{width:1060px;height:720px;background:linear-gradient(150deg,#d9e2f0,#e9dfee)}.mh.dark.desk{background:linear-gradient(150deg,#0f1a28,#26162c)}
+.sheetpage{padding:30px 34px}.sheetpage>h1{font-size:20px;font-weight:700;letter-spacing:-.02em}.sheetpage>.lead{color:var(--i3);font-size:12.5px;margin:3px 0 20px}
+.gt{font-size:12px;font-weight:600;color:var(--i2);margin:18px 0 8px}
+</style></helmet>
+<div class="mh light sheetpage" style="width:1060px;height:835px">
+<h1>Type, spacing and corners</h1><p class="lead">SF Pro and SF Mono, sizes in points. The gap between the list and the pane is the page edge: one number, 20.</p><div class="gt">Type</div>
+<div class="card"><div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Page title</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.title">20</span> bold, tracking -0.022 em</span><span style="font-size:var(--fs-title);font-weight:700;letter-spacing:-.022em">Jobs</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Pane and sheet title</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.pane">16</span> semibold</span><span style="font-size:var(--fs-pane);font-weight:650;letter-spacing:-.012em">Photo check</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Verdict</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.verdict">14.5</span> semibold</span><span style="font-size:var(--fs-verdict);font-weight:600">1 job needs a look, on Mini</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Row title</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.row">13</span> regular</span><span style="font-size:var(--fs-row);">Photo check</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Group name</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.cell">12</span> semibold, ink2</span><span style="font-size:var(--fs-cell);font-weight:600;color:var(--i2)">Home backup</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">State, machine, count</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.cell">12</span> regular, ink3</span><span style="font-size:var(--fs-cell);color:var(--i3)">Healthy</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Second line</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.detail">11.5</span> regular, ink3</span><span style="font-size:var(--fs-detail);color:var(--i3)">18 of 19 systems healthy</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Count in the sidebar</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.pill">11</span> medium, even digits</span><span style="font-size:var(--fs-pill);font-weight:500;font-variant-numeric:tabular-nums">3</span></div>
+<div class="r s"><span style="width:160px;font-size:12px;font-weight:500">Log, address, id</span><span style="width:210px;font-size:11.5px;color:var(--i3)"><span data-val="type.small">10.5</span> SF Mono</span><span style="font-size:var(--fs-small);font-family:ui-monospace,Menlo,monospace">198.51.100.11:8090</span></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px"><div><div class="gt">Spacing</div>
+<div class="card"><div class="r s"><span style="width:26px;font-weight:600"><span data-val="space.xs">4</span></span><span style="width:16px;height:8px;border-radius:2px;background:var(--acc)"></span><span style="font-size:11.5px;color:var(--i3)" data-val="space.xs.use">Icons in a row</span></div>
+<div class="r s"><span style="width:26px;font-weight:600"><span data-val="space.s">8</span></span><span style="width:32px;height:8px;border-radius:2px;background:var(--acc)"></span><span style="font-size:11.5px;color:var(--i3)" data-val="space.s.use">Buttons in a row</span></div>
+<div class="r s"><span style="width:26px;font-weight:600"><span data-val="space.m">12</span></span><span style="width:48px;height:8px;border-radius:2px;background:var(--acc)"></span><span style="font-size:11.5px;color:var(--i3)" data-val="space.m.use">Text to the edge of its card</span></div>
+<div class="r s"><span style="width:26px;font-weight:600"><span data-val="space.l">16</span></span><span style="width:64px;height:8px;border-radius:2px;background:var(--acc)"></span><span style="font-size:11.5px;color:var(--i3)" data-val="space.l.use">Inside the pane, and between groups</span></div>
+<div class="r s"><span style="width:26px;font-weight:600"><span data-val="space.page">20</span></span><span style="width:80px;height:8px;border-radius:2px;background:var(--acc)"></span><span style="font-size:11.5px;color:var(--i3)" data-val="space.page.use">Page edge, and between the list and the pane</span></div></div></div><div><div class="gt">Corners</div>
+<div class="card"><div class="r s"><span style="width:64px;height:30px;border:1.5px solid var(--acc);border-radius:var(--r-icon);background:var(--acs)"></span><span style="font-weight:600;width:22px"><span data-val="radius.icon">6</span></span><span style="font-size:11.5px;color:var(--i3)" data-val="radius.icon.use">Sidebar icon, group icon</span></div>
+<div class="r s"><span style="width:64px;height:30px;border:1.5px solid var(--acc);border-radius:var(--r-button);background:var(--acs)"></span><span style="font-weight:600;width:22px"><span data-val="radius.button">8</span></span><span style="font-size:11.5px;color:var(--i3)" data-val="radius.button.use">Button, search, tabs</span></div>
+<div class="r s"><span style="width:64px;height:30px;border:1.5px solid var(--acc);border-radius:var(--r-item);background:var(--acs)"></span><span style="font-weight:600;width:22px"><span data-val="radius.item">8</span></span><span style="font-size:11.5px;color:var(--i3)" data-val="radius.item.use">Sidebar item, log box</span></div>
+<div class="r s"><span style="width:64px;height:30px;border:1.5px solid var(--acc);border-radius:var(--r-card);background:var(--acs)"></span><span style="font-weight:600;width:22px"><span data-val="radius.card">11</span></span><span style="font-size:11.5px;color:var(--i3)" data-val="radius.card.use">Card in a list</span></div>
+<div class="r s"><span style="width:64px;height:30px;border:1.5px solid var(--acc);border-radius:var(--r-window);background:var(--acs)"></span><span style="font-weight:600;width:22px"><span data-val="radius.window">12</span></span><span style="font-size:11.5px;color:var(--i3)" data-val="radius.window.use">Window, sheet</span></div>
+<div class="r s"><span style="width:64px;height:30px;border:1.5px solid var(--acc);border-radius:var(--r-pane);background:var(--acs)"></span><span style="font-weight:600;width:22px"><span data-val="radius.pane">13</span></span><span style="font-size:11.5px;color:var(--i3)" data-val="radius.pane.use">Detail pane</span></div>
+<div class="r s"><span style="width:64px;height:30px;border:1.5px solid var(--acc);border-radius:var(--r-panel);background:var(--acs)"></span><span style="font-weight:600;width:22px"><span data-val="radius.panel">14</span></span><span style="font-size:11.5px;color:var(--i3)" data-val="radius.panel.use">Sidebar panel</span></div></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1060,"height":835}}'>
+class Component extends DCLogic { renderVals() { return {} } }
+</script>
+</body>
+</html>

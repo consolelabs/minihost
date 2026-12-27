@@ -1,0 +1,37 @@
+$ route -n get default
+    gateway: 192.0.2.1
+$ scutil --get LocalHostName
+Studio-mini
+$ arp -an
+? (192.0.2.1) at 74:ac:b9:0:0:1 on en0 ifscope [ethernet]
+? (192.0.2.10) at 1c:f6:4c:0:0:10 on en0 ifscope permanent [ethernet]
+? (192.0.2.20) at 0:11:32:a:b:c on en0 ifscope [ethernet]
+? (192.0.2.44) at f2:0:0:0:0:44 on en0 ifscope [ethernet]
+$ dns-sd -B _services._dns-sd._udp local.
+ 0:07:05.230  Add        3  17 .                    _tcp.local.          _smb
+$ dns-sd -B _smb._tcp local.
+ 0:07:05.230  Add        3  17 local.               _smb._tcp.           Studio mini
+ 0:07:05.230  Add        3  17 local.               _smb._tcp.           Attic
+$ dns-sd -L Studio mini _smb._tcp local.
+ 0:07:05.400  Studio\032mini._smb._tcp.local. can be reached at Studio-mini.local.:445 (interface 17) Flags: 1
+$ dns-sd -L Attic _smb._tcp local.
+ 0:07:05.400  Attic._smb._tcp.local. can be reached at attic.local.:445 (interface 17) Flags: 1
+$ dns-sd -G v4 studio-mini.local
+ 0:07:05.230  Add  40000002      17  Studio-mini.local.                     192.0.2.10                                 120
+$ dns-sd -G v4 attic.local
+ 0:07:05.230  Add  40000002      17  attic.local.                           192.0.2.20                                 120
+$ socketfilterfw --getglobalstate
+Firewall is disabled. (State = 0)
+$ vm_stat
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                              100000.
+Pages inactive:                          390000.
+Pages speculative:                         5000.
+Pages purgeable:                          20000.
+File-backed pages:                       280000.
+$ memory_pressure -Q
+The system has 17179869184 (1048576 pages with a page size of 16384).
+System-wide memory free percentage: 40%
+$ pmset -g batt
+Now drawing from 'UPS Power'
+ -Back-UPS ES 700G (id=12345)	84%; discharging; 1:07 remaining present: true

@@ -1,0 +1,46 @@
+schema_version = 2
+[host]
+name = "example-mini"
+systems_file = "tools/watch/systems.json"
+[storage.internal]
+mount = "/"
+max_used_pct = 80
+[root_wall]
+libexec_dir = "/usr/local/libexec"
+log_dir = "/usr/local/var/log"
+estate_root_bin = "/usr/local/libexec/root-helper"
+required_team = "TEAM000000"
+[[devices]]
+id = "mini"
+role = "host"
+state = "joined"
+tailscale_name = "example-mini"
+ssh_alias = "mini"
+secondary_ts = "example-mini-app"
+primary_host = true
+[[devices]]
+id = "air"
+role = "client"
+state = "joined"
+tailscale_name = "example-air"
+ssh_alias = "air"
+fleet_access = "jobs"
+[[devices]]
+id = "build-mini"
+role = "runnerpool-node"
+state = "joined"
+tailscale_name = "build-mini"
+ssh_alias = "build-mini"
+share_mode = "one-way-share"
+fleet_access = "runnerpool"
+[[devices]]
+id = "lab"
+role = "client"
+state = "joined"
+tailscale_name = "example-lab"
+ssh_alias = "lab"
+[[devices.isolation]]
+from = "mini"
+to = "work-gateway"
+expected = "absent"
+also_named = ["gw-box"]

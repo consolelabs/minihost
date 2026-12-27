@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Build the boards of "Set up another Mac" and of the page of the new Mac, in the folder copy/.
+
+  copy-boards            write every board below
+  copy-boards --check    change nothing, exit 1 when a board is out of step or breaks a rule of wide-boards
+
+Frame, parts, colours and devices come from wide-boards. The home is made up: Noa. The Swift test CopyPageTests looks for the words of the app on these boards.
+They are a page of their own on the live canvas. canvas.json and plan.json name none of them.
+"""
+import json
+import re
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+wb = SourceFileLoader("wide_boards", str(HERE / "wide-boards")).load_module()
+sb, esc, btn, cd, two, sh, ic, dev = wb.sb, wb.esc, wb.btn, wb.cd, wb.two, wb.sh, wb.ic, wb.dev
+OUT, CLOSED, ENTRY = HERE / "copy", "Mini Host cannot set up a real Mac yet", "I have a file from another Mac"
+
+CSS = """
+.cp{display:grid;grid-template-columns:1fr 293px;gap:20px;align-items:start}.cp .cd .rw{padding-left:13px;gap:11px;min-height:50px;align-items:center}.cp .cd .rw>:is(.bx,.lk,.nr){align-self:center;margin:0;padding:0;grid-row:auto}
+.cp .bx.bx{width:18px;min-width:18px;height:18px;border-radius:4.6px;flex:none;display:grid;place-items:center;color:#fff;background:var(--acc)}.cp .bx.no{background:none;box-shadow:inset 0 0 0 1.5px var(--i4)}
+.cp .lk.lk{width:18px;height:22px;flex:none;color:var(--i3);display:grid;place-items:center}.cp .nr{width:22px;height:22px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:11.5px;font-weight:600;color:var(--i2);background:rgba(0,0,0,.055)}.cp .nr.ok{background:var(--okd);color:#fff}
+.cp .tg{font-size:11.5px;color:var(--wa);background:var(--was);border-radius:9px;padding:2px 8px;flex:none}.cp .wd{font-size:11.5px;color:var(--i3);flex:none}
+.cp .tl{flex:none;align-self:center}.cp .tiles .rw+.rw:before{left:77px}
+.cp .pc{display:flex;align-items:center;justify-content:center;gap:16px;height:136px;background:var(--sur);border-radius:12px;margin-bottom:14px}.cp .rt{text-align:center;padding-top:23px}.cp .rt.up{padding-top:0}.cp .rt h3{font-size:16px;font-weight:600;margin:0}.cp .rt p.x{font-size:12px;color:var(--i2);margin:5px 6px 14px}
+.cp .rt .kv{text-align:left;background:var(--sur);border-radius:10px;padding:2px 12px}.cp .rt .go{margin-top:14px;display:grid;gap:7px}.cp .rt small{display:block;font-size:11.5px;color:var(--i3);margin-top:7px}.cp .wa{color:var(--wa);font-size:12px;margin:12px 0 0;text-align:left}.cp .sv{font-size:12px;color:var(--i2);margin:14px 0 0}
+.cp .say2{background:var(--acs);border-radius:11px;padding:11px 13px;font-size:12px;color:var(--i2);margin-bottom:14px}.cp .say2 b{display:block;font-size:13px;font-weight:600;color:var(--i1)}.cp .cm{display:flex;align-items:center;gap:8px;padding:0 13px 10px 46px;font:11px/1.4 ui-monospace,Menlo,monospace;color:var(--i2)}.cp .cm span:first-child{flex:1}
+"""
+
+MINI = dev("mini", .98)
+ARROW = '<svg width="26" height="14" viewBox="0 0 26 14" fill="none" stroke="var(--i3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 7h22M18 2l5 5-5 5"/></svg>'
+TICK = '<svg width="11" height="9" viewBox="0 0 10 8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4.2 3.7 7 9 1"/></svg>'
+LOCK = '<svg width="14" height="14" viewBox="0 0 18 18"><path d="M5.4 8V6.6a3.6 3.6 0 0 1 7.2 0V8" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3.8" y="8" width="10.4" height="7.2" rx="2" fill="currentColor"/></svg>'
+
+# In front of each part, in the colours of the approved drawing: (tile, sign)
+TILE = {
+    "Tools and apps": ("#E88A24", '<path d="M13 7.4v8M9.8 12.4 13 15.6l3.2-3.2M8.4 18.4h9.2"/>'),
+    "Services": ("#2E9E77", '<path d="M8 8h4v4H8ZM14 8h4v4h-4ZM8 14h4v4H8ZM14 14h4v4h-4Z"/>'),
+    "Jobs": ("#1184FE", '<path d="M8.6 9h8.8M8.6 13h8.8M8.6 17h5.4"/>'),
+    "Settings of macOS": ("#5F6672", '<rect x="7" y="8.4" width="12" height="7.6" rx="1.6"/><path d="M10.6 18.6h4.8"/>'),
+    "Network names": ("#6A75EA", '<path d="M7 11.4a8.6 8.6 0 0 1 12 0M9.4 14.2a5.2 5.2 0 0 1 7.2 0M13 17.6h.01"/>'),
+    "Web addresses": ("#4FA9C9", '<circle cx="13" cy="13" r="5.6"/><path d="M7.4 13h11.2M13 7.4c2.8 3.2 2.8 8 0 11.2M13 7.4c-2.8 3.2-2.8 8 0 11.2" stroke-width="1.2"/>'),
+    "Passwords and keys": ("#777C86", '<rect x="8" y="12" width="10" height="6.6" rx="1.8"/><path d="M10 12v-1.6a3 3 0 0 1 6 0V12"/>'),
+    "Your files": ("#0C9A66", '<path d="M7.4 13a5.6 5.6 0 1 0 1.8-4.1M9.4 6.6v2.6h2.6"/>'),
+}
+
+PARTS = (("Tools and apps", "Homebrew packages and apps, 42 in all"), ("Services", "All 9"), ("Jobs", "28 of 35. The other 7 stay on Studio-mini"), ("Settings of macOS", "Sleep, time zone, users, what starts by itself"),
+         ("Network names", "The new Mac gets a name of its own"), ("Web addresses", "They stay on Studio-mini until you move them"))
+NEVER = (("Passwords and keys", "The new Mac asks 1Password for them, after you sign in"), ("Your files", "They come from your backup or from git"))
+TRY = 'minihost copy run "New Mac.minihost" --apply'
+
+
+def tile(name):
+    color, sign = TILE[name]
+    return f'<svg class="tl" width="24" height="24" viewBox="0 0 26 26"><rect width="26" height="26" rx="6.6" fill="{color}"/><g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{sign}</g></svg>'
+
+
+def link(text):
+    return f'<div style="margin-top:12px">{btn(text, None, "link")}</div>'
+
+
+def page(key, title, words, left, right, sheet=""):
+    return wb.frame("home", title, words, "", f'<style>{CSS}</style><div class="cp"><div>{left}</div><div class="rt">{right}</div></div>', key=key, back=True, sheet=sheet)
+
+
+def make(key, parts=PARTS, on=5, waits="3 times", note="", has_vm=True, sheet="", saving=False):
+    rows = (two(n, t, lead=f'<span class="bx{"" if i < on else " no"}">{TICK if i < on else ""}</span>{tile(n)}') for i, (n, t) in enumerate(parts))
+    left = sh("Take along", f"{on} of 6") + cd(*rows, cls="tiles") + sh("Never in the file") + cd(*(two(n, t, lead=f'<span class="lk">{LOCK}</span>{tile(n)}') for n, t in NEVER), cls="tiles")
+    off = btn("Try It in a Virtual Mac First", None, "" if has_vm else "off")
+    right = (f'<div class="pc">{MINI}{ARROW}<span style="opacity:.55">{MINI}</span></div><h3>Studio-mini.minihost</h3><p class="x">One file you can read. Open it on the new Mac and Mini Host shows you the rest, step by step.</p>'
+             f'{wb.kv((("Holds", f"{on} parts"), ("Passwords", "None"), ("Waits for you", waits)))}{note}<div class="go">{btn("Saving...", None, "off") if saving else btn("Save the File...", None, "p")}{off}</div>{"" if has_vm else "<small>Needs a virtual Mac on this Mac, made with lume</small>"}{link(ENTRY)}')
+    return page(key, "Set up another Mac", "Studio-mini stays as it is. Nothing is changed on it", left, right, sheet)
+
+
+STEPS = (("Settings of macOS", "Sleep, time zone and what starts by itself", "Would change"), ("Users", "The accounts of Studio-mini", "Nothing to do"), ("Network", "Sign in to Tailscale to go on", "Open Tailscale"), ("Disks", "The backup disk must be plugged in", "diskutil mount Backup"),
+         ("Passwords", "You sign in to 1Password", "Open 1Password"), ("Tools and apps", "40 from Homebrew", "Would change"), ("Services and jobs", "They start one after the other. 2 of 37 wait for their files", "Waits for files"), ("Check", "Compares this Mac with Studio-mini", "Would change"))
+FACTS = (("Tools and apps", "6 of 42 same"), ("Services", "0 of 9 same"), ("Jobs", "0 of 28 same"), ("Settings of macOS", "4 of 5 same"), ("Network names", "Not read"))
+# The same Mac: only the sign-in to 1Password is never known. And a new Mac where the person did the other stops.
+SAME = tuple((n, t.split(".")[0], "Open 1Password" if n == "Passwords" else "Nothing to do") for n, t, _ in STEPS)
+READY = tuple((n, t.split(".")[0], end if n in ("Settings of macOS", "Passwords", "Tools and apps", "Check") else "Would change" if n == "Services and jobs" else "Nothing to do") for n, t, end in STEPS)
+ALL_SAME = (("Tools and apps", "42 of 42 same"), ("Services", "9 of 9 same"), ("Jobs", "28 of 28 same"), ("Settings of macOS", "5 of 5 same"), ("Network names", "1 of 1 same"))
+
+
+def step(i, name, text, end):
+    needs = end.startswith(("Open ", "diskutil"))
+    lead = f'<span class="nr ok">{TICK}</span>' if end == "Nothing to do" else f'<span class="nr">{i}</span>'
+    right = ('<span class="tg">Needs you</span>' + (btn(end) if end.startswith("Open ") else "")) if needs else f'<span class="wd">{esc(end)}</span>'
+    return two(name, text, right, lead=lead) + (f'<div class="cm"><span>{esc(end)}</span>{btn("Copy")}</div>' if end.startswith("diskutil") else "")
+
+
+def closed(more=""):
+    return f'<div class="say2"><b>{CLOSED}</b>You see what the file would do here. Nothing was changed, and no button on this page changes it.</div>{more}'
+
+
+def look(key, scrolled=False, rows=STEPS, facts=FACTS):
+    waits = sh("Wait for their files", "2") + cd(two("com.noa.photos", "~/home/jobs/photos.sh from https://git.noa.example/noa/home, jobs/photos.sh"), two("com.noa.notes", "~/Library/LaunchAgents/com.noa.notes.plist from your backup"))
+    hand = sh("You do these by hand", "2") + cd('<div class="rw"><span class="n">example/tap/packer, softwareupdate_auto_os</span></div>')
+    steps = sh("8 steps") + cd(*(step(i, *s) for i, s in enumerate(rows, 1)))
+    fine = sum(end == "Nothing to do" for _, _, end in rows)
+    right = f'<div class="pc">{dev("mini", 1.5)}</div><h3>{fine} of 8 need nothing</h3><p class="x">Both Macs side by side: what is the same, and what is not.</p>{wb.kv(facts)}'
+    return page(key, "New Mac", "What it takes to become like Studio-mini", (waits + hand) if scrolled else closed(steps), right).replace('class="rt"', 'class="rt up"')
+
+
+def refused():
+    left = closed('<p class="wa">this Mini Host reads only files with [copy] and format = 1, and this one has "9"</p><p class="note" style="text-align:center;padding:60px 0">This file was not read</p>')
+    return page("copy-refused", "New Mac", "Studio-mini.minihost", left, f'<div class="pc">{dev("mini", 1.5)}</div>').replace('class="rt"', 'class="rt up"')
+
+
+def first():
+    small = "<small>macOS asks once about your local network</small>"
+    body = wb.first_window()
+    assert small in body
+    return body.replace(small, small + f'<div style="margin-top:14px;font-size:12px;color:var(--aci)">{ENTRY}</div>')
+
+
+def boards():
+    sheet = sb.sheet("Try It in a Virtual Mac First", "", sb.words('Put the file into the virtual Mac as "New Mac.minihost", open Terminal there and type this. The Mac in front of you does not change.'),
+                     f'<div class="cp" style="display:block"><div class="cm" style="padding:0 0 4px"><span>{esc(TRY)}</span>{btn("Copy")}</div></div>', buttons=btn("Done", None, "p"), wide=460)
+    unread = tuple((n, "26 read, not all. A folder of jobs is closed." if n == "Jobs" else t) for n, t in PARTS)
+    return {
+        "WideCopyMake": ("Set up another Mac", make("copy-make")),
+        "WideCopyMakeOtherChoice": ("Set up another Mac, another choice than the one that was counted", make("copy-choice", on=6, waits="Counted when you save")),
+        "WideCopyMakeSaving": ("Set up another Mac, the file is being saved", make("copy-saving", saving=True)),
+        "WideCopyMakeSaved": ("Set up another Mac, the file was saved", make("copy-saved", note='<p class="sv">Saved to /Users/noa/Documents/Studio-mini.minihost</p>')),
+        "WideCopyMakeStopped": ("Set up another Mac, jobs not read in full, a secret stopped the file, no virtual Mac", make("copy-stopped", unread, note='<p class="wa">stopped, a secret may be in the file: jobs</p>', has_vm=False)),
+        "WideCopyTry": ("Set up another Mac, the command for a virtual Mac", make("copy-try", sheet=sheet)),
+        "WideCopyLook": ("The new Mac, what the file would do", look("copy-look")),
+        "WideCopyLookEnd": ("The new Mac, scrolled: what waits for files and what you do by hand", look("copy-look-end", True)),
+        "WideCopyLookSame": ("The new Mac is already like the other one", look("copy-look-same", rows=SAME, facts=ALL_SAME)),
+        "WideCopyLookClosed": ("The new Mac is ready, and Mini Host cannot set up a real Mac yet", look("copy-look-closed", rows=READY, facts=FACTS[:4] + ALL_SAME[4:])),
+        "WideCopyRefused": ("The new Mac, the file was refused", refused()),
+        "WideCopyFirst": ("The first window, with the way to a file", first()),
+    }
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    tokens = json.loads((HERE / "tokens.json").read_text())
+    logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
+    bad, new = [], {}
+    for name, (title, body) in boards().items():
+        full = f"{title}: {wb.TODO}"
+        bad += [f"{name}: {f}" for f in wb.faults(name, full, body)]
+        text = sb.PAGE.format(title=esc(title), css=wb.page_css(body), body=body, w=1060, h=720).replace("./support.js", "../canvas/support.js")
+        new[name] = sync.sync_board(name + wb.END, text, sync.css_block(tokens, name), logo, sync.shown_values(tokens, logo))
+    # wide-compare draws this folder with tools/canvas-render, and that reads its list
+    index = json.dumps({"boards": {name + wb.END: {"title": title, "w": 1060, "h": 720} for name, (title, _) in boards().items()}}, indent=1) + "\n"
+    stale = [] if (OUT / "canvas.json").exists() and (OUT / "canvas.json").read_text() == index else ["canvas.json"]
+    stale += [n for n, text in new.items() if not (p := OUT / (n + wb.END)).exists() or p.read_text() != text]
+    stale += [p.name for p in OUT.glob("*" + wb.END) if p.name.removesuffix(wb.END) not in new]
+    if not sys.argv[1:]:
+        OUT.mkdir(exist_ok=True)
+        (OUT / "canvas.json").write_text(index)
+        for name, text in new.items():
+            (OUT / (name + wb.END)).write_text(text)
+    print(*bad, sep="\n", end="\n" if bad else "")
+    print(f"{Path(sys.argv[0]).name}: {len(new)} boards, {len(bad)} faults, " + (f"out of step: {', '.join(stale) or 'none'}" if sys.argv[1:] else "written"))
+    sys.exit(1 if bad or sys.argv[1:] and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

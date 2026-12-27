@@ -1,0 +1,1478 @@
+#!/usr/bin/env python3
+"""Build the boards of the pages "10 Wider": Mini Host shows the whole home. A title says if the app has the board in part.
+
+  wide-boards               write every board below, and Decide on the first page of the canvas
+  wide-boards --check       change nothing, exit 1 when a board is out of step or breaks a rule
+  wide-boards --self-test   break each rule on purpose and see that the check finds it
+  wide-boards --shapes      print every device as numbers. The test DeviceShapeTests of the app compares its own signs with this list
+
+One board for each story of wide/PLACES.md: its title is the story itself, and the stories, the journey and the map of places are read from
+that file, so a board and the text cannot differ. The frame and the parts come from screen-boards, the app icons from
+wide/kinds.html. The devices are the drawings of sign() in device_signs.py. The home is made up: Noa, eight machines. The windows have the class "wide window",
+so screen-boards does not count them, and this script runs the same rules and more.
+"""
+import html
+import json
+import math
+import re
+import sys
+from collections import Counter
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sb = SourceFileLoader("screen_boards", str(HERE / "screen-boards")).load_module()
+CANVAS, END, TODO = sb.CANVAS, sb.END, sb.TODO
+esc, ic, btn, state, sh, cd, two, line, paper, grid, gt = (sb.esc, sb.ic, sb.btn, sb.state, sb.sh, sb.cd, sb.two, sb.line, sb.paper, sb.grid, sb.gt)
+
+sb.NODE |= {"home": ("All machines", "8 machines"), "scan": ("All machines", "Looking..."), "seen": ("All machines", "1 connected"), "one": ("Studio mini", "Mac mini, always on"), "four": ("All machines", "7 machines"), "twelve": ("All machines", "15 machines"), "twenty": ("All machines", "23 machines"), "cluster": ("All machines", "27 machines"), "old": ("All machines", "Not read yet today")}
+CALM, TROUBLE = {}, {"needsYou": 4}
+PARTLY = sb.NODES_DONE.removeprefix(": ")
+# The boards that a state sample of the app draws, by hand: the app has them, with less than the board where canvas/PENDING.md says so
+IN_PART = set("""WideAtHome WideAtHomeAgain WideAtHomeFind WideAtHomeName WideAtHomeNone WideAtHomeOld WideAtHomeOne WideAtHomeRaw WideBackups WideBroken WideCertificate WideFirst WideGoodCopy WideGroups WideGroupsFine WideGroupsUnread WideHub WideLaptop WideLaptopTwoAnswers WideMap
+    WideMapCluster WideMapFour WideMapList WideMapLook WideMapMachine WideMapMoved WideMapNoRouter WideMapOld WideMapOne WideMapService WideMapTwelve WideMapTwenty WideMapWeb WideMemoryFull WideMenu WideNewThing WidePale WidePorts
+    WidePortsNone WidePowerCut WideReport WideReportFirstWeek WideReportGap WideReportMonth WideReportNetwork WideReportNotMeasured WideReportProtection WideRight WideScanHome WideSeen WideServerAway WideStops
+    WideTunnels WideUpdates WideUpdatesOpen WideUps WideUse WideVm WideWayIn WideWifi""".split())
+
+
+# ---------- the devices: the drawings of device_signs.py. The rules stand in BRAND.md, "The drawing of a device"
+SIZE, device = sb.signs.SIZE, sb.signs.device
+INTO = 2   # how deep a cable goes in behind a device, in pixels
+
+
+def size(name, k):
+    """How wide and high a device is, k times its own size"""
+    return SIZE[name][0] * k, SIZE[name][1] * k
+
+
+def dev(name, k, **more):
+    return device(name, size(name, k)[0], **more)
+
+
+def hold(name, **more):
+    """A machine in the holder of a row"""
+    return f'<span class="hold">{sb.signs.held(name, 44, 34, **more)}</span>'
+
+
+# ---------- the app icons. A logo comes from ../signs, the one list of all boards. The others come from the sample
+SAMPLE = (HERE / "wide" / "kinds.html").read_text()
+PICS = json.JSONDecoder().raw_decode(SAMPLE[SAMPLE.index("const P=") + 8:])[0]
+APPS = {"caddy": "Caddy", "photos": "Photos", "db": "Database", "ha": "Home Assistant", "ollama": "Ollama", "img": "Image maker", "files": "Files", "back": "Backups", "wiki": "Wiki", "builds": "Builds", "brew": "Homebrew", "docker": "Docker", "apple": "macOS"}
+LOGO = {"caddy": "Caddy", "ollama": "Ollama", "back": "Backup", "brew": "Upgrade check", "docker": "Docker"}   # the job of signs.json that has this logo
+# A service without a logo has the drawn line sign of its kind on a tile, never a letter: (name, tile, drawing). The app has the same kinds, HomeApp
+LINE = {"solar": ("Solar API", "#E5AE2B", '<circle cx="13" cy="13" r="3"/><path d="M13 6.6v1.4M13 18v1.4M6.6 13H8M18 13h1.4M8.5 8.5l1 1M16.5 16.5l1 1M17.5 8.5l-1 1M9.5 16.5l-1 1"/>'),
+        "chat": ("Assistant family", "#6A75EA", '<path d="M7.4 8.6h11.2v7.2h-6l-3.2 2.8v-2.8h-2Z"/>'), "web": ("Web address", "#A9ADB4", '<circle cx="13" cy="13" r="5.6"/><path d="M7.4 13h11.2M13 7.4c2.8 3.2 2.8 8 0 11.2M13 7.4c-2.8 3.2-2.8 8 0 11.2" stroke-width="1.200"/>'),
+        "ssh": ("SSH", "#6F757E", '<path d="M8 9.4l3.6 3.6L8 16.6M13.4 17h4.8"/>')}
+APPS |= {i: name for i, (name, _, _) in LINE.items()}
+# What a service is for, in one short line
+FOR = {"caddy": "Opens your web addresses", "photos": "Keeps your photos", "db": "Keeps the data of other services", "ha": "Runs your smart home", "ollama": "AI model on this Mac", "files": "Shares your files", "back": "Keeps your backups", "wiki": "Keeps your notes", "solar": "Reads the solar panels", "chat": "The assistant of the family", "ssh": "Sign in from another Mac"}
+IMAGES = {i: re.search(r'url\("([^"]+)"\)', sb.picture(re.search(r"sign-(\w+)", sb.sign(job))[1]))[1] for i, job in LOGO.items()}
+
+
+def app(i, size_=30):
+    """The icon of an app. A picture stands once on a board, in the style of the board"""
+    if i in LINE:
+        return f'<span class="ab" style="--w:{size_}px;background:{LINE[i][1]}"><svg viewBox="0 0 26 26" style="width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round">{LINE[i][2]}</svg></span>'
+    pic = f'<span class="im im-{i}"></span>' if i in IMAGES else re.search(r"<svg.*</svg>", PICS["i-" + i], re.S)[0]
+    ground = m[0] if (m := re.search(r"background:linear-gradient\([^)]*\)", PICS["i-" + i])) else ""
+    return f'<span class="ab{"" if ground else " wh"}" style="--w:{size_}px;{ground}">{pic}</span>'
+
+
+def small(i):
+    """The icon of an app in a row, in the same holder as a machine"""
+    return f'<span class="hold">{app(i, 28)}</span>'
+
+
+# ---------- the style: what screen-boards has, and the parts of the sample
+CSS = f"""{sb.CSS}
+.mh.light{{--side:#FAFAFA;--i2:#3C3C3C;--i3:#676767;--i4:#8A8A8A}}
+.top h1,.sheetpage>h1{{font-weight:600!important}}.sel b,.nav.on,.badge,.seg>span,.b,.big b,.line b,.none b{{font-weight:400!important}}.wide .side{{z-index:3}}.wide .top{{position:relative;z-index:3;background:linear-gradient(var(--win) 50%,transparent)}}
+
+.ab{{--w:30px;width:var(--w);height:var(--w);border-radius:calc(var(--w)*.265);display:grid;place-items:center;flex:none;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18),inset 0 .5px 0 rgba(255,255,255,.5)}}.ab.wh{{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.1)}}
+.ab svg{{width:calc(var(--w)*.6);height:calc(var(--w)*.6)}}.im{{width:calc(var(--w)*.7);height:calc(var(--w)*.7);border-radius:15%;background:center/100% 100% no-repeat}}
+.lit{{background:var(--sur)}}.stage.lit{{background:var(--win)}}
+.hold{{width:46px;height:36px;flex:none;display:grid;place-items:center}}.lead4 .rw+.rw:before{{left:68px}}.rw.in4{{padding-left:68px}}.rw.two .n small{{line-height:1.35}}.wide .rw.two{{min-height:47px}}.rw>.s{{width:134px}}.rw.low>.s{{width:96px}}.kv b .s{{width:92px}}.wide .rw.on .hold{{margin-left:0}}
+.sc{{border-radius:14px;position:relative;overflow:hidden}}.sc>svg.gr{{position:absolute;left:0;top:0}}.sc text,.ch text{{font:12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;fill:var(--i3)}}.sc .w{{fill:var(--wa)}}.sc .md{{text-anchor:middle}}.sc>.dv{{position:absolute}}
+.cb1,.air,.far,.gs{{fill:none;stroke:var(--dvp);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}}.air{{stroke-dasharray:5 5}}.far{{stroke-dasharray:.1 5}}.gs{{stroke-dasharray:2 7}}.cab .was{{stroke:var(--dvb)}}.cab .hot{{stroke:var(--acc);stroke-width:2;stroke-dasharray:.1 6}}
+.ln2{{fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round}}.ln2.bg{{stroke:var(--win);stroke-width:4.5}}.ln2.bad{{stroke:var(--wad);stroke-dasharray:.1 5}}
+.note{{font-size:12px;line-height:1.5;color:var(--i3)}}.note b{{font-weight:600;color:var(--i1)}}.box{{background:var(--sur);border-radius:12px;padding:14px 16px}}.box h3,.h3{{font-size:13px;font-weight:600;color:var(--i1);margin:0 0 2px;line-height:1.35}}
+.tb3{{width:100%;border-collapse:collapse;font-size:12px}}.tb3 th{{text-align:left;font-weight:400;color:var(--i3);padding:0 14px 6px 0}}.tb3 td{{padding:7px 14px 7px 0;border-top:1px solid var(--ln);vertical-align:top;color:var(--i2);line-height:1.4}}.tb3 td:first-child{{color:var(--i1)}}.tb3.mid td{{vertical-align:middle}}
+.lead5 .rw+.rw:before{{left:68px}}.ub{{width:210px;height:6px;border-radius:4px;background:var(--sub);flex:none;overflow:hidden}}.ub i{{display:block;height:6px;border-radius:4px;background:var(--acc)}}.uv{{width:88px;white-space:nowrap;text-align:right;font-size:12px;color:var(--i2);font-variant-numeric:tabular-nums;flex:none}}.po{{font:12px ui-monospace,Menlo,monospace;color:var(--i2);width:48px;text-align:right;flex:none}}
+.lgd{{display:flex;gap:16px;font-size:11.5px;color:var(--i3);font-weight:400}}.lgd i{{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px}}
+.stage{{position:absolute;left:221px;top:0;right:0;bottom:0;z-index:1}}.stage>*{{position:absolute}}.cab{{left:0;top:0;overflow:visible;pointer-events:none}}.tn{{display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);white-space:nowrap}}.tn b{{font-size:12.5px;font-weight:600;line-height:1.25;padding:0 7px;border-radius:6px}}.tn.me b{{background:var(--sub)}}.fld{{border-radius:12px;background:var(--sub)}}.tn.un b{{color:var(--i3)}}
+.shelf{{display:flex;gap:8px;padding:6px 8px;border-radius:14px;background:var(--sur);transform:translateX(-50%)}}.ap{{position:relative}}.ap.far{{opacity:.28}}.ap.me .ab{{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--i3)}}.bd2{{position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:9px;background:var(--wad);box-shadow:0 0 0 2px #fff}}
+.shelf.low{{gap:5px;padding:4px 5px;border-radius:9px}}.shelf.low[data-gap="3"]{{gap:3px;padding:4px 3px}}.shelf em{{font:11px/1 -apple-system,sans-serif;color:var(--i3);align-self:center;min-width:18px;text-align:center}}.shelf.low em{{font-size:10px;min-width:13px}}.tn b{{max-width:100%;overflow:hidden;text-overflow:ellipsis}}.tn.two b{{white-space:normal;text-align:center}}.also .sh{{margin-top:0}}.wide .also .rw.two{{min-height:40px}}.also .s{{width:auto!important}}.also small{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.also .n{{min-width:0}}.tn .s{{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}}.tn .s .dot{{display:inline-block;margin-right:6px}}
+.ap.out .ab{{filter:grayscale(1) opacity(.42)}}
+.nm{{font-size:11px;line-height:16px;padding:0 7px;border-radius:6px;background:var(--sur);white-space:nowrap;transform:translateX(-50%)}}.plug{{fill:var(--i4)}}
+.go1{{left:0;top:0;width:9px;height:9px;border-radius:9px;background:var(--acc);box-shadow:0 0 0 1.5px #fff;offset-distance:46%;animation:go 1.8s linear -.8s infinite}}@keyframes go{{from{{offset-distance:0}}to{{offset-distance:100%}}}}@media(prefers-reduced-motion:reduce){{.go1{{animation:none}}}}
+.bak{{width:22px;font-size:24px;line-height:1;color:var(--i2);margin:0 2px 4px -4px;text-align:center;flex:none}}.wide .top .q.dq{{display:flex}}.flt{{display:flex;flex-wrap:wrap;gap:6px;margin:1px 0 12px}}.flt span{{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:9px;background:var(--sur);font-size:12px;white-space:nowrap}}.flt span.on{{background:var(--sub);font-weight:600}}.flt em{{font-style:normal;font-weight:400;color:var(--i3)}}
+.wide .dv4 .rw.two{{min-height:50px;gap:12px}}.dv4 .rw+.rw:before{{left:60px!important}}.dh{{width:36px;height:36px;flex:none;display:grid;place-items:center}}.lk{{width:82px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--i3);white-space:nowrap;flex:none}}.sig.gy{{gap:1.5px;height:12px;flex:none}}.wide .sig.gy i{{width:3px;margin:0;flex:none}}.sig.gy i.y{{background:var(--i3)}}.arw{{color:var(--i3);font-size:15px;flex:none}}.pic{{height:150px;display:grid;place-items:center;border-radius:10px;background:var(--sur);margin:14px 0}}.glass.mid{{text-align:center}}.glass.mid .kv,.glass.mid .ask{{text-align:left}}.mid h3{{font-size:16px;font-weight:600}}.mid small{{display:block;font-size:12px;color:var(--i3);margin-top:2px}}.mid>.s{{justify-content:center;width:auto!important;margin:6px 0 13px}}.fld2{{display:block;height:30px;border-radius:8px;background:var(--win);box-shadow:inset 0 0 0 1px var(--acc),0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent);font-size:13px;line-height:30px;padding:0 10px;margin:14px 0 10px}}
+.ins{{display:flex;align-items:center;gap:6px;flex:none}}.ins em{{font:11px -apple-system,sans-serif;color:var(--i3)}}.stp{{width:128px;flex:none;display:flex;justify-content:flex-end}}.stp.bt .b{{width:128px;justify-content:center}}
+.seg.n0{{margin:0;background:var(--sub)}}.wide .top .q{{display:none}}
+.tray{{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:12px;background:var(--sur);font-size:12px;color:var(--i2);white-space:nowrap}}.tray .b{{margin:-1px -8px -1px 8px}}
+.glass{{position:absolute;right:12px;top:74px;width:280px;max-height:634px;overflow:hidden;box-sizing:border-box;z-index:4;border-radius:14px;padding:18px;background:var(--win);box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 6px 28px rgba(0,0,0,.1);font-size:12.5px}}.gh{{display:flex;gap:11px;align-items:center;padding-right:20px}}.gh h3{{font-size:16px;font-weight:600;line-height:1.25}}
+.glass p{{color:var(--i2);margin:10px 0 11px;line-height:1.45}}.wp h4{{font-size:11.5px;font-weight:400;color:var(--i3);margin:13px 0 5px}}.glass h4{{font-size:12px;font-weight:600;color:var(--i1);margin:18px 0 7px}}.glass h4 em{{font-style:normal;font-weight:400;color:var(--i3);margin-left:6px}}.bck{{color:var(--acc);font-size:12.5px;margin:-3px 0 11px}}.pl{{background:var(--sur);border-radius:10px;overflow:hidden}}.pr2,.pr1{{position:relative;display:flex;align-items:center;gap:10px;padding:0 12px;height:44px}}.pr2 .n,.pr1 .n{{flex:1;min-width:0;font-size:12.5px;line-height:1.25;color:var(--i1)}}.pr2 small{{display:block;font-size:11px;color:var(--i3);white-space:nowrap}}.pr1{{height:32px;padding:0 10px}}.pl>*+*:before{{content:"";position:absolute;left:48px;right:0;top:0;border-top:1px solid var(--ln)}}.pl>.pr1+.pr1:before,.pl>.opn+.pr1:before{{left:40px}}.pl>.opn:before{{display:none}}.pl .k{{color:var(--i3)}}.opn{{padding:0 10px 10px 40px}}.glass .kv p:first-child{{border-top:none}}.opn .kv,.glass .opn .kv{{background:none;padding:0}}.opn .b{{width:100%;justify-content:center}}.mns{{display:flex;flex-wrap:wrap;gap:9px 4px}}.mn{{display:flex;flex-direction:column;align-items:center;width:48px;font-size:11px;line-height:1.2;text-align:center;color:var(--i2);gap:4px}}.xx{{position:absolute;right:11px;top:10px;width:20px;height:20px;border-radius:10px;display:grid;place-items:center;color:var(--i3);background:var(--sub)}}
+.glass .kv p{{margin:0;font-size:12px;color:var(--i3)}}.glass>.kv{{background:var(--sur);border-radius:10px;padding:3px 12px}}.kv b .s{{color:var(--i1)}}.glass .go,.wp .go{{display:grid;gap:7px;margin:9px 0 2px}}.glass .go .b,.wp .go .b{{height:28px;justify-content:center}}
+.wide .pn{{width:276px}}.pc.wp{{padding:0;overflow:hidden}}.hero{{height:164px;display:grid;place-items:center;background:var(--sur)}}.pin{{padding:4px 14px 15px;font-size:12.5px}}.pin h2{{font-size:16px;font-weight:600}}.pin p.x{{margin:7px 0 0;color:var(--i3);line-height:1.45}}
+.mem{{display:flex;height:26px;border-radius:7px;background:var(--sub);overflow:hidden;gap:1.5px;font-size:11px;margin-bottom:4px}}.mem i{{display:grid;place-items:center;font-style:normal;background:var(--acc);color:#fff}}.mem i.la{{background:var(--lvb);color:var(--i1)}}.mem i.hi{{background:var(--lvw);color:var(--i1)}}.mem em{{flex:1;display:grid;place-items:center;font-style:normal;color:var(--i2)}}
+.bk{{border-collapse:collapse;width:100%;font-size:12.5px}}.bk th{{font-weight:400;color:var(--i3);font-size:11.5px;text-align:left;padding:9px 8px 7px}}.bk td{{padding:6px 8px;border-top:1px solid var(--ln);white-space:nowrap}}.bk td:first-child,.bk th:first-child{{padding-left:12px}}.bk .m{{display:flex;align-items:center;gap:10px;font-size:13px}}.bk .s{{color:var(--i2)}}.bk .s.no{{color:var(--i3)}}.s.no .dot{{background:none;box-shadow:inset 0 0 0 1.2px var(--i4)}}.bk em{{font-style:normal;color:var(--i3);margin-left:6px;font-size:12px}}
+.sig{{display:inline-flex;align-items:flex-end;gap:2px;height:13px}}.sig i{{width:3.5px;border-radius:1.5px;background:var(--dvb)}}.sig i.y{{background:var(--okd)}}.sig.w i.y{{background:var(--wad)}}.ring text{{font:600 10px -apple-system,sans-serif;fill:var(--i1)}}
+.g3{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch;margin-bottom:16px}}.g3 .cd{{padding:12px 12px 4px;margin:0;display:flex;flex-direction:column}}.g3 .h3{{font-weight:400}}.ur{{display:flex;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--ln);font-size:12.5px}}.ur small{{display:block;color:var(--i3);font-size:11.5px}}.ur .n{{flex:1;min-width:0}}
+.wide.first{{background:var(--win);display:grid;place-items:center;text-align:center;position:relative}}.first>.lights{{position:absolute;left:8px;top:8px}}.first h1{{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:38px 0 6px}}.first p{{font-size:14px;line-height:1.5;color:var(--i2);max-width:430px;margin:0 auto 20px}}.first .b{{height:36px;padding:0 22px;font-size:14px;border-radius:10px}}.first small{{display:block;margin-top:16px;font-size:12px;color:var(--i3)}}"""
+
+
+def page_css(body):
+    used = sorted(set(re.findall(r'class="im im-(\w+)"', body)))
+    day = "\n.day .dh{width:auto;height:auto;display:flex;align-items:baseline}" if 'class="day"' in body else ""   # a picture of the old pages: here .dh is a device
+    return CSS + "".join(f"\n.im-{i}{{background-image:url({IMAGES[i]})}}" for i in used) + day + sb.pictures(body)
+
+
+# ---------- the text file: every table of PLACES.md, by its heading
+def tables(text):
+    """{heading: [row, ...]}, the head of a table is its first row"""
+    found, section = {}, ""
+    for row in text.splitlines():
+        if row.startswith("## "):
+            section = row[3:].strip()
+        elif row.startswith("|") and not re.match(r"\|[-| ]+\|$", row):
+            found.setdefault(section, []).append([re.sub(r"[`*]|\[([^\]]*)\]\([^)]*\)", r"\1", c).strip() for c in row.strip("|").split("|")])
+    return found
+
+
+PLACES = tables((HERE / "wide" / "PLACES.md").read_text())
+JOURNEY, STORIES = PLACES["The journey"][1:], PLACES["The 20 stories"][1:]
+KINDS = PLACES["One app, no page for \"kinds\""][1:]
+story_title = lambda want: f"{want[0].upper()}{want[1:]}: {TODO}"
+
+
+def table(head, rows, widths=(), cls=""):
+    """A cell that starts with < is a picture"""
+    cols = "".join(f'<col style="width:{w}">' for w in widths)
+    cell_ = lambda c: c if c.startswith("<") else esc(c)
+    return f'<table class="tb3 {cls}">{cols}<tr>{"".join(f"<th>{esc(h)}</th>" for h in head)}</tr>' + "".join("<tr>" + "".join(f"<td>{cell_(c)}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+
+
+def cable(d, hot=False, wide=2.4):
+    return f'<path class="cb1{" hot" if hot else ""}" d="{d}"{f""" style="stroke-width:{wide:g}" """.rstrip() if wide != 2.4 else ""}/>'
+
+
+def text(x, y, words, cls=""):
+    return f'<text x="{x}" y="{y}"{f""" class="{cls}" """.rstrip() if cls else ""}>{esc(words)}</text>'
+
+
+def scene(w, h, svg="", *placed):
+    """A picture on the light ground. placed: (device, x of its middle, y of its foot, its width and height)"""
+    put = "".join(re.sub(r'style="', f'style="left:{x - a / 2:.1f}px;top:{y - b:.1f}px;', d, count=1) for d, x, y, (a, b) in placed)
+    return f'<div class="sc lit" style="width:{w}px;height:{h}px"><svg class="gr" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{svg}</svg>{put}</div>'
+
+
+def put(name, x, y, k, **more):
+    return dev(name, k, **more), x, y, size(name, k)
+
+
+# ---------- how things are shown. One storage box carries every attribute
+REACH = ("This Mac only", "Your home", "The internet")
+
+
+def store(k=1.35, flow=30, age=0, reach=None, sure=2, step=5, plug=True):
+    """The storage box with its attributes, on a ground of 210 by 146. sure: 2 read, 1 a guess, 0 not known. step: how far the scan is"""
+    name, x, y = "nas" if step >= 2 and sure else "any", 100, 122
+    w, h = size(name, k)
+    out = ""
+    if reach is not None:
+        for i in (2, 1, 0):
+            on, hot = i == reach, i == 2
+            out += (f'<ellipse cx="{x}" cy="{y - 16}" rx="{w * .56 + i * 15:.0f}" ry="{20 + i * 7}" fill="{("var(--was)" if hot else "var(--acs)") if on else "none"}" '
+                    f'stroke="{("var(--wad)" if hot else "var(--lvb)") if on else "var(--dvb)"}" stroke-width="{1.6 if on else 1}"/>')
+    if plug and step >= 5 and sure:
+        d = f"M{x + w / 2 - INTO:.0f} {y - 24}C{x + w / 2 + 22:.0f} {y - 24} {x + w / 2 + 22:.0f} {y + 4} 210 {y + 4}"
+        out += f'<path class="gs" d="{d}"/>' if sure == 1 else cable(d, flow > 50, 1.6 + flow * .05)
+    return scene(210, 146, out, (dev(name, k, fade=max(.4, 1 - age * .045)), x, y, (w, h))).replace('class="sc lit"', 'class="sc"')
+
+
+def cell(pic, word, kind, under):
+    return f'<div><div class="sc lit" style="display:grid;place-items:center;height:150px">{pic}</div><div style="margin:7px 4px 0">{state(word, kind)}</div><div class="note" style="margin:0 4px">{esc(under)}</div></div>'
+
+
+def level_board(title, lead, rows):
+    out = ""
+    for name, rule, cells in rows:
+        out += (f'<div style="display:grid;grid-template-columns:150px repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;align-items:start"><div style="padding-top:8px"><div class="h3">{esc(name)}</div><p class="note">{esc(rule)}</p></div>'
+                + "".join(cell(store(**{"plug": False, **a}), w, k, u) for a, w, k, u in cells) + "</div>")
+    return paper(f"{title}: {TODO}", lead, out, 1060, 92 + len(rows) * 228)
+
+
+def rule_art():
+    k = 3.2
+    ring = "".join(f'<ellipse cx="115" cy="78" rx="{40 + i * 27}" ry="{14 + i * 9}" fill="{"var(--acs)" if i == 1 else "none"}" stroke="{"var(--lvb)" if i == 1 else "var(--dvb)"}" stroke-width="1.500"/>' for i in (2, 1, 0))
+    shelf_ = '<rect x="17" y="95" width="62" height="20" rx="7" fill="var(--win)"/>' + "".join(f'<rect x="{21 + i * 14}" y="99" width="12" height="12" rx="3.500" fill="{c}"/>' for i, c in enumerate(("var(--lvb)", "var(--okd)", "var(--lvw)", "var(--dvp)"))) + text(88, 110, "4 apps inside")
+    return (
+        ("What it is", "Its own sign, the same in every place. Sizes only say the kind.", "", put("mini", 42, 92, .7), put("nas", 112, 92, .7), put("book", 185, 92, .7)),
+        ("Is it alive", "A dot and a word below the name. The drawing stays the same.", text(62, 114, "Up", "md") + text(168, 114, "Asleep", "md"), put("book", 62, 88, .7), put("book", 168, 88, .7)),
+        ("How full", "A number, in words. Amber from 90%.", text(62, 114, "34%", "md") + text(168, 114, "93%", "md w"), put("nas", 62, 90, 1), put("nas", 168, 90, 1)),
+        ("How much runs through", "The cable gets thicker and brighter.", cable("M20 40H210", False, 1.6) + cable("M20 80H210", True, 6.6) + text(20, 26, "2 GB a day") + text(20, 106, "96 GB a day")),
+        ("How old", "The older it is, the paler it gets. Words say how old.", text(42, 114, "now", "md") + text(116, 114, "a week", "md") + text(190, 114, "2 weeks", "md"), *(put("nas", x, 88, .78, fade=1 - a) for x, a in ((42, 0), (116, .34), (190, .6)))),
+        ("What it hangs on", "A cable, or it stands on its shelf.", cable("M84 66H148") + shelf_, put("mini", 48, 84, .85), put("router", 184, 77, .8)),
+        ("Who can reach it", "The ring it stands on: this Mac, your home, the internet.", ring, put("mini", 115, 95, .9)),
+        ("How sure", "A clear drawing was read. A dashed box is not known, a broken line is a guess.", '<path class="gs" d="M112 0C112 40 168 20 168 56"/>' + text(62, 114, "read", "md") + text(168, 114, "not known", "md"), put("pc", 62, 88, .9), put("any", 168, 88, .8)))
+
+
+def rules_board():
+    cards = "".join(f'<div>{scene(230, 122, svg, *things)}<div style="margin:9px 4px 0"><div class="h3">{i + 1}. {esc(name)}</div><p class="note">{esc(words)}</p></div></div>' for i, (name, words, svg, *things) in enumerate(rule_art()))
+    never = "".join(f'<div class="box"><div class="h3">{esc(a)}</div><p class="note">{esc(b)}</p></div>' for a, b in (
+        ("The same rule everywhere", "The map, a row, the side panel, the menu bar and a report use the same drawings. You learn them once."),
+        ("A drawing never shows more than was read", "No cable without a link that was seen, no clear drawing before the thing said what it is."),
+        ("Colour only where it says something", "Green, blue and amber are dots and cables. A calm home has almost no colour.")))
+    return paper(f"Eight rules, each attribute has one way to show: {TODO}", "You do not read a table of numbers. You look at the thing and you know.", f'<div style="display:grid;grid-template-columns:repeat(4,230px);gap:24px 24px">{cards}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px">{never}</div>', 1060, 680)
+
+
+def levels():
+    used_ = lambda p: f"{p * .12:.1f} of 12 TB used"
+    return {
+        "WideLevels": level_board("One thing, each attribute from low to high", "The same storage box. In each line only one attribute changes, all others stay as they are.", (
+            ("Is it alive", "The dot, and the word next to it.", (({}, "Asleep", "mute", "A gray dot, the drawing stays as it is"), ({}, "Up", "", used_(62)), ({}, "Disk 3 is wearing out", "warn", "The panel says which disk"), ({"sure": 0}, "Not known", "mute", "It answers, but not what it is"))),
+            ("How full", "The number, in words. Amber from 90%.", (({}, "Up", "", used_(6)), ({}, "Up", "", used_(40)), ({}, "Up", "", used_(75)), ({}, "Nearly full", "warn", used_(94)))),
+            ("How much runs through", "The cable gets thicker, from half of the line on also blue.", (({"plug": True, "flow": 0}, "Up", "", "Nothing runs"), ({"plug": True, "flow": 25}, "Up", "", "12 MB in a second"), ({"plug": True, "flow": 62}, "Up", "", "64 MB in a second"), ({"plug": True, "flow": 100}, "Up", "", "110 MB in a second, all it can"))))),
+        "WideLevelsTwo": level_board("One thing, from low to high, part two", "Age, reach and how sure we are. These three are often forgotten, and then a drawing lies.", (
+            ("How old", "Paler up to two weeks. The row says the age in words.", (({}, "Up", "", "Seen just now"), ({"age": 3}, "Seen 3 days ago", "mute", used_(62) + " then"), ({"age": 7}, "Seen 7 days ago", "mute", used_(62) + " then"), ({"age": 14}, "Seen 14 days ago", "mute", "It may be gone"))),
+            ("Who can reach it", "The ring under the thing. Only the internet is amber.", (({"reach": 0}, REACH[0], "", "Nobody else can ask it"), ({"reach": 1}, REACH[1], "", "Everything in the same network"), ({"reach": 2}, REACH[2], "warn", "The router lets it in, read there"), ({"reach": None}, "Not known", "mute", "No ring: nobody read it"))),
+            ("How sure", "Clear was read. A broken line is a guess, a dashed box is not known.", (({"plug": True}, "Up", "", used_(62) + ", read"), ({"plug": True, "sure": 1}, "Up", "", "About 7 of 12 TB, a guess"), ({"plug": True, "step": 3}, "Up", "", "A storage box, no numbers yet"), ({"sure": 0}, "Not known", "mute", "192.0.2.50 answers"))))),
+    }
+
+
+STEPS = (("Something is there", "An address answers", "A dashed box, the same for every kind", "Something new", "Not known", "mute"), ("What it is", "It says its name and its maker", "Its drawing comes, the dot is still gray", "Attic NAS", "Reading...", "mute"),
+         ("Is it alive", "It answers a second time", "The dot gets its colour", "Attic NAS", "Up", ""), ("Its numbers", "The reader that you allowed", "The numbers come up, in words", "Attic NAS", "Up", ""), ("Its cables", "Two things that were seen together", "A cable to the router", "Attic NAS", "Up", ""))
+
+
+def lead_row(lead, name, under, *right, cls="two"):
+    said = f"<small>{esc(under)}</small>" if under else ""
+    return f'<div class="rw {cls}">{lead}<span class="n">{esc(name)}{said}</span>{"".join(right)}</div>'
+
+
+def scan_board():
+    under = ("192.0.2.50 answers on your network", "Storage box", "Storage box", "Storage box, 7.4 of 12 TB used", "Storage box, 7.4 of 12 TB used, on the router")
+    cards = rows = ""
+    for i, (name, read, shown_, called, word, kind) in enumerate(STEPS):
+        cards += (f'<div><div class="sc lit" style="display:grid;place-items:center;height:150px">{store(1.2, step=i + 1, flow=20)}</div><div style="margin:9px 4px 0"><div class="h3">{i + 1}. {esc(name)}</div><p class="note">{esc(read)}.</p><p class="note"><b style="font-weight:400">{esc(shown_)}.</b></p></div></div>')
+        rows += lead_row(hold("nas" if i else "any"), called, under[i], state(word, kind))
+    foot = '<p class="note" style="margin:2px 12px 0">When the scan stops at a step, the sign stays at that step. It is not wrong, it only says less. A step never goes further than what was read.</p>'
+    return paper(f"The five steps of a scan: {TODO}", "It draws what it knows at once and does not wait for the end. Every thing comes in the same five steps.", f'<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:24px">{cards}</div>{sh("The same steps in a list", "one row, it changes in place")}{cd(rows, cls="lead4")}{foot}', 1060, 700)
+
+
+def kv(rows):
+    """A value that starts with < is a light and its word"""
+    return '<div class="kv" style="margin:0">' + "".join(f"<p>{esc(a)}<b>{b if b.startswith('<') else esc(b)}</b></p>" for a, b in rows) + "</div>"
+
+
+def lined(*rows):
+    """Lines of text without a value"""
+    return "".join(f'<div style="border-top:1px solid var(--ln);padding:6px 0;font-size:12px">{esc(r)}</div>' for r in rows)
+
+
+def go(*labels, main=True):
+    """Buttons under each other, the first is the main one"""
+    return f'<div class="go">{"".join(btn(b, None, "p" if main and not i else "") for i, b in enumerate(labels))}</div>' if labels else ""
+
+
+def glass(title, word, kind, words, *parts, lead="", back="", style=""):
+    """The panel beside the map. back: the machine that the service runs on"""
+    return (f'<aside class="glass" style="{style}"><span class="xx">{ic("cross", 10)}</span>{f"""<div class="bck">‹ {esc(back)}</div>""" if back else ""}<div class="gh">{lead}<div><h3>{esc(title)}</h3>{state(word, kind)}</div></div>{f"<p>{esc(words)}</p>" if words else ""}{"".join(parts)}</aside>')
+
+
+def minis(title, names, count=False):
+    """The services in the panel: one row for each, with its whole name and what it is for"""
+    rows_ = "".join(f'<div class="pr2">{app(i, 26)}<span class="n">{esc(APPS[i])}{f"<small>{esc(FOR[i])}</small>" if i in FOR else ""}</span><span class="k">›</span></div>' for i in names)
+    return f'<h4>{esc(title)}{f"<em>{len(names)}</em>" if count else ""}</h4><div class="pl">{rows_}</div>'
+
+
+def addresses(title, rows, opened="", facts=(), count=True):
+    """The web addresses of one domain. The open one shows its facts in place"""
+    out = "".join(f'<div class="pr1">{app(i, 20)}<span class="n">{esc(name)}</span><span class="k"{" style=transform:rotate(90deg)" if name == opened else ""}>›</span></div>' + (f'<div class="opn">{kv(facts)}<div class="go">{btn("Open in Browser")}</div></div>' if name == opened else "") for i, name in rows)
+    return f'<h4>{esc(title)}{f"<em>{len(rows)}</em>" if count else ""}</h4><div class="pl">{out}</div>'
+
+
+face = lambda i: f'<span style="width:64px;flex:none;display:grid;place-items:center">{sb.signs.held(i, 64, 46)}</span>'
+h4 = lambda t, words="": f'<h4>{esc(t)}</h4>{f"""<div style="font-size:12px;line-height:1.45">{esc(words)}</div>""" if words else ""}'
+
+
+def places_board():
+    on_map = f'<div class="sc lit" style="height:216px;display:grid;place-items:center"><div style="display:grid;justify-items:center">{store(1.45, flow=40)}<div style="font-size:12.5px;font-weight:600;margin-top:2px">Attic NAS</div>{state("Disk 3 is wearing out", "warn")}</div></div>'
+    row = cd(lead_row(hold("nas"), "Attic NAS", "Synology DSM 7.2, 7.4 of 12 TB", state("Disk 3 is wearing out", "warn")), cls="lead4")
+    side_ = f'<div style="width:276px">{machine_pane("nas", "Disk 3 is wearing out", "All data is safe today. Order a disk, then swap it.", h4("Disks") + kv((("Disk 1, 2 and 4", state("Good", "")), ("Disk 3", state("Wearing out", "warn")), ("Space", "7.4 of 12 TB"))) + go("Show the Disk to Order..."), "warn")}</div>'
+    menu = (f'<div class="sc" style="height:226px;background:var(--acs)"><div class="mbar"><b>Finder</b><span>File</span><span style="margin-left:auto;display:flex;gap:14px;align-items:center">{sb.BAR_ICON}<span>21:40</span></span></div>'
+            f'<div class="menu" style="right:20px;top:34px;width:300px">{sb.mi("One thing at home needs a look", "warn", "", "off")}<hr><div class="mi" style="height:44px">{hold("nas")}<span style="flex:1;line-height:1.3">Attic NAS<span style="display:block">{state("Disk 3 is wearing out", "warn")}</span></span><span class="k">›</span></div><hr>{sb.mi("Open Home", "home", "⌘1")}{sb.mi("Overview", "overview", "⌘O")}</div></div>')
+    where = lambda t, u, body: f'<div><div class="h3" style="margin-left:4px">{esc(t)}</div><p class="note" style="margin:0 4px 9px">{esc(u)}</p>{body}</div>'
+    said = table(("Attribute", "Map", "Row", "Panel", "Menu bar"), (
+        ("What it is", "Its sign", "The same, small", "The same, large", "The same, small"), ("Is it alive", "Dot and word", "Dot and word", "Dot and word", "Only when wrong"), ("How full", "Not there", "Number", "Number", "Not there"),
+        ("Hangs on", "The cable", "Not there", "A line of text", "Not there"), ("How old", "Paler", "Paler, words", "A line of text", "Paler, words")), ("18%", "22%", "20%", "20%", "20%"))
+    left = where("On the map", "Where it stands and what it hangs on.", on_map) + '<div style="height:20px"></div>' + where("In a list row", "To compare many things.", row) + where("In the menu bar", "Only what is wrong, one line each.", menu)
+    right = where("In the side panel", "All that was read, and one button.", side_) + ''
+    return paper(f"The same thing in four places: {TODO}", "One drawing, one dot, one word. Only the amount of text is different.", grid("1fr 1fr", f"<div>{left}</div>", f"<div>{right}</div>", gap="26px") + f'<div style="height:20px"></div>{gt("What each place shows")}{said}', 1060, 1010)
+
+
+def tray(words, button=""):
+    return f'<span class="tray">{esc(words)}{btn(button) if button else ""}</span>'
+
+
+# ---------- the eight states of one thing: the machine sm-thing of the simulator
+THING = (
+    ("not seen", "Nothing is drawn", "There is no gray place and no word about it. The app does not say what it did not find.", None, "", ""),
+    ("seen", "Something answers", "A dashed box, a dotted line and a name that says it is not known.", {"step": 1}, "Not known", "mute"),
+    ("known", "It said what it is, or you did", "Its own drawing. The dot is gray until it answers again.", {"step": 2}, "Reading...", "mute"),
+    ("read", "Its numbers were read", "The dot, the word and the numbers.", {"step": 4}, "Up", ""),
+    ("linked", "A cable was seen", "A cable to each thing that it was seen with.", {"step": 5, "flow": 30}, "Up", ""),
+    ("old", "It did not answer this time", "Paler, and its dot is gray. The word says how old.", {"step": 5, "age": 8, "flow": 0}, "Seen 3 hours ago", "mute"),
+    ("gone", "It stays away for 14 days", "It leaves the map. In the list it stands under Gone, like here, until you remove it.", {"step": 2, "age": 14, "plug": False}, "Gone since 9 December", "mute"),
+    ("not ours", "You said: it is not mine", "It leaves the map and is not read any more. In the list it stands under Not yours, so it can come back.", {}, "Not yours", "mute"))
+
+
+def states_board():
+    cells = ""
+    for name, when, shown_, how, word, kind in THING:
+        pic = store(**how) if how else tray("Not yours: 1") if how is not None else ""
+        cells += (f'<div><div class="sc lit" style="height:150px;display:grid;place-items:center">{pic}</div><div style="margin:9px 4px 0"><div class="h3">{esc(name[0].upper() + name[1:])}</div>'
+                  f'<p class="note"><b style="font-weight:400">{esc(when)}.</b></p><p class="note">{esc(shown_)}</p>{f"""<div style="margin-top:4px">{state(word, kind)}</div>""" if word else ""}</div></div>')
+    rule = '<div class="box" style="margin-top:22px"><div class="h3">The rule of this machine</div><p class="note">A drawing never shows more than was read. The simulator checks it after every step: no clear drawing before the thing or you said what it is, no cable before a link, and nothing at all for what is not yours.</p></div>'
+    return paper(f"The eight states of a thing: {TODO}", "The machine sm-thing of the simulator. Every thing at home is in one of these states, on every page.", f'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px 16px">{cells}</div>{rule}', 1060, 770)
+
+
+# ---------- the home map: what the person knows as a computer or a server. All else stands in the card below it
+W, SKY = 839, 66   # SKY: where the cable of the internet starts, under the head of the page
+NEAR = W - 280 - 28   # beside the side panel: 280 wide, 12 from the edge of the window and 16 from the map
+FEW = 4   # up to so many machines stand in their full size, more of them at 72%
+ROOM = 12   # more machines than that: all of one kind are one tile
+BUS = 214   # the line from which the cables of the first row go down
+
+
+def is_known(i, d):
+    """A machine of the map. A UPS and a hub are no computers, and a thing without a kind has no place there"""
+    return i not in ("router", "mesh", "vps", "ups", "hub") and d.get("sign", i) != "any"
+
+
+def spots(t, near=False):
+    """Every place of the map, from the number of machines alone. near: a panel is open. HomeLayout of the app has the same numbers"""
+    on = [i for i, d in t.items() if is_known(i, d)]
+    many = len(on) > FEW
+    k, icon, gap = (((1, 30, 8), (.72, 18, 5)), ((.8, 20, 5), (.6, 13, 3)))[near][many]
+    wide = NEAR if near else W
+    first = len(on) if len(on) <= 6 else 4 if len(on) <= 8 else 6   # an even number, so the cable of the second row has a way through the middle
+    pitch = min(146, 526 / first) if near else min(200, 816 / first)
+    rx = 331 if near else 420
+    rows = [r for r in (on[:first], on[first:]) if r]
+    mid, line = min(rx, wide - first * pitch / 2), 165 - size("router", k)[1] / 2
+    at = dict(k=k, icon=icon, gap=gap, pitch=pitch, net=rx, mid=mid, line=line, router=(rx, 165), mesh=(476 if near else 690, line + size("mesh", k)[1] / 2), vps=(72 if near else 80, line + size("vps", k)[1] / 2), row={}, bus=[])
+    y = BUS
+    for n, row in enumerate(rows):
+        at["bus"].append(y)
+        foot = y + 18 + 78 * k
+        for c, i in enumerate(row):
+            at[i], at["row"][i] = (mid + (c - (len(row) - 1) / 2) * pitch, foot), n
+        y = foot + (41 if k == 1 else 38) + icon + (12 if k == 1 else 8) + (46 if near else 16)
+    at["end"] = y + 2   # where the card starts
+    return at
+
+
+def grouped(t):
+    """More machines than the map has room for: this Mac, and one tile for each kind that is there more than once"""
+    kinds = Counter(d.get("sign", i) for i, d in t.items() if is_known(i, d) and i != "mini")
+    if sum(kinds.values()) < ROOM:
+        return t
+    out = {}
+    for i, d in t.items():
+        kind = d.get("sign", i)
+        if not is_known(i, d) or i == "mini" or kinds[kind] == 1:
+            out[i] = d
+        elif f"kind:{kind}" not in out:   # a key of its own: "mini" is this Mac
+            bad = sum(e["kind"] == "warn" for j, e in t.items() if is_known(j, e) and j != "mini" and e.get("sign", j) == kind)
+            out[f"kind:{kind}"] = dict(name=f"{kinds[kind]} {MANY[kind]}", word=f"{bad} need{'s' if bad == 1 else ''} a look" if bad else "All up", kind="warn" if bad else "", fade=1, apps=(), sign="lab" if kind == "vps" else kind)
+    return out
+
+
+MANY = {"mini": "Macs", "book": "MacBooks", "pc": "small PCs", "ai": "AI computers", "nas": "storage boxes", "vps": "servers", "lab": "clusters"}
+HOME_APPS = {"mini": ("caddy", "photos", "db", "ha"), "ai": ("ollama", "img"), "nas": ("files", "back"), "lab": ("wiki", "builds")}
+NAMES = {"vps": "Osaka", "router": "Router", "mesh": "Upstairs", "hub": "Smart home hub", "mini": "Studio mini", "ai": "Garage AI box", "nas": "Attic NAS", "ups": "garage-ups", "lab": "Lab cluster", "book": "Noa's MacBook Air"}
+NEEDS = {"photos": ("caddy", "db", "files", "ollama"), "ha": ("ollama",), "wiki": ("caddy", "files")}   # which app uses which. Only links that were seen
+
+
+AWAY = "No power since 21:12"
+OLD = .5   # how pale a machine is that is not read any more
+
+
+def home(scene_="calm"):
+    """Every thing of the home in one scene: how it stands on the map and in a row. The same facts for all boards"""
+    t = {i: dict(name=n, word="Up", kind="", fade=1, apps=HOME_APPS.get(i, ())) for i, n in NAMES.items()}
+
+    def now(i, word, kind="", fade=1):
+        t[i] |= dict(word=word, kind=kind, fade=fade)
+
+    now("mesh", "9 devices"), now("ai", "GPU 78%", "run"), now("nas", "Up"), now("ups", "On mains power"), now("lab", "3 of 3 up")
+    t["router"]["word"] = ""
+    if scene_ == "trouble":
+        now("mesh", "Weak signal", "warn"), now("hub", "2 of 12 silent", "warn"), now("nas", "Disk 3 is wearing out", "warn"), now("lab", "1 of 3 is away", "warn"), now("book", "Asleep", "mute")
+    if scene_ == "power":   # what does not hang on the battery is dark, also the Wi-Fi point and the cluster
+        now("ups", "On battery", "warn"), now("ai", "Off, was first", "mute"), now("mini", "Goes off next"), now("book", "Seen 21:11", "mute", OLD)
+        for i in ("mesh", "hub", "lab"):
+            now(i, AWAY, "mute", OLD)
+    if scene_ in ("seen", "scan"):
+        for i in ("vps", "mesh", "ups", "hub", "lab"):
+            del t[i]
+        now("router", "Not connected", "mute"), now("ai", "Which one is it?", "mute")
+        t["ai"] |= dict(name="A Linux computer", apps=(), sign="any")
+        t["nas"]["apps"] = ("files",)
+        for i in ("nas", "book", "ai"):
+            t[i]["guess"] = True   # it is in the same network. What it hangs on, only the router knows
+    if scene_ == "scan":
+        t["router"]["word"] = ""
+        for i in ("nas", "book", "ai"):
+            now(i, "Reading...", "mute")
+            t[i] |= dict(name="Something new", apps=(), sign="any")
+    if scene_ == "new":
+        t["new"] = dict(name="New machine", word="Is it yours?", kind="run", fade=1, apps=(), sign="any", guess=True)
+    return t
+
+
+def soft(*points, r=26):
+    """A soft line through the points: every corner is round"""
+    d = f"M{points[0][0]:.0f} {points[0][1]:.0f}"
+    for a, b, c in zip(points, points[1:], points[2:]):
+        near = lambda p, q: (lambda n: (p[0] + (q[0] - p[0]) * min(r, n / 2) / n, p[1] + (q[1] - p[1]) * min(r, n / 2) / n))(math.dist(p, q) or 1)
+        (x1, y1), (x2, y2) = near(b, a), near(b, c)
+        d += f"L{x1:.1f} {y1:.1f}Q{b[0]:.0f} {b[1]:.0f} {x2:.1f} {y2:.1f}"
+    return d + f"L{points[-1][0]:.0f} {points[-1][1]:.0f}"
+
+
+def stand(name, x, y, k, **more):
+    """A machine with its foot at y. The empty mark behind it says where its body is, measure-boards reads it"""
+    w, h = size(name, k)
+    body = w * .81 if name == "book" else w   # its lid: only the thin base below is wider
+    mark = f'<i data-body style="left:{x - body / 2 + 4:.0f}px;top:{y - h + 4:.0f}px;width:{body - 8:.0f}px;height:{h - 4:.0f}px"></i>'
+    return f'<span style="left:{x - w / 2:.1f}px;top:{y - h:.1f}px">{dev(name, k, **more)}</span>{mark}'
+
+
+def tag(x, y, name, word="", kind="", cls="", style=""):
+    return f'<span class="tn{cls}" style="left:{x:.0f}px;top:{y:.0f}px{style}"><b>{esc(name)}</b>{state(word, kind) if word else ""}</span>'
+
+
+ground = lambda inside: f'<svg class="cab" width="{W}" height="720" viewBox="0 0 {W} 720">{inside}</svg>' if inside else ""
+
+
+def shelf(x, y, icons_, small_=False):
+    return f'<span class="shelf{" low" if small_ else ""}" style="left:{x:.0f}px;top:{y:.0f}px">{icons_}</span>'
+
+
+def home_map(t, near=False, pick="", links=(), far=False, out=(), hot=(), pulled=(), sick=(), net=("Up", ""), old=False, was=()):
+    """The stage. links: (from, to, "" or bad). far: apps that have no part in it get pale. hot: machines whose cable is lit. pulled: machines whose cable is out. was: machines whose place is from before"""
+    t = grouped(t)
+    at = spots(t, near)
+    k, big, gap, (rx, ry) = at["k"], at["icon"], at["gap"], at["router"]
+    low_, over, dots, body, low_field = "", "", "", "", ""
+    low = k < 1
+    rw, rh = size("router", k)
+    owner = {a: i for i, d in t.items() for a in d["apps"]}
+    what = {i: d.get("sign", i) for i, d in t.items()}
+
+    def run(i, d, look="cb1"):
+        nonlocal low_, dots
+        low_ += f'<path class="{look}{" hot" if i in hot else " was" if old or i in was else ""}" d="{d}"/>'
+        if i in hot:
+            dots += f"""<i class="go1" style="offset-path:path('{d}')"></i>"""
+
+    run("net", f"M{rx} {SKY}V{ry - rh + INTO:.0f}")
+    for i in t:
+        if i not in at or t[i]["word"] == AWAY:   # without power no line has a light on its end
+            continue
+        (x, y), (w, h) = at[i], size(what[i], k)
+        top = y - h + INTO
+        if i == "vps":
+            run(i, soft((rx - 3, 90), (x, 90), (x, top), r=14), "far")
+        elif i == "mesh":
+            run(i, f"M{rx + rw / 2 - INTO:.0f} {at['line']:.0f}H{x - w / 2 + INTO:.0f}", "air")
+        elif i != "router":
+            way = [(rx, ry - INTO), (rx, BUS)] + ([(at["mid"], BUS), (at["mid"], at["bus"][1])] if at["row"][i] else []) + [(x, at["bus"][at["row"][i]]), (x, top - (14 if i in pulled else 0))]
+            run(i, soft(*(b for a, b in zip([None, *way], way) if a != b), r=14), "air" if what[i] == "book" else "cb1")
+            if i in pulled:
+                low_ += f'<rect class="plug" x="{x - 5:.0f}" y="{top - 14:.0f}" width="10" height="9" rx="2.500"/>'
+    low_ = "".join(sorted(re.findall(r"<[^>]+>", low_), key=lambda p: " hot" in p))   # a lit cable lies over the others
+    on = {a for l in links for a in l[:2]} | ({pick} if pick in owner else set())
+    for i, d in t.items():
+        if i not in at:
+            continue
+        x, y = at[i]
+        body += stand(what[i], x, y, k, fade=OLD if i in out or old else d["fade"])
+        cls = " me" if i == pick and i not in at["row"] else ""
+        if i in at["row"] and i == (owner.get(pick) or pick):   # the picked machine has a gray field, also when one of its services is open
+            foot = y + (38 + big + 14 if low else 41 + big + 18) if d["apps"] else y + 59
+            top, half = y - size(what[i], k)[1] - 8, at["pitch"] / 2 - 1
+            low_field = f'<span class="fld" style="left:{x - half:.0f}px;top:{top:.0f}px;width:{2 * half:.0f}px;height:{foot - top:.0f}px"></span>'
+        word = ("", "") if old else (d["word"], d["kind"])
+        if i == "router":
+            body += tag(rx - rw / 2 - 4, at["line"] - (16 if word[0] else 8), d["name"], *word, cls, ";transform:translateX(-100%);align-items:flex-end").replace('<span class="s"', '<span class="s" style="margin-right:7px"')
+        else:
+            body += tag(x, y + (3 if low else 5), d["name"], *word, cls + ("" if d["apps"] or i not in at["row"] else " two"), f";max-width:{at['pitch'] - 10:.0f}px" if i in at["row"] else "")
+        if d["apps"]:
+            icons_ = ""
+            for a in d["apps"][:4]:
+                c = " ".join(filter(None, ("ap", "me" if a == pick else "", "out" if a in out else "", "far" if far and a not in on else "")))
+                icons_ += f'<span class="{c}" role="img" aria-label="{esc(APPS[a])}">{app(a, big)}{"<i class=bd2></i>" if a in sick and a not in out else ""}</span>'
+            icons_ += f'<em>+{len(d["apps"]) - 4}</em>' if len(d["apps"]) > 4 else ""
+            body += shelf(x, y + (38 if low else 41), icons_, low).replace('class="shelf low"', f'class="shelf low" data-gap="{gap}"')
+
+    def spot(a):
+        """The middle of an app on its shelf, and the lower edge of the shelf"""
+        d = t[owner[a]]
+        n = len(d["apps"])
+        x, y = at[owner[a]]
+        return x - (n * big + (n - 1) * gap) / 2 + d["apps"].index(a) * (big + gap) + big / 2, y + (38 if low else 41) + big + (8 if low else 12)
+
+    if pick in owner:   # only the picked app has its name on the map, the panel has the others
+        x, y = spot(pick)
+        body += f'<span class="nm" style="left:{x:.0f}px;top:{y + 4:.0f}px">{esc(APPS[pick])}</span>'
+    for n, (a, b, bad) in enumerate(links):
+        (xa, ya), (xb, yb) = spot(a), spot(b)
+        if owner[a] == owner[b]:
+            if abs(xa - xb) > big + gap + 1:
+                sys.exit(f"wide-boards: {a} and {b} do not stand side by side, no line can go between them")
+            y = ya - big / 2 - (4 if low else 6)
+            over += f'<path class="ln2{" bad" if bad else ""}" style="stroke-width:{2.5 if low else 3.5:.3f}" d="M{min(xa, xb) + big / 2 + 1:.0f} {y:.0f}H{max(xa, xb) - big / 2 - 1:.0f}"/>'
+            continue
+        ya, yb = ya + (22 if a == pick else 2), yb + (22 if b == pick else 2)
+        if at["row"][owner[a]] != at["row"][owner[b]]:
+            sys.exit(f"wide-boards: {a} and {b} do not stand in one row, no line can go between them")
+        deep = max(ya, yb) + 8 + n * 7
+        d = soft((xa, ya), (xa, deep), (xb, deep), (xb, yb), r=8)
+        over += f'<path class="ln2 bg" d="{d}"/><path class="ln2{" bad" if bad else ""}" d="{d}"/>'
+        if not bad:
+            dots += f"""<i class="go1" style="offset-path:path('{d}')"></i>"""
+    sky = tag(rx + 6, 74, "Internet", *(net if not old else ("", "")), "", ";transform:none;align-items:flex-start").replace('<span class="s"', '<span class="s" style="margin-left:7px"')
+    return f"{low_field}{ground(low_)}{sky}{body}{ground(over)}{dots}{also(t, at['end'], near, pick, old)}"
+
+
+# What the scan found and the map does not draw: devices with a kind and no page of their own, and those without a name
+REST, NAMELESS = ("2 TVs", "3 speakers", "a printer"), 5
+
+
+def also(t, y, near, pick, old):
+    """The card under the map, at most three rows"""
+    early = "vps" not in t   # before an account is given nobody counted the rest
+    known = sorted((i for i in ("ups", "hub") if i in t), key=lambda i: t[i]["kind"] != "warn")
+    blank = [i for i, d in t.items() if d.get("sign") == "any"]
+    count = len(blank) + (0 if early else NAMELESS)
+    rows = []
+    if known:
+        bad = t[known[0]]
+        rows.append(lead_row(hold(known[0], fade=OLD if old else bad["fade"]), f"{len(known) + 6} other devices", ", ".join([t[i]["name"] for i in known] + list(REST)), state(f"{bad['name']}: {bad['word']}", "warn") if bad["kind"] == "warn" and not old else "", cls="two" + (" on" if pick in known else "")))
+    if count:
+        new = "new" in t
+        rows.append(lead_row(hold("any", fade=OLD if old else 1), "1 device without a name" if count == 1 else f"{count} devices without a name", "Nobody said yet what it is" if count == 1 else "Nobody said yet what they are",
+                             state("1 is new", "run") if new else "", btn("Look"), cls="two" + (" on" if pick in blank else "")) + (f'<i data-found="{len(blank)}"></i>' if early else ""))
+    if not early:
+        rows.append(lead_row(f'<span class="hold">{ic("copy", 18)}</span>', "3 virtual machines", "They run inside Studio mini", "" if old else state("2 running, a guess", ""), cls="two"))
+    return f'<div class="also" style="left:20px;top:{y:.0f}px;width:{NEAR - 20 if near else W - 40}px">{sh("Also at home")}{cd(*rows, cls="lead4")}</div>' if rows else ""
+
+
+MODES = ("Connections", "If this stops", "From the internet")
+CORNER = lambda words: f'<span style="left:16px;bottom:16px">{tray(words)}</span>'
+EARLY = ("scan", "seen")   # before an account is given: no level, no count of what is not drawn, no kinds of it
+
+
+def seg(on, *names):
+    return '<div class="seg n0" style="flex:none">' + "".join(f'<span class="{"on" if n == on else ""}">{esc(n)}</span>' for n in names) + "</div>"
+
+
+BACK = '<span class="bak">‹</span>'
+AGAIN = f'<span class="tb">{ic("turn", 14)}</span>'   # the button to read again
+
+
+def frame(view, title, words, right, body, pane=None, key="", node="home", counts=CALM, back=False, sheet=""):
+    """A window of the wider app. The machine in the button of the sidebar is the same picture as everywhere"""
+    top = f'<div class="top">{BACK if back else ""}<div{" style=flex:1" if back else ""}><h1>{esc(title)}</h1><p class="t">{esc(words)}</p></div>{AGAIN + right if view == "network" else right + AGAIN if view == "home" else right}</div>\n'
+    return sb.window(view, "", body, pane, key, node, counts, top=top, sheet=sheet).replace('class="mh light window"', 'class="mh light wide window"', 1)
+
+
+def home_page(key, words, stage, mode="Connections", panel="", node="home", counts=CALM, foot="", view="Map"):
+    """The map lies under the head and runs to the window edge. The list is the open form of Machines, so Map stays picked over it"""
+    tools = (seg("Map" if view == "List" else view, "Map", "All groups") if view else "") + (seg(mode, *MODES) if mode and view == "Map" else "")
+    body = f'<div class="stage lit" data-scene="{node}">{stage}{foot}{panel}</div>' if view not in ("List", "All groups") else stage + panel
+    return frame("home", "Home", words, tools, body, None, key, node, counts, back=view == "List")
+
+
+FINE, LOOK = "8 machines, all fine. Seen just now", "4 things need a look. Seen just now"
+BAR = lambda words, button: f'<span style="left:50%;bottom:6px;transform:translateX(-50%)">{tray(words, button)}</span>'
+
+
+# ---------- the states of the map
+def map_calm():
+    return home_page("", FINE, home_map(home()))
+
+
+def map_service():
+    links = (("photos", "ollama", ""), ("photos", "files", ""), ("photos", "caddy", ""), ("photos", "db", ""))
+    panel = glass("Photos", "Running", "", "Keeps your photos.", addresses("Opens at", (("web", "photos.noa.home"),), count=False), minis("Needs", NEEDS["photos"]), h4("About"), kv((("Port", "2283, only this Mac"), ("Opened by", "Caddy"))), lead=app("photos", 44), back="Studio mini")
+    return home_page("service", FINE, home_map(home(), True, "photos", links, far=True), panel=panel)
+
+
+MORE = ("solar", "chat", "ssh")
+
+
+def map_machine():
+    t = home()
+    t["mini"]["apps"] += MORE
+    panel = glass("Studio mini", "Up", "", "", minis("Runs here", t["mini"]["apps"], count=True), h4("About"), kv((("Kind", "Mac mini"), ("Address", "192.0.2.10"), ("Memory free", "6 of 32 GB"))), lead=face("mini"))
+    return home_page("machine", FINE, home_map(t, True, "mini"), panel=panel)
+
+
+def map_web():
+    """A web server: its addresses in groups, one of them open in place"""
+    facts = (("Address", "books.noa.home"), ("Leads to", "Port 5188"), ("Certificate", "Good for 61 days"))
+    panel = glass("Caddy", "Running", "", "Opens your web addresses. Port 443.", addresses("noa.home", (("web", "books"), ("ha", "home"), ("photos", "photos"), ("web", "wiki")), "books", facts), addresses("example.com", (("web", "example.com"), ("photos", "shop"))), addresses("Tailscale only", (("photos", "studio-mini"),)),
+                  lead=app("caddy", 44), back="Studio mini")
+    return home_page("web", FINE, home_map(home(), True, "caddy"), panel=panel)
+
+
+def map_one():
+    t = {i: d for i, d in home("seen").items() if i in ("mini",)}
+    card = f'<span style="left:50%;top:520px;transform:translateX(-50%);width:420px;text-align:center"><b style="font-size:13.5px;font-weight:600;display:block">Only this Mac so far</b><span class="note" style="display:block;margin:3px 0 12px">Mini Host looks at your network after you allow it. macOS asks you once.</span>{btn("Look for More at Home...", None, "p")}</span>'
+    x, y, k = 420, 380, 1.6
+    w, h = size("mini", k)
+    icons_ = "".join(f'<span class="ap">{app(a)}</span>' for a in HOME_APPS["mini"])
+    stage = stand("mini", x, y, k) + tag(x, y + 5, t["mini"]["name"], "Up", "") + shelf(x, y + 41, icons_) + card
+    return home_page("one", "This Mac and its 4 apps. Seen just now", stage, mode="", node="one")
+
+
+def machines_of(*rows):
+    """The home with other machines: (sign, name, word, kind, apps). This Mac is always the first"""
+    t = home()
+    for i in ("ai", "nas", "lab", "book"):
+        del t[i]
+    return t | {f"m{n}": dict(name=name, word=word, kind=kind, apps=apps_, fade=1, sign=sign) for n, (sign, name, word, kind, apps_) in enumerate(rows)}
+
+
+TWELVE = (("ai", "Garage AI box", "GPU 78%", "run", ("ollama", "img")), ("nas", "Attic NAS", "Disk 3 is wearing out", "warn", ("files", "back")), ("nas", "Cellar NAS", "35% full", "", ()), ("pc", "node-1", "Up", "", ("wiki",)), ("pc", "node-2", "Up", "", ()),
+          ("pc", "node-3", "Away", "warn", ("builds",)), ("pc", "Door PC", "Up", "", ()), ("book", "Noa's Air", "Asleep", "mute", ()), ("book", "Work Pro", "Up", "", ()), ("mini", "TV mini", "Up", "", ()), ("mini", "Build mini", "Up", "", ()))
+
+
+def map_four():
+    return home_page("four", "7 machines, all fine. Seen just now", home_map({i: d for i, d in home().items() if i != "lab"}), node="four")
+
+
+def map_twelve():
+    return home_page("twelve", "15 machines, 2 need a look. Seen just now", home_map(machines_of(*TWELVE)), node="twelve", counts={"needsYou": 2})
+
+
+def home_many():
+    return machines_of(*TWELVE, *(("pc", f"node-{n}", "Up", "", ()) for n in range(4, 12)))
+
+
+def map_twenty():
+    return home_page("twenty", "23 machines, 2 need a look. Seen just now", home_map(home_many()), node="twenty", counts={"needsYou": 2})
+
+
+def map_cluster():
+    k, out = .85, ""
+    r, xs = (270, 124), (56, 152, 248, 344, 440)
+    for row in range(4):
+        y = 266 + row * 106
+        for i, x in enumerate(xs):
+            n = row * 5 + i + 1
+            away = n == 14
+            out += stand("pc", x, y, k) + f'<span class="tn" style="left:{x}px;top:{y + 3}px;font-size:11.500px;color:var(--{"wa" if away else "i3"})">{f"node-{n}, away" if away else f"node-{n}"}</span>'
+    out += stand("router", *r, k) + tag(r[0] + 44, r[1] - 20, "Router", style=";transform:none")
+    trunk = 508
+    low_ = cable(f"M{r[0]} {SKY}V{r[1] - size('router', k)[1] + INTO:.0f}") + cable(soft((r[0], r[1] - INTO), (r[0], 172), (trunk, 172), (trunk, 608), r=20)) + "".join(cable(f"M{trunk} {266 + row * 106 + 24}H{xs[0] - 34}") for row in range(4))
+    panel = glass("Lab cluster", "1 of 20 is away", "warn", "It still works. It needs 11 to agree, so 8 more may go.", kv((("Up", "19"), ("Busy now", "3"), ("Memory", "410 of 640 GB"), ("Works on", "Wiki, Builds"))), h4("On the whole map", "It is one sign: three machines and the number 20."), go("Look at node-14"), lead=face("lab"))
+    return home_page("cluster", "Lab cluster, near. Seen just now", ground(low_) + out, panel=panel, node="cluster", counts={"needsYou": 1})
+
+
+def map_moved():
+    t = home()
+    t = {i: t[i] for i in sorted(t, key=lambda i: (i == "lab", list(t).index(i)))}   # it stood before the laptop
+    return home_page("moved", FINE, home_map(t), foot=BAR("Lab cluster stays here now", "Put It Back"))
+
+
+def map_no_router():
+    t = home()
+    for i in ("router", "mesh", "book"):
+        t[i] |= dict(word="No answer", kind="warn") if i == "router" else dict(word="Seen 07:43", kind="mute", fade=OLD)
+    return home_page("no-router", "The router gives no answer since 07:44", home_map(t, net=("Not known", "mute"), was=t), foot=BAR("The machines still answer. What hangs on what is from 07:43", "Try Again"), counts={"needsYou": 1})
+
+
+def map_old():
+    return home_page("old", "All of this is from 04:50, 3 hours old", home_map(home(), old=True), node="old", foot=BAR("Mini Host was closed since then. It looks again now", "Stop"))
+
+
+def icons(*names):
+    return f'<span style="display:flex;gap:5px;flex:none;width:120px">{"".join(app(a, 22) for a in names)}</span>'
+
+
+SUB = {"mini": "14 jobs, 3 virtual machines", "ai": "Ubuntu 24.04, 24 GB GPU memory", "nas": "Storage box, Synology DS923+", "lab": "3 small PCs, 2 services", "book": "Disk 74% full. Seen 07:49", "ups": "52 minutes, 86% charged", "hub": "Home Assistant", "vps": "Seen 07:48"}
+
+
+row_sign = lambda i, d: hold(i, fade=d["fade"])
+
+
+def machine_row(i, t, *more, on=False):
+    d = t[i]
+    return lead_row(row_sign(i, d), d["name"], d.get("sub", SUB[i]), *more, state(d["word"], d["kind"]), cls="two" + (" on" if on else ""))
+
+
+def map_list():
+    t = home()
+    on = lambda words: f'<span class="g" style="width:112px">{esc(words)}</span>'
+    t["ups"]["sub"] = "Power supply with a battery"   # a raw name has its kind below it
+    t["mini"]["sub"], t["book"]["sub"], t["vps"]["sub"] = "3 virtual machines", "Mac16,12", "Rented server"   # the word beside the dot is a state, so the kind stands here
+    row = lambda i, where: machine_row(i, t, icons(*t[i]["apps"]), on(where))
+    rows = sh("Way out", "2") + cd(lead_row(hold("router"), "Router", "TP-Link AX3000", on("Internet"), state("Up", "")), lead_row(hold("mesh"), "Upstairs", "Wi-Fi point", on("Router, a guess"), state("9 devices", "")), cls="lead4")
+    rows += sh("At home", "7. Router links are a guess, except Studio mini") + cd(*(row(i, w) for i, w in (("mini", "Router"), ("ai", "Router"), ("nas", "Router"), ("lab", "Router"), ("book", "Router"), ("ups", ""), ("hub", "Router"))), cls="lead4")
+    rows += sh("Rented", "1") + cd(row("vps", "Internet"), cls="lead4")
+    return home_page("list", FINE, rows, view="List")
+
+
+# ---------- the page "All groups". HomeGroups of the app has the same words, HomeGroupsTests reads the same home
+GROUPS = {"Jobs": "jobs", "Disks and backups": "disks", "Network": "network", "Machines": "machines", "Apps and services": "apps", "Web addresses": "web", "AI": "ai", "Passwords": "passwords", "Tools and updates": "tools"}   # the sign of each stands in signs.json, its colour in tokens.json, for the app too
+OPENS = '<span style="color:var(--i3);margin-left:5px">›</span>'   # a press on the words opens the list, in every state of the group
+GROUP_COUNT = "4 machines, 1 not known"   # the same words at the top left
+sb.NODE["groups"] = ("All machines", GROUP_COUNT)
+GROUP_MACHINES = (("Machines", GROUP_COUNT, "Add a machine", ("mini", "nas", "book")),)
+GROUP_WEB = ("Web addresses", "2 addresses. The next certificate ends in 71 days", "See them")
+GROUP_TOOLS = ("Tools and updates", "5 updates, 2 of them are safe to take now", "See the 2")
+GROUP_SERVICES = ("caddy", "solar", "builds", "ssh", "+1")
+
+
+def group_row(name, words, step, inside=(), kind=None, main=False):
+    """A sign, one line of numbers, what is inside, one step. kind: the dot; without one the group is fine and its step is a link"""
+    key = GROUPS[name]
+    icon = f'<span class="dh"><svg width="28" height="28" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="border-radius:7px;background:var(--g{key})" aria-hidden="true">{sb.SIGNS["groups"][key]["draw"]}</svg></span>'
+    said = esc(words) if kind is None else state(words, kind)
+    pictures = "".join(f"<em>{i}</em>" if i[0] == "+" else app(i, 18) if i in APPS else sb.signs.held(i, 24, 20) for i in inside)
+    button = btn(step, None, "p" if main else "") if kind is not None else btn(step, None, "link")
+    return f'<div class="rw two">{icon}<span class="n">{esc(name)}{OPENS if name == "Machines" else ""}<small>{said}</small></span><span class="ins">{pictures}</span><span class="stp{"" if kind is None else " bt"}">{button if step else ""}</span></div>'
+
+
+# The two pages that Home leads to: HomeGroups.cards of the app
+GROUP_CARDS = '<div style="margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">' + "".join(
+    f'<div style="display:flex;align-items:center;gap:12px;height:62px;padding:0 12px;border-radius:11px;background:var(--sur)"><span style="width:40px;display:grid;place-items:center;color:var(--i2)">{sign}</span>'
+    f'<div style="flex:1"><b style="display:block;font-size:13px;font-weight:600">{title}</b><span style="font-size:11.5px;color:var(--i3)">{words}</span></div><span style="color:var(--i3)">›</span></div>'
+    for sign, title, words in ((sb.ic("window", 20), "Set up another Mac like this", "One file, without passwords"), ('<svg class="ic" width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 9.7 6.3 14.4 8 9.7 9.7 8 14.4 6.3 9.7 1.6 8l4.7-1.7z"/></svg>', "Let an AI agent know this home", "It reads, you choose what"))) + "</div>"
+
+
+def groups_page(key, words, *parts):
+    body = GROUP_CARDS + "".join(sh(name, str(len(rows))) + cd(*(group_row(*r) if isinstance(r, tuple) else r for r in rows), cls="dv4") for name, rows in parts)
+    return home_page(key, words, body, node="groups", view="All groups")
+
+
+def groups_next():
+    waits = (group_row("Jobs", "30 jobs, 1 failed", "See what failed", kind="warn", main=True), group_row("Disks and backups", "1 Mac has no backup", "Turn on backups", kind="warn"),
+             group_row("Network", "Router, 4 Wi-Fi points, 39 devices. 5 have no name", "Name them", ("mini", "nas", "hub"), "run"))
+    return groups_page("groups", "3 things have a next step, the rest is fine. Seen just now", ("Next steps", waits),
+                       ("All fine", (*GROUP_MACHINES, ("Apps and services", "5 run on Studio mini", "See them", GROUP_SERVICES), GROUP_WEB, ("AI", "2 assistants, 1 model on this Mac", "Connect an agent", ("ollama", "chat")), ("Passwords", "1Password answers. Mini Host knows names only", "Check now"), GROUP_TOOLS)))
+
+
+def groups_fine():
+    return groups_page("groups-fine", "Nothing waits for you. Seen just now", ("All fine", (("Jobs", "30 jobs, all fine", "See them"), ("Disks and backups", "This Mac has a backup", "See the backups"), ("Network", "Router, 4 Wi-Fi points, 28 devices", "See the devices", ("router", "mesh")),
+                       *GROUP_MACHINES, ("Apps and services", "5 run on Studio mini", "See them", GROUP_SERVICES), GROUP_WEB, ("AI", "2 assistants, 1 model on this Mac", "Connect an agent", ("ollama", "chat")), ("Passwords", "1Password answers. Mini Host knows names only", "Check now"), GROUP_TOOLS)))
+
+
+def groups_unread():
+    old = "Not read since 07:50"
+    lost = [group_row(*r, kind="mute") for r in (("Disks and backups", "This Mac has a backup. Not read: the disks", "Look again"), ("Network", old, "Look again"), ("Apps and services", old, "Look again", GROUP_SERVICES), ("AI", old, "Look again", ("ollama", "chat")), ("Passwords", old, "Look again"))]
+    return groups_page("groups-unread", "5 groups were not read, the rest is fine. Seen just now", ("All fine", (("Jobs", "30 jobs, all fine", "See them"), *GROUP_MACHINES, GROUP_WEB, GROUP_TOOLS)), ("Not read", lost))
+
+
+# ---------- the page "Devices at home". Its devices are those of the tests of the app: the made-up home of Noa
+DEVICES = json.loads((HERE.parent.parent / "Tests/MiniHostCoreTests/Fixtures/home-devices.json").read_text())
+RAW = json.loads((HERE.parent.parent / "Tests/MiniHostCoreTests/Fixtures/home-devices-raw.json").read_text())
+MAIN = next(p["name"] for p in DEVICES["points"] if p["is_main"])
+WORDS = {"light": "Light", "camera": "Camera", "hub": "Smart home hub", "vacuum": "Robot vacuum", "plug": "Plug", "heater": "Plug", "fan": "Fan", "doorbell": "Camera", "phone": "Phone", "iphone": "Phone", "ipad": "Tablet", "tablet": "Tablet", "speaker": "Speaker", "soundbar": "Speaker", "tv": "TV", "console": "Game console",
+         "conditioner": "Air conditioner", "lamp": "Light", "macbook": "Laptop", "printer": "Printer", "mini": "Mac mini"}   # the app has the whole list, DeviceKind
+DRAWN = {"Robot vacuum": "robot", "Air conditioner": "ac", "Laptop": "book", "Mac mini": "mini", "Game console": "game", "Smart home hub": "hub"}
+
+
+# What stands instead of the raw names of RAW, in the order of the page: kind, title, line. The app works it out, DeviceMaker
+SAID = {f"00:00:5e:00:53:{i}": said for i, *said in (("83", "Camera", "Camera", "Imilab"), ("91", "Fan", "Fan", "Xiaomi"), ("92", "Light", "Light 1", "Xiaomi"), ("93", "Light", "Light 2", "Xiaomi"), ("a0", "Light", "Light 3", "Xiaomi"),
+        *((i, "", f"{maker} device", "No name yet") for maker, ids in (("Espressif", ("84", "94", "95", "96")), ("", ("9d",)), ("Tuya", ("97", "98")), ("Xiaomi", ("99", "9a", "9b", "9c"))) for i in ids))}
+SAID["00:00:5e:00:53:9d"] = ["", "No name yet", "Nobody knows who made it"]
+SHOWN = 5   # so many without a name stand in one place before a press on the rest
+
+
+def title_of(d):
+    return SAID[d["id"]][1] if d["id"] in SAID else d.get("name", "No name yet")
+
+
+def nameless(d):
+    return title_of(d) == "No name yet" or SAID.get(d["id"], "")[2:] == ["No name yet"]
+
+
+def kind_of(d):
+    if d["id"] in SAID:
+        return SAID[d["id"]][0]
+    words = d.get("name", "").lower().split()
+    return next((WORDS[w] for w in ("ipad", *words) if w in words and w in WORDS), "")
+
+
+def drawing(d, k=1, fade=1):
+    """A device in its square of 34. The drawings of machines fill their own space, so they get a little less"""
+    name = DRAWN.get(kind_of(d), kind_of(d).lower()) or "any"
+    return device(name, size(name, k if name in sb.signs.HOME else k * sb.signs.fit(name, 29, 23))[0], fade=fade)
+
+
+def strength(dbm):
+    return next((n, w) for low, n, w in ((-50, 4, "Very good"), (-58, 3, "Good"), (-66, 2, "Fair"), (-999, 1, "Weak")) if dbm >= low)
+
+
+def link(d):
+    if not d["is_on"]:
+        return ""
+    if d["band"] == "cable":
+        return '<span class="lk">Cable</span>'
+    n = strength(d["signal_dbm"])[0]
+    return '<span class="lk"><span class="sig gy">' + "".join(f'<i{" class=y" if i < n else ""} style="height:{4 + i * 2.6:.1f}px"></i>' for i in range(4)) + f'</span>{d["band"]} GHz</span>'
+
+
+def about(d):
+    if d["id"] in SAID:
+        return SAID[d["id"]][2]
+    return (f'{kind_of(d)}, {d["maker"]}' if "maker" in d else kind_of(d)) if kind_of(d) else f'Made by {d["maker"]}' if "maker" in d else "It hides who made it"
+
+
+def device_row(d, picked="", asks="", old=False):
+    ask = btn("Yes, It Is") if d["id"] == asks else btn("Name It") if nameless(d) else ""
+    return lead_row(f'<span class="dh">{drawing(d, fade=1 if d["is_on"] and not old else OLD)}</span>', title_of(d), "Is this Nina’s tablet?" if d["id"] == asks else about(d), ask, link(d), '<span class="arw">›</span>', cls="two" + (" on" if d["id"] == picked else ""))
+
+
+def devices_page(key, place="All", find="", picked="", asks="", panel="", sheet="", old=False, cover="", words="", home=DEVICES):
+    """place: the filter that is picked. asks: the device that is offered a name"""
+    every = sorted(home["devices"], key=lambda d: (2 if nameless(d) else d["id"] in SAID, title_of(d).lower(), d["id"]))
+    on = [d for d in every if d["is_on"]]
+    at = lambda d: "By cable" if d["band"] == "cable" else d["point"]
+    points = [p["name"] for p in home["points"]]
+    fits = lambda d, p: {"All": True, "Wi-Fi points": at(d) not in (MAIN, "By cable"), "No name": nameless(d)}.get(p, at(d) == p)
+    chips = "".join(f'<span{" class=on" if p == place else ""}>{esc(p)} <em>{sum(fits(d, p) for d in on)}</em></span>' for p in ("All", MAIN, *(["Wi-Fi points"] if len(points) > 2 else []), *(p for p in points if p != MAIN), "By cable", "No name"))
+    hit = lambda d: find.lower() in f'{title_of(d)} {about(d)}'.lower()
+    body = ""
+    for title in (*points, "By cable"):
+        here = [d for d in on if at(d) == title and fits(d, place) and hit(d)]
+        more = max(sum(map(nameless, here)) - SHOWN, 0)
+        rows = [device_row(d, picked, asks, old) for d in here[:len(here) - more]]
+        rows += [sb.show_more(f"{more} more without a name", '<span class="dh"></span>').replace("rw", "rw two", 1)] if more else []
+        body += sh(title, "Main router" if title == MAIN else "" if title == "By cable" else "Wi-Fi point") + cd(*rows, cls="dv4") if rows else ""
+    before = [d for d in every if not d["is_on"]]
+    if place == "All" and (rows := [device_row(d, picked) for d in before if hit(d)]):
+        body += sh("Seen before", str(len(before))) + cd(*rows, cls="dv4")
+    if find and not body:
+        body = f'<p class="note" style="text-align:center;padding:60px 0">Nothing has this name. Try a kind, such as "light".</p>'
+    list_ = cover or f'<div style="{"width:511px" if panel else ""}"><div class="flt">{chips}</div>{body}</div>'
+    wifi = sum(d["band"] != "cable" for d in on)
+    words = words or f"{wifi} on Wi-Fi now, {len(on) - wifi} by cable" + (f", {len(before)} more seen before" if before else "")
+    search = "" if cover else f'<div class="q dq{" on" if find else ""}">{ic("find")}{esc(find) or "Search"}</div>'
+    return frame("home", "Devices at home", words, search, list_ + panel, key=key, back=True, sheet=sheet)
+
+
+def the(name):
+    return next(d for d in DEVICES["devices"] if d.get("name") == name)
+
+
+def device_panel(d, *more, buttons=(), ask=""):
+    n, word = strength(d["signal_dbm"])
+    facts = (("Connected to", d["point"]), ("Signal", f'{word}, {d["band"]} GHz'), ("Address", d["address"]), ("First seen", "1 Dec"), ("Watched by Mini Host", "No, only seen"))
+    if d["id"] in SAID:
+        facts = (*facts[:3], ("Name from the router", d["name"]), facts[4])   # nobody knows when it came
+    return f'<aside class="glass mid"><span class="xx">{ic("cross", 10)}</span><div class="pic">{drawing(d, 2.5)}</div><h3>{esc(title_of(d))}</h3><small>{esc(about(d))}</small>{state("On now", "")}{f"""<p class="ask">{esc(ask)}</p>""" if ask else ""}{kv(facts)}{go(*buttons)}</aside>'
+
+
+NOTE = "The name stays on this Mac. Many phones change their address now and then. Then Mini Host asks you if it is the same one."
+
+
+def devices_all():
+    tv = the("Living Room TV")
+    tablet = the("Kids tablet")
+    shelf = next(d for d in RAW["devices"] if d["id"] == "00:00:5e:00:53:93")
+    dialog = sb.sheet("Name This Device", "", f'<span class="fld2">Nina’s tablet</span>{sb.words(NOTE)}', buttons=btn("Cancel") + btn("Save", None, "p"), wide=400)
+    cover = lambda head_, words, button="": cd(f'<div class="big">{hold("router")}<div class="n"><b>{esc(head_)}</b><small>{esc(words)}</small></div>{button}</div>')
+    return {
+        "WideAtHome": ("Devices at home, everything on the Wi-Fi", devices_page("devices")),
+        "WideAtHomeOne": ("Devices at home, one device is picked", devices_page("devices-one", "Living Room", picked=tv["id"], panel=device_panel(tv, buttons=("Rename...", "This Is Not Ours")))),
+        "WideAtHomeName": ("Devices at home, a device gets its name", devices_page("devices-name", "Hall", sheet=dialog)),
+        "WideAtHomeAgain": ("Devices at home, a lost name is offered again", devices_page("devices-again", "Hall", picked=tablet["id"], asks=tablet["id"], panel=device_panel(tablet, ask="Is this Nina’s tablet? It had the same router name, maker and Wi-Fi point, and it is not here now.", buttons=("Yes, It Is", "Rename...", "This Is Not Ours")))),
+        "WideAtHomeRaw": ("Devices at home, a router that knows only makers and models", devices_page("devices-raw", "Hall", picked=shelf["id"], panel=device_panel(shelf, buttons=("Rename...", "This Is Not Ours")), home=RAW)),
+        "WideAtHomeFind": ("Devices at home, a search also finds what is not here now", devices_page("devices-find", find="tablet")),
+        "WideAtHomeOld": ("Devices at home, the router gave no answer this time", devices_page("devices-old", old=True, words="The router gave no answer. All of this is from 07:43")),
+        "WideAtHomeNone": ("Devices at home, the router was never read", devices_page("devices-none", cover=cover("The router gave no answer in time.", "Another program may be reading it. It lets one read at a time.", btn("Try Again")), words="The router was not read")),
+    }
+
+
+def map_look():
+    """The button Look: the list with only the devices without a name"""
+    rows = "".join(lead_row(hold("any"), name, under, state("Which one is it?", "mute")) for name, under in (("A Linux computer", "Intel"), ("Something new", ""), ("Something new", ""), ("Something new", ""), ("Something new", "")))
+    panel = glass("A Linux computer", "Which one is it?", "mute", "It answers, but it does not say what it is. Pick one and the sign changes. Mini Host remembers it.", go("AI Computer", "Small PC", "Server", "Something Else", "Not Mine, Hide It", main=False), lead=face("any"))
+    return home_page("look", FINE, f'<div style="margin:0 288px 0 0"><div style="margin-bottom:17px">{btn("Show All")}</div>{sh("5 devices without a name")}{cd(rows.replace("rw two", "rw two on", 1), cls="lead4")}</div>', panel=panel, view="List")
+
+
+# ---------- the stories, in the order of the journey. One board for each
+def first_window():
+    return (f'<div class="mh light wide first" style="width:1060px;height:720px"><div class="lights"><i></i><i></i><i></i></div><div><div style="display:grid;place-items:center">{device("mini", 230)}</div>'
+            f'<h1>This is your Mac. Let\'s look around it.</h1><p>Mini Host reads this Mac, measures what its programs use and looks for the devices on your home network. It changes nothing.</p>{btn("Look Around", None, "p")}<small>macOS asks once about your local network</small></div></div>')
+
+
+def story_scan():
+    bar = '<span style="left:50%;bottom:16px;transform:translateX(-50%)"><span class="tray" style="gap:12px"><i style="width:90px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--acc) 40%,var(--dvb) 0)"></i>Reading 3 more things</span></span>'
+    return home_page("scan", "Looking around. Nothing is changed", home_map(home("scan")), node="scan", foot=bar)
+
+
+SEEN = f"{len(home('seen'))} things found, 1 not known"   # only what the map draws
+
+
+def story_seen():
+    return home_page("seen", SEEN, home_map(home("seen")), node="seen")
+
+
+def story_pale():
+    panel = glass("A Linux computer", "Which one is it?", "mute", "It answers, but it does not say what it is. Pick one and the sign changes. Mini Host remembers it.", go("AI Computer", "Small PC", "Server", "Something Else", "Not Mine, Hide It", main=False), lead=face("any"))
+    return home_page("pale", SEEN, home_map(home("seen"), True, "ai"), panel=panel, node="seen")
+
+
+def story_way_in():
+    panel = glass("Photos", "Running", "", "Your family may reach it from outside, through Caddy.", h4("The way in", "Internet, router, Caddy, Photos"), h4("How sure", "A guess. Caddy on this Mac has a site for it, but nobody has tried it from outside."), go("Try It from Outside"), lead=app("photos", 44), back="Studio mini")
+    return home_page("way-in", SEEN, home_map(home("seen"), True, "photos", (("caddy", "photos", ""),), far=True, hot=("net", "mini")), "From the internet", panel, "seen", foot=CORNER("The router is not connected, so nobody asked it for its ways in."))
+
+
+def story_right():
+    panel = glass("Router", "Not connected", "mute", "Mini Host sees the router, not what is behind it.", h4("With its account you also see"), lined("Cable or Wi-Fi, for each thing", "Wi-Fi points, and who uses them", "Every way in from the internet"), h4("Mini Host cannot"), lined("Change a setting", "Show your password again"), go("Connect, View Only"), lead=face("router"))
+    return home_page("right", SEEN, home_map(home("seen"), True, "router"), panel=panel, node="seen")
+
+
+copy_ = lambda age, note="", kind="": f'<td>{state(age, kind)}{f"<em>{note}</em>" if note else ""}</td>'
+NO_COPY = f'<td>{state("None", "mute", "no")}</td>'
+OTHERS = "Garage AI box, Attic NAS and Lab cluster", "Mini Host sees only the copies that this Mac makes."
+
+
+def backups(t, copies):
+    """The row of this Mac, and three places. The other machines have no row: nobody read their copies, and reasons() says why"""
+    row = f'<tr><td><span class="m">{row_sign("mini", t["mini"])}{esc(t["mini"]["name"])}</span></td>{copies}</tr>'
+    return sh("Copies", "three places are best. Tested means: it was opened again") + cd(f'<table class="bk"><tr><th>Machine</th><th>On itself</th><th>At home</th><th>Far away</th></tr>{row}</table>')
+
+
+def big(bold, words, button):
+    return cd(f'<div class="big"><div class="n"><b>{esc(bold)}</b><small>{esc(words)}</small></div>{btn(button, None, "p")}</div>')
+
+
+MACHINE_TABS = lambda on: seg(on, "All", "Backups")
+
+
+def reasons(*notes):
+    """Why something was not read, below the table. A reason that holds for several machines stands there once, with their names"""
+    return sh("About these copies") + cd(*(two(who, why) for who, why in notes))
+
+
+def story_backups():
+    why = reasons(("Noa's MacBook Air", "Last backup 21 December, 22:00, as of 07:49. Its place was not read."), OTHERS)
+    return frame("machines", "Machines", "5 machines keep data. Checked 07:50", MACHINE_TABS("Backups"), big("The newest good copy of Studio mini is from 23 December, 05:50", "It is 2 hours old. It lies on the machine itself, a guess. The copy at home was tested on 15 December.", "Get Files Back...")
+                 + backups(home(), copy_("2 hours", "place is a guess") + copy_("1 day", "tested") + copy_("1 day")) + why, key="backups")
+
+
+def machine_pane(name, word, words, parts, kind="", **more):
+    """The side panel: the machine large, its dot and word, and what was read"""
+    return f'<div class="pc wp"><div class="hero">{sb.signs.held(name, 150, 104, **more)}</div><div class="pin"><h2>{esc(NAMES[name])}</h2>{state(word, kind)}<p class="x">{esc(words)}</p>{parts}</div></div>'
+
+
+def machines(t, pick, pane, words, counts=CALM, key=""):
+    rows = sh("At home", "7") + cd(*(machine_row(i, t, on=i == pick) for i in ("mini", "ai", "nas", "lab", "book", "ups", "hub")), cls="lead4") + sh("Rented", "1") + cd(machine_row("vps", t), cls="lead4")
+    return frame("machines", "Machines", words, MACHINE_TABS("All"), rows, pane, key, counts=counts)
+
+
+VM_GUESS = h4("How sure", "Whether one is running is a guess from its files.")
+
+
+def story_vm():
+    memory = '<div class="mem"><i style="width:37.5%">24</i><i style="width:19%">12</i><i class="la" style="width:12.5%">8</i><em>20 free</em></div>'
+    parts = h4("Memory, 64 GB") + memory + kv((("Home server", "24 GB, runs"), ("Windows", "12 GB, runs"), ("Test", "8 GB, asleep"))) + h4("One more", "One of 16 GB fits, a guess. macOS needs the rest.") + VM_GUESS + h4("Backups") + kv((("Newest", "2 hours, on itself, a guess"),))
+    return machines(home(), "mini", machine_pane("mini", "Up", "It is a Mac, with three more machines inside.", parts), "8 machines, all fine. Checked 07:50", key="vm")
+
+
+def memory_full():
+    t = home()
+    t["mini"] |= dict(word="Memory is full", kind="warn")
+    memory = '<div class="mem"><i class="hi" style="width:62.5%">40</i><i style="width:25%">16</i><i class="la" style="width:12.5%">8</i></div>'
+    parts = h4("Memory, 64 GB") + memory + kv((("Windows", "40 GB, runs"), ("Home server", "16 GB, runs"), ("Test", "8 GB, runs"))) + h4("One more", "None fits, a guess. The three have it all, and macOS has nothing left for itself.") + VM_GUESS + go("Show How to Make Room")
+    return machines(t, "mini", machine_pane("mini", "Memory is full", "Windows takes more than the other two together.", parts, "warn"), "1 machine needs a look. Checked 21:40", {"needsYou": 1}, "memory-full")
+
+
+def server_away():
+    t = home()
+    t["vps"] |= dict(word="Down", kind="err", fade=OLD, sub="Seen 21:28")
+    parts = h4("How sure", "It is off, or the way to it is broken. From here nobody can tell which.") + go("Try Again")
+    return machines(t, "vps", machine_pane("vps", "Down", "It gave its last answer at 21:28.", parts, "err", fade=OLD), "1 machine needs a look. Checked 21:40", {"needsYou": 1}, "server-away")
+
+
+def laptop(asleep=False):
+    """What the laptop told over ssh. Its row takes the name of the home network, and that is a guess"""
+    t = home()
+    words, when = "", "07:49"
+    if asleep:
+        t["book"] |= dict(word="Asleep", kind="mute", sub="Disk 74% full. Seen 18:52")
+        words, when = "Two answers disagree. The Hub says it sleeps, but something on the home network answers with its name.", "18:52"
+    parts = (h4("Over SSH") + kv((("Disk", "74% full"), ("Load", "1.9 on 10 cores"), ("Memory", "41% free"), ("Virtual machines", "dev"), ("Read", when)))
+             + h4("How sure", "Matched to Noa's MacBook Air on your network by name. A guess.") + h4("Backups") + kv((("Newest", "1 day"),)))
+    pane = machine_pane("book", "Asleep" if asleep else "Up", words, parts, "mute" if asleep else "")
+    return machines(t, "book", pane, "8 machines. Checked 21:40" if asleep else "8 machines, all fine. Checked 07:50", key="laptop-two-answers" if asleep else "laptop")
+
+
+def story_ups():
+    order = kv((("1. Garage AI box", "310 W"), ("2. Studio mini", "24 W"), ("3. Attic NAS", "31 W")))
+    parts = h4("Battery") + kv((("Charge", "86%"), ("Minutes left", "52"), ("Load", "41%"))) + h4("Goes off in this order") + order + h4("Not on the battery, plug it in", "Lab cluster, Smart home hub, Upstairs") + h4("How sure", "The minutes are a guess of the battery itself.")
+    return machines(home(), "ups", machine_pane("ups", "On mains power", "When the power goes out, three machines and the router stay on.", parts), "8 machines, all fine. Checked 07:50", key="ups")
+
+
+def story_menu():
+    return sb.menu_bar("wide", "Wed 07:50", "Everything at home is fine", "Checked 07:50", dot="")
+
+
+NO_NAME = '<span class="hold"><svg width="26" height="26" viewBox="0 0 26 26"><rect x="1" y="1" width="24" height="24" rx="7" fill="none" stroke="var(--i4)" stroke-width="1.300" stroke-dasharray="4 3"/><path d="M10.500 10.500c0-3.600 5.200-3.600 5.200-.2 0 2-2.600 2.200-2.600 4.300M13 18v.1" fill="none" stroke="var(--i3)" stroke-width="1.600" stroke-linecap="round"/></svg></span>'
+
+
+TOOLS = 155
+TOOL_NAMES = "abseil", "aom", "ast-grep", "bash", "bat", "boost", "brotli", "btop", "c-ares", "cmake", "coreutils", "curl"
+
+
+UPDATES_CSS = """.tri{position:relative}.tri>svg{position:absolute;left:-11px;fill:none;stroke:var(--i3);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.names{padding:0 0 8px 36px;font-size:12px;line-height:18px;color:var(--i2)}.names p{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;color:var(--i3)}"""   # only these two boards have it
+
+
+def tools_row(is_open):
+    """Many updates in one row. The triangle stands in the edge of the card, so the pictures of all rows keep one line"""
+    turn = ' transform="rotate(90 5 5)"' if is_open else ""
+    row = f'<div class="ur tri"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3.400 1.600 6.800 5 3.400 8.400"{turn}/></svg>{app("brew", 26)}<span class="n">Homebrew tools<small>{TOOLS} of them, 1 day old</small></span></div>'
+    if not is_open:
+        return row
+    return row + f'<div class="names">{"".join(f"<div>{n}</div>" for n in TOOL_NAMES)}<p>and {TOOLS - len(TOOL_NAMES)} more{btn("Copy All Names", "copy")}</p></div>'
+
+
+def this_mac(is_open=False):
+    """The cards of today, below the updates: each is one closed row with its state. What needs a look stands first. is_open: Storage is open"""
+    look = '<i class="dot warn"></i>'   # the second line says what is wrong, VoiceOver says "needs a look"
+    row = lambda sign_, name, words, *right, link="Show": lead_row(line_sign(sign_), name, words, *right, btn(link, None, "link"))
+    use = lambda name, part, words: f'<div class="use"><p>{esc(name)}<span style="color:var(--i3)">{part}%</span></p><div class="bar"><i style="width:{part}%"></i></div><small>{esc(words)}</small></div>'
+    disks = use("Internal SSD", 61, "internal, owners on, /") + use("Backup", 74, "10 Gb/s, owners on, /Volumes/Backup")
+    return sh("This Mac") + cd(
+        row("doctor", "Doctor findings", "1 warning", look), row("plan", "Plan and apply", "This Mac matches the plan"),
+        row("disk", "Storage", "2 disks, the fullest is 74% full", link="Hide" if is_open else "Show") + (disks if is_open else ""),
+        row("more", "Tailnet names", "studio-mini is up"), row("checks", "Host checks and signatures", "All 4 checks passed"), cls="lead5")
+
+
+def story_updates(is_open=False):
+    one = lambda i, name, words, button="": f'<div class="ur">{app(i, 26)}<span class="n">{esc(name)}<small>{esc(words)}</small></span>{btn(button) if button else ""}</div>'
+    group = lambda name, words, *rows, foot="": f'<div class="cd"><div class="h3">{esc(name)}</div><p class="note" style="margin-bottom:6px">{esc(words)}</p>{"".join(rows)}{f"""<div class="ur" style="justify-content:flex-end;margin-top:auto">{foot}</div>""" if foot else ""}</div>'
+    body = (f"<style>{UPDATES_CSS}.mh.window{{height:{1270 if is_open else 860}px}}</style>" + sh("Updates", "sorted by risk. The risk is a guess from the version number")
+            + f'<div class="g3">{group("Safe now", "Small versions, you can go back", one("caddy", "Caddy", "3 days old"), tools_row(is_open), one("back", "restic", "8 days old"), foot=btn("Update These...", None, "p"))}'
+            + group("Read first", "Something changes", one("photos", "Photos", "Closes a security hole", "Read"), one("ha", "Home Assistant", "20 days old", "Read")) + group("Needs a restart", "The machine is away for minutes", one("apple", "macOS 27.4", "Studio mini"), one("docker", "Docker", "Lab cluster")) + "</div>"
+            + sh("Updated lately") + cd(lead_row(small("wiki"), "Wiki", "Yesterday 21:02, from 2.1 to 2.2. It works since then", btn("Go Back...")), lead_row(small("files"), "Files", "Yesterday 21:06, from 4.0 to 4.1. It did not start, so it went back by itself", state("Back on 4.0", "mute")), cls="lead5")
+            + sh("Found on this Mac") + cd(lead_row(NO_NAME, "A helper whose app is gone", "com.example.oldvpn starts at each login. No app on this Mac belongs to it", btn("Leave It"), btn("Look at It")), cls="lead5") + this_mac(is_open))
+    return frame("setup", "Setup", f"{TOOLS + 6} updates, 1 leftover. Looked at 07:50", "", body, key="updates-open" if is_open else "updates")
+
+
+def ring(days, bad=False):
+    round_ = 2 * math.pi * 12
+    return f'<span class="hold"><svg class="ring" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="rgba(0,0,0,.09)" stroke-width="2.600"/><circle cx="15" cy="15" r="12" fill="none" stroke="var(--{"wad" if bad else "okd"})" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="{round_ * min(1, days / 90):.1f} 99" transform="rotate(-90 15 15)"/><text x="15" y="18.600" text-anchor="middle">{days}</text></svg></span>'
+
+
+def signal(n, bad=False):
+    return f'<span class="sig{" w" if bad else ""}">{"".join(f"""<i class="{"y" if i < n else ""}" style="height:{h}px"></i>""" for i, h in enumerate((4, 7, 10, 13)))}</span>'
+
+
+# The gray line signs of the rows that open more, on Network and on Setup, 16 by 16
+LINES = {"ports": "M2.2 4h.1M2.2 8h.1M2.2 12h.1M5.2 4h8.600M5.2 8h8.600M5.2 12h8.600", "routes": "M7 9 9 7M6.500 5.500 8.200 3.800a2.700 2.700 0 0 1 4 4L10.500 9.500M9.500 10.500 7.800 12.200a2.700 2.700 0 0 1-4-4L5.500 6.500", "more": "M6 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M1.500 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10.500 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 5.800 4.500 10.200M9 5.800 11.500 10.200M5.500 12h5",
+         "plan": "M2 4l1.200 1.200L5.200 3M2 8.500l1.200 1.200L5.200 7.500M2 13l1.200 1.200L5.200 12M7.500 4.200H14M7.500 8.700H14M7.500 13.200H14", "disk": "M1.800 9.500h12.400v3.300H1.800zM1.800 9.500 4 3.200h8l2.200 6.300M11.500 11.200h.1",
+         "doctor": "M4.500 2H3v4a3 3 0 0 0 6 0V2H7.500M6 9v1.500a3.300 3.300 0 0 0 6.600 0V9M11.300 7.700a1.300 1.300 0 1 0 2.600 0a1.300 1.300 0 1 0-2.600 0", "checks": "M8 1.500 13.500 3.500v4c0 3.500-2.300 5.800-5.500 7c-3.200-1.200-5.500-3.500-5.500-7v-4zM5.500 8l1.800 1.800L10.700 6.200"}
+
+
+def line_sign(name):
+    return f'<span class="hold" style="color:var(--i3)"><svg class="ic" width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="{LINES[name]}"/></svg></span>'
+
+
+def shut(sign_, name, under):
+    """A row that opens something, with a gray line sign, so that the column of signs has no hole"""
+    return lead_row(line_sign(sign_), name, under, btn("Show", None, "link"))
+
+
+GLOBE = f'<span class="hold" style="color:var(--i3)">{ic("network", 22)}</span>'
+
+
+def network(wifi, bad, when, counts, key, tunnels=False):
+    """wifi: Router and Wi-Fi stands first. bad: what is wrong, a site or a point. tunnels: a name comes in through a tunnel, and stands first"""
+    weak = "point" in bad
+    guess = "A guess: nobody has tried it from outside yet"
+    photos = lead_row(ring(14, True), "photos.noa.home", "The certificate ends about 6 January", btn("Show How to Fix")) if "site" in bad else lead_row(ring(78), "photos.noa.home", guess, btn("Try It"))
+    wiki = lead_row(GLOBE, "wiki.noa.home", "A guess: the tunnel home leads here", state("Tunnel up", "")) if tunnels else lead_row(ring(71), "wiki.noa.home", guess, btn("Try It"))
+    way = (sh("Ways in from the internet", ("1 name of a tunnel, 1 site" if tunnels else "2 sites") + ". The ring counts the days of a certificate") + cd(*((wiki, photos) if tunnels else (photos, wiki)), cls="lead5")
+           + sh("Open to your home", "1 port") + cd(
+               lead_row(small("ollama"), "Port 11434, Ollama", "A guess: everyone at home can use it. The router was not asked", state("Home only", "mute")),
+               shut("ports", "All ports of this Mac", "Also those that only this Mac can use"), shut("routes", "All addresses", "Also those that only the home or the VPN can use"), cls="lead5"))
+    points = sh("Router and Wi-Fi", "21 devices") + cd(lead_row(hold("router"), "Router", "Main router", state("12 devices", "")),
+                                                       lead_row(hold("mesh"), "Upstairs", f"-{72 if weak else 58} dBm to the router", signal(1 if weak else 3, weak), state(*(("Weak signal", "warn") if weak else ("9 devices", "")))), cls="lead5")
+    net = sh("Internet") + cd(lead_row(GLOBE, "Your provider answers", f"29 ms, 940 Mbps down, measured {'21:38' if when == '21:40' else '07:45'}", state("Up", "")), cls="lead5")
+    more = sh("More about this network") + cd(shut("more", "DNS, Tailscale, tunnels and machines", "Also the speed test, and more about the router"), cls="lead5")
+    return frame("network", "Network", f"Seen from Studio mini, checked {when}", "", net + (points + way if wifi else way + points) + more, key=key, counts=counts)
+
+
+def story_certificate():
+    return network(False, ("site",), "07:50", {"needsYou": 1}, "certificate")
+
+
+def story_use():
+    costs = lambda watts: f'<span class="uv">{watts}</span>'
+    body = sh("Costs a lot, hardly used", "this week") + cd(
+        used(hold("vps"), "Osaka", "$6 a month. Its processor was busy 3% of the time", 3, "5 h"), used(hold("ai"), "Garage AI box", "310 W, also from 23:00 to 07:00, when nobody asked it", 25, "42 h"),
+        used(hold("lab"), "Lab cluster", "No meter on its plug, no reader inside", None, "Not measured"), cls="lead5") + '<p class="note" style="padding:0 12px 14px">A full bar is a whole week of work, 168 hours.</p>'
+    body += sh("Jobs and programs", "processor time") + cd(used(small("photos"), "Photos", "It looks for faces every night", 78, "31 h"), used(small("back"), "Backup", "14 runs, none failed", 34, "13 h"), used(small("ha"), "Home Assistant", "Always on", 16, "6 h"), cls="lead5")
+    body += sh("GPU", "Garage AI box, asked every minute") + cd(used(small("ollama"), "Ollama", "8 h of it a model was loaded and nobody asked", 70, "29 h"), used(small("img"), "Image maker", "212 pictures", 30, "13 h"), cls="lead5")
+    return report("Use of each part", body, key="use")
+
+
+def story_broken():
+    panel = glass("Attic NAS", "Disk 3 is wearing out", "warn", "All data is safe today. Order a disk of the same size, then swap it.", go("Show the Disk to Order..."), minis("Runs here", HOME_APPS["nas"], count=True), h4("Kind", "Storage box"), h4("Seen by", "The disk itself. It had 14 bad places this week, 2 last week."), lead=face("nas"))
+    return home_page("broken", LOOK, home_map(home("trouble"), True, "nas", sick=("back", "builds")), panel=panel, counts=TROUBLE)
+
+
+def story_stops():
+    gone = ("files", "back", "photos", "wiki")
+    panel = glass("Attic NAS", "If this stops", "mute", "These stop with it. Mini Host counts only links that it saw or that you told it.", minis("4 things stop", gone), h4("Goes on", "Home Assistant, Ollama, the internet and the Wi-Fi."), lead=face("nas"))
+    return home_page("stops", LOOK, home_map(home("trouble"), True, "nas", (("files", "photos", "bad"), ("files", "wiki", "bad")), out=("nas", *gone), pulled=("nas",), sick=("builds",)), "If this stops", panel, counts=TROUBLE)
+
+
+def story_wifi():
+    return network(True, ("point",), "21:40", TROUBLE, "wifi")
+
+
+def story_copy():
+    why = reasons(("Studio mini, at home, restic NAS", "The last good copy is 9 days old. Check that its disk is there, then run the backup once."), ("Noa's MacBook Air", "The helper on the laptop is older or could not read it, as of 18:52."), OTHERS)
+    return frame("machines", "Machines", "5 machines keep data. Checked 21:40", MACHINE_TABS("Backups"), big("The newest good copy of Studio mini is from 14 December, 02:00", "It is 9 days old. It lies at home. No test of it is known.", "Get Files Back...") + backups(home("trouble"), NO_COPY + copy_("9 days", kind="warn") + NO_COPY) + why, key="copy", counts=TROUBLE)
+
+
+def story_power():
+    panel = glass("garage-ups", "On battery since 21:12", "warn", "Mini Host turns the machines off in your order. So no data breaks.", h4("Goes off in this order"), kv((("1. Garage AI box", "Off at 21:19"), ("2. Studio mini", "At 5 minutes"), ("3. Attic NAS", "At 3 minutes"))), h4("Not on the battery", "Lab cluster, Smart home hub, Upstairs"), go("Turn Off Studio mini Now...", main=False), lead=face("ups"))
+    return home_page("power", "The power is out. 2 machines run on the battery", home_map(home("power"), True, "ups", out=("ollama", "img", "wiki", "builds")), panel=panel, counts={"needsYou": 1})
+
+
+def story_hub():
+    parts = h4("Rooms") + kv((("Living room", state("4 answer", "")), ("Bedroom", state("3 answer", "")), ("Office", state("1 battery low", "warn")), ("Kitchen", state("Both silent", "warn")))) + h4("Look here first", "Both things in the kitchen hang on the same plug.")
+    return machines(home("trouble"), "hub", machine_pane("hub", "Up, but two things are silent", "The hub is fine. It is not the reason.", parts, "warn"), "4 things need a look. Checked 21:40", TROUBLE, "hub")
+
+
+def story_new():
+    panel = glass("New machine", "Is it yours?", "run", "It came at 18:20. It says that it is a Linux computer from Beelink.", go("Yes, It Is Mine", "Not Mine, Hide It"), h4("Until you say it", "Mini Host does not look into it."), lead=face("any"))
+    return home_page("new", "One new thing. Seen just now", home_map(home("new"), True, "new"), panel=panel)
+
+
+STORY = {"WideFirst": first_window, "WideScanHome": story_scan, "WideSeen": story_seen, "WidePale": story_pale, "WideWayIn": story_way_in, "WideRight": story_right, "WideBackups": story_backups, "WideVm": story_vm, "WideUps": story_ups, "WideMenu": story_menu,
+         "WideUpdates": story_updates, "WideCertificate": story_certificate, "WideUse": story_use, "WideBroken": story_broken, "WideStops": story_stops, "WideWifi": story_wifi, "WideGoodCopy": story_copy, "WidePowerCut": story_power, "WideHub": story_hub, "WideNewThing": story_new}
+
+
+def stories():
+    """A story without a board, or a board without a story, stops the script"""
+    if (listed := [s[-1] for s in STORIES]) != list(STORY):
+        sys.exit(f"wide-boards: the stories of PLACES.md and the boards are not the same: {sorted(set(listed) ^ set(STORY)) or 'another order'}")
+    return {s[-1]: (story_title(s[1]), STORY[s[-1]](), 1060, {"WideMenu": 440, "WideUpdates": 860}.get(s[-1], 720)) for s in STORIES}
+
+
+# ---------- the text on boards: the journey, the map of places, all devices
+def journey():
+    xs = [70 + i * 141.7 for i in range(len(JOURNEY))]
+    pts = [(x, 132 - int(s[-1]) * 1.12) for x, s in zip(xs, JOURNEY)]
+    d = f"M{pts[0][0]:.0f} {pts[0][1]:.0f}" + "".join(f"C{(a[0] + b[0]) / 2:.0f} {a[1]:.0f} {(a[0] + b[0]) / 2:.0f} {b[1]:.0f} {b[0]:.0f} {b[1]:.0f}" for a, b in zip(pts, pts[1:]))
+    curve = f'<svg width="992" height="150" viewBox="0 0 992 150"><defs><linearGradient id="mood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".14"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path d="M20 78H972" stroke="var(--dvb)"/><path d="{d}L{xs[-1]:.0f} 150L{xs[0]:.0f} 150Z" fill="url(#mood)"/><path d="{d}" fill="none" stroke="var(--acc)" stroke-width="2.600"/>' + "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="5" fill="#fff" stroke="var(--acc)" stroke-width="2.400"/>' for x, y in pts) + "</svg>"
+    cols = ""
+    for leg, when, sees, lose, _mood in JOURNEY:
+        said = "".join(f'<div style="margin-top:9px"><p class="note">{h}</p><div style="font-size:12px;line-height:1.4">{esc(v)}</div></div>' for h, v in (("Sees", sees), ("We lose them because", lose)))
+        mine = "".join(f'<div style="font-size:12px;line-height:1.35;padding:6px 0;border-top:1px solid var(--ln)">{esc(s[1][0].upper() + s[1][1:])}</div>' for s in STORIES if s[0] == leg[0])
+        cols += f'<div class="box" style="padding:11px 11px 13px;display:grid;grid-row:span 4;grid-template-rows:subgrid"><div><div class="h3">{esc(leg)}</div><p class="note" style="margin:0">{esc(when[0].upper() + when[1:])}</p></div>{said}<div><p class="note" style="margin:12px 0 5px">I want to</p>{mine}</div></div>'
+    return paper(f"The journey of one person, seven legs and their stories: {TODO}", "Somebody with a Mac mini, a NAS and a Linux machine. The line is how they feel. It is our guess, nobody was asked.", f'{curve}<div style="display:grid;grid-template-columns:repeat({len(JOURNEY)},1fr);grid-template-rows:auto auto auto 1fr;gap:0 9px;margin-top:10px">{cols}</div>', 1060, 950)
+
+
+def where_board():
+    lead = dict(zip((r[0] for r in KINDS), (hold("router"), hold("vps"), small("back"), hold("mini"), small("brew"), hold("hub"), hold("ups"), hold("vps"))))
+    lead["Way in from outside"] = ring(78)
+    rows = [(f'<span style="display:flex;align-items:center;gap:12px">{lead[r[0]]}{esc(r[0])}</span>', *r[1:]) for r in KINDS]
+    return paper(f"Where each kind stands in the app: {TODO}", "There is no page for kinds. Each one stands in the page where you meet it, and says itself when something is wrong.", table(("Kind", "On Home", "Its page", "When something is wrong"), rows, ("21%", "24%", "30%", "25%"), "mid"), 1060, 650)
+
+
+KIND = (("mini", "Mac mini"), ("book", "MacBook"), ("ai", "AI computer, PC"), ("vps", "Rented server"), ("lab", "Cluster"), ("nas", "Storage box"), ("router", "Router"), ("mesh", "Wi-Fi point"), ("board", "Small board"), ("ups", "UPS"), ("tv", "TV"), ("hub", "Smart home hub"), ("any", "Not known"),
+        ("phone", "Phone"), ("tablet", "Tablet"), ("speaker", "Speaker"), ("light", "Light"), ("plug", "Plug"), ("fan", "Fan"), ("camera", "Camera"), ("printer", "Printer"), ("game", "Game console"), ("robot", "Robot vacuum"), ("ac", "Air conditioner"))
+
+
+def devices_board():
+    cell_ = lambda n, name, look="": f'<div><div class="sc lit" style="display:grid;place-items:center;height:150px{look}">{dev(n, 1.3, style="color-scheme:dark").replace("#g", "#d").replace(chr(34) + "g", chr(34) + "d") if look else dev(n, 3 if n in sb.signs.HOME else 1.3)}</div><div class="h3" style="margin:7px 4px 0">{name}</div></div>'
+    rows = "".join(cell_(n, name) for n, name in KIND) + "".join(cell_(n, f"{name}, dark theme", ";background:#1e1e20") for n, name in KIND if n in ("mini", "book", "lab"))
+    return paper(f"All devices: {TODO}", "Each one is seen from the front, near its true proportions. No light and no logo of a maker. Asleep or not read is a word next to a dot, and what is old is paler.",
+                 f'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px 14px">{rows}</div>', 1060, 1460)
+
+
+# ---------- ports and reports: states that no story shows
+port = lambda n: f'<span class="po">{n}</span>'
+swatch = lambda c, words: f'<span><i style="background:{c}"></i>{esc(words)}</span>'
+BLUE, PALE, AMBER = "var(--acc)", "var(--lvb)", "var(--wad)"
+
+
+def found_page():
+    body = (sh("Needs a look", "1") + cd(lead_row(small("brew"), "Everyone at home can use Redis on this Mac", "Port 6379 listens to your home network. Homebrew starts it", btn("It Is Fine"), btn("Show How to Close It")), cls="lead5")
+            + sh("Open to the internet", "1 port, read from your router") + cd(lead_row(small("caddy"), "Caddy", "Your router sends port 443 here. Two sites: photos, wiki", port("443")), cls="lead5")
+            + sh("Open to your home", "3 ports") + cd(lead_row(small("brew"), "Redis", "Homebrew, first seen today", state("New", "warn"), port("6379")), lead_row(small("ha"), "Home Assistant", "Container, OrbStack", port("8123")), lead_row(small("files"), "File sharing", "Part of macOS. Its owner has no name without the administrator", port("445")), cls="lead5")
+            + sh("Only this Mac", "5 ports") + cd(lead_row(small("db"), "Database", "Container, used by Photos", port("5432")), lead_row('<span class="hold"></span>', "4 more", "They answer only programs on this Mac", btn("Show", None, "link")), cls="lead5"))
+    return frame("network", "Ports on this Mac", "9 open ports. Looked at 07:50", btn("Back to Network", None, "link"), body, key="ports", counts={"needsYou": 1})
+
+
+def found_nothing():
+    body = (cd(f'<div class="big"><span class="tile ok">{ic("good", 17)}</span><div class="n"><b>No open port was found.</b><small>Of all programs of your user, none listens. Looked at 07:50.</small></div>{btn("Look Again")}</div>')
+            + sh("What Mini Host could not see") + cd(lead_row(NO_NAME, "Ports of the system and of other users", "macOS shows them only to the administrator", btn("Look with Your Password...")),
+                                                      lead_row(hold("router"), "What the router lets in", "The router does not say it without its account", btn("Connect the Router...")), cls="lead5")
+            + '<p class="note" style="padding:0 12px">So this page says "none found", it does not say "safe".</p>')
+    return frame("network", "Ports on this Mac", "No open port found. Looked at 07:50", btn("Back to Network", None, "link"), body, key="ports-none", node="one")
+
+
+DAYS = (("Thu", 31, 9), ("Fri", 28, 8), ("Sat", 52, 14), ("Sun", 61, 12), ("Mon", 34, 10), ("Tue", 30, 41), ("Wed", 22, 7))
+
+
+def bars(days=DAYS, top=60):
+    """In and out for each day. A day that is None was not measured: a broken frame, never a zero"""
+    out, k = "", 96 / top
+    for i, (day, down, up) in enumerate(days):
+        x = 58 + i * 101
+        if down is None:
+            out += f'<rect class="gs" x="{x}" y="22" width="56" height="96" rx="5" style="stroke-width:1.200"/>'
+        else:
+            out += f'<rect x="{x}" y="{118 - down * k:.0f}" width="26" height="{down * k:.0f}" rx="3" fill="{BLUE}"/><rect x="{x + 30}" y="{118 - up * k:.0f}" width="26" height="{up * k:.0f}" rx="3" fill="{AMBER if up > 30 else PALE}"/>'
+        out += f'<text x="{x + 28}" y="136" text-anchor="middle">{day}</text>'
+    grid_ = "".join(f'<path d="M46 {118 - v * k:.0f}H766" stroke="rgba(0,0,0,.07)"/><text x="40" y="{122 - v * k:.0f}" text-anchor="end">{v}{" GB" if v == top else ""}</text>' for v in (0, top // 2, top))
+    return f'<div class="ch" style="padding:12px 14px 8px"><svg viewBox="0 0 770 142" width="770" height="142">{grid_}{out}</svg></div>'
+
+
+# Each day of a month, the last week is DAYS
+MONTH = tuple(zip((29, 26, 48, 55, 30, 27, 24, 33, 29, 51, 58, 31, 25, 27, 30, 26, 47, 60, 33, 28, 25, 27, *(d[1] for d in DAYS)), (8, 7, 12, 13, 9, 8, 7, 9, 8, 13, 11, 10, 7, 8, 9, 8, 12, 14, 9, 8, 7, 8, *(d[2] for d in DAYS)), strict=True))
+
+
+def month_bars(top=60):
+    """In and out for each day of a month, in and out on one bar. A date stands under each seventh day"""
+    out, k = "", 96 / top
+    for i, (down, up) in enumerate(MONTH):
+        x, day = 56 + i * 24.4, 25 + i
+        out += f'<rect x="{x:.1f}" y="{118 - down * k:.0f}" width="9" height="{down * k:.0f}" rx="2" fill="{BLUE}"/><rect x="{x + 10:.1f}" y="{118 - up * k:.0f}" width="9" height="{up * k:.0f}" rx="2" fill="{AMBER if up > 30 else PALE}"/>'
+        if i % 7 == 0:
+            out += f'<text x="{x + 9:.1f}" y="136" text-anchor="middle">{f"{day} Nov" if day < 31 else f"{day - 30} Dec"}</text>'
+    grid_ = "".join(f'<path d="M46 {118 - v * k:.0f}H766" stroke="rgba(0,0,0,.07)"/><text x="40" y="{122 - v * k:.0f}" text-anchor="end">{v}{" GB" if v == top else ""}</text>' for v in (0, top // 2, top))
+    return f'<div class="ch" style="padding:12px 14px 8px"><svg viewBox="0 0 770 142" width="770" height="142">{grid_}{out}</svg></div>'
+
+
+def used(lead, name, under, part_, value):
+    """One line of a report. part_: how much of the biggest one, None when nobody measured it"""
+    bar = '<span style="width:210px;flex:none;border-top:1.500px dashed var(--dvp)"></span>' if part_ is None else f'<span class="ub"><i style="width:{part_}%"></i></span>'
+    return lead_row(lead, name, under, bar, f'<span class="uv">{esc(value)}</span>')
+
+
+PARTS = ("Summary", "Network", "Protection", "Use of each part")
+LEGEND = f'<span class="lgd">{swatch(BLUE, "In")}{swatch(PALE, "Out")}{swatch(AMBER, "Out, unusual")}</span>'
+
+
+def verdict(bold, words):
+    return cd(f'<div class="big"><div class="n"><b>{esc(bold)}</b><small>{esc(words)}</small></div></div>')
+
+
+def report(part_, *body, key="", words="17 to 23 December. Measured 96% of the week", span="Week", **more):
+    return frame("reports", "Reports", words, seg(span, "Day", "Week", "Month"), f'<div style="margin-bottom:12px">{seg(part_, *PARTS)}</div>' + "".join(body), key=key, **more)
+
+
+WHO = (used(small("photos"), "Photos", "Studio mini", 82, "96 GB"), used(small("back"), "Backup", "Studio mini, to a place far away", 58, "68 GB"), used(small("docker"), "Media server", "Studio mini, container", 44, "51 GB"), used(small("ollama"), "Ollama", "Garage AI box, 2 new models", 22, "26 GB"))
+
+
+def reports():
+    sums = lambda days: f"{sum(d[1] or 0 for d in days):,} GB in, {sum(d[2] or 0 for d in days):,} GB out"
+    young = (*((d[0], None, None) for d in DAYS[:5]), ("Tue", 28, 9), ("Wed", 22, 7))
+    holes = tuple((d, None, None) if d in ("Sat", "Mon") else (d, a, b) for d, a, b in DAYS)
+    summary = report("Summary", verdict("A normal week, with one odd day.", "Backup sent 41 GB out on Tuesday, four times the usual. 212 jobs ran, 2 failed."), sh("Through the router", sums(DAYS), LEGEND), cd(bars()), sh("Who used the most", "home and internet together, counted for each program"), cd(*WHO, cls="lead5"))
+    network_ = report("Network", sh("By machine", "through the network card, home and internet together"), cd(used(hold("mini"), "Studio mini", "12 GB of it went through the VPN", 88, "221 GB"), used(hold("ai"), "Garage AI box", "Most of it: new models", 30, "74 GB"), used(hold("nas"), "Attic NAS", "Only inside your home", 18, "44 GB"), used(hold("book"), "Noa's MacBook Air", "It counts by itself, also away from home", 11, "27 GB"), used(hold("lab"), "Lab cluster", "No reader there yet", None, "Not measured"), cls="lead4"),
+                     sh("Through your sites", "counted by Cloudflare, read with your key"), cd(used(small("photos"), "photos.noa.home", "1,204 visits", 40, "9 GB"), used(small("wiki"), "wiki.noa.home", "318 visits", 2, "0.4 GB"), cls="lead5"),
+                     '<p class="note" style="padding:0 12px">A network card cannot tell home from internet. Only the router counts the internet alone.</p>', key="network")
+    protect = report("Protection", sh("Firewall", "2 of 3 that can be read are on"), cd(lead_row(hold("mini"), "Studio mini", "The macOS firewall is off", btn("Show How"), state("Off", "warn")), lead_row(hold("ai"), "Garage AI box", "3,412 tries from outside were stopped, all on port 22", state("On", "")), lead_row(hold("nas"), "Attic NAS", "Its reader may not see how many it stopped", state("On", "")), cls="lead4"),
+                     sh("New this week", "ports and programs"), cd(lead_row(small("brew"), "Port 6379 opened on Studio mini", "Today 07:41, by Homebrew. Your home can reach it", state("New", "warn")), lead_row(small("caddy"), "The certificate of wiki was renewed", "Monday 03:12, good until 21 March", state("Fine", "")), cls="lead5"),
+                     sh("Not measured"), cd(lead_row(NO_NAME, "What Studio mini blocked", "macOS keeps this number for the administrator. Little Snitch can give it", btn("Connect Little Snitch...")), cls="lead5"), key="protection")
+    first = report("Summary", line("n", "Mini Host has watched for 2 days.", "It can say what is usual after 7 days. Until then it only counts.", icon="clock"), sh("Through the router", sums(young), f'<span class="lgd">{swatch(BLUE, "In")}{swatch(PALE, "Out")}</span>'),
+                   cd(bars(young)), sh("Who used the most", "Studio mini, since Tuesday 09:12"), cd(used(small("photos"), "Photos", "", 80, "19 GB"), used(small("back"), "Backup", "To a place far away", 46, "11 GB"), cls="lead5"),
+                   key="first-week", words="22 to 23 December. The first 2 days")
+    gap = report("Summary", verdict("A normal week, as far as it was measured.", "Two days have no numbers. So the sums are too small, nobody knows by how much."), sh("Through the router", "at least " + sums(holes), LEGEND), cd(bars(holes)),
+                 sh("Why there is a gap", "2 days"), cd(two("Saturday, all day", "Studio mini was off. Nobody else measures for it", state("Not measured", "mute")), two("Monday, all day", "The router gave no answer to Mini Host", state("Not measured", "mute"))), key="gap", words="17 to 23 December. Measured 71% of the week")
+    never = report("Protection", verdict("Three things cannot be measured here.", "They stay on this page, so that a missing number is never read as a zero."), sh("Not measured", "3"), cd(lead_row(NO_NAME, "What Studio mini blocked", "macOS keeps this number for the administrator. Little Snitch can give it", btn("Connect Little Snitch...")), lead_row(NO_NAME, "If a stranger can come in", "Nothing inside your home can prove it. It takes a try from outside", btn("Try from Outside...")),
+                   lead_row(NO_NAME, "GPU memory of each program on a Mac", "macOS gives only the time. There is nothing to connect", state("Not possible", "mute")), cls="lead5"),
+                   sh("What takes its place"), cd(two("The firewall is on or off", "Read from macOS, for each Mac"), two("New ports of your user", "Read every hour. A new one stands under New this week")), key="not-measured")
+    month = report("Summary", verdict("A usual month, with one odd day.", "Backup sent 41 GB out on 22 December, four times the usual. The inside disk filled by 38 GB."), sh("Through Studio mini", sums([(0, *d) for d in MONTH]), LEGEND), cd(month_bars()),
+                   sh("What changed", "against the month before"), cd(used(small("photos"), "Photos", "342 GB, it was 210 GB", 92, "+132 GB"), used(small("back"), "Backup", "228 GB, it was 221 GB", 5, "+7 GB"), used(small("docker"), "Media server", "149 GB, it was 240 GB", 63, "-91 GB"), cls="lead5"),
+                   key="month", words="25 November to 23 December. Measured 97% of the month", span="Month")
+    page = lambda name, body: (f"{name}: {TODO}", body, 1060, 720)
+    return {"WideReportMonth": page("Reports, a month", month), "WidePorts": page("Ports on this Mac, opened from Network", found_page()), "WidePortsNone": page("Ports on this Mac, nothing found", found_nothing()), "WideReport": page("Reports, Summary", summary), "WideReportNetwork": page("Reports, Network", network_), "WideReportProtection": page("Reports, Protection", protect),
+            "WideReportFirstWeek": page("Reports, the first week with little data", first), "WideReportGap": page("Reports, a gap in the measuring", gap), "WideReportNotMeasured": page("Reports, something cannot be measured", never)}
+
+
+# ---------- the first page of the canvas: what is open
+NEXT = (  # the board, what is new, what the app does today, what the owner decides
+    ("WideReportMonth", "Reports: a month, and what is usual", "Press Month. The page says what is usual and which day was odd.", "It works on Summary, Network and Use of each part. A day that nobody measured has a broken frame.", ""),
+    ("WidePorts", "Ports: is this new port fine?", "A new port is marked. Say that it is fine, or see how to close it. Mini Host closes nothing by itself.", "It marks a new port and keeps the answer. It gives the way to close it as text, and closes nothing.", ""),
+    ("WideReportNetwork", "Reports: the laptop too", "Each Mac has its own line. The laptop counts for itself, also when it is away.", "Each Mac that is measured has its row. The owner turns it on for the laptop, in Terminal.", ""),
+    ("WideStops", "If this stops: what goes on", "The panel also says what goes on, and which machines depend on it.", "The panel says what stops, what may stop as a guess, and what goes on. What nobody read stands under Not read.", ""),
+    ("HandTwo", "Two failed steps, sent at once", "Two steps of one job failed in the same run: one question, one send.", "One card asks once and sends one packet. Each step keeps its own state after that.", ""),
+    ("OwnUse", "Settings: what Mini Host itself uses", "Memory, processor and space of Mini Host, with a limit that it keeps.", "It shows memory, processor and space. The limit is for what it measured, not for all.", ""),
+)
+LIGHTER = (("Space of the app", "16.8 MB", "15.7 MB, and the build stops above 15.8"), ("Processor of the helpers, closed window", "1.6% of one core", "about 1%, worked out"), ("Memory of the app", "35 MB", "38 MB, no growth in a test with the answers of 24 hours"),
+           ("Memory of the largest helper", "124 MB for a second", "about 50 MB, and 124 after a change of Homebrew"), ("Measurements", "2.5 MB a day", "1.4 MB a day, old days get small, always under 16 MB"), ("Files of the repo", "about 55 MB", "about 36 MB"), ("Installer", "none, only a build on this Mac", "still none. It waits until the app goes out"))
+WAITS = (("The first real change by Mini Host", "The plan has one step today, to free the inside disk, and that one is for a person."), ("The order when the power is out", "This home has no battery that a Mac can read."), ("The rooms behind the hub", "The hub does not say them without its account."),
+         ("Mini Host for other people", "Drawn on the pages 8. It waits until the app goes out."))
+
+
+DEMO = {"Photo check", "Home backup", "build-mini", "Runnerpool", "Example finance", "Example team", "work gateway", "minihost.toml"}
+
+
+def decide():
+    """What is open, and the screens that came last, each with its picture. A picture has no scene: its own board is checked for that"""
+    k, all_ = .69, {**drawn_boards(), "OwnUse": (None, sb.settings())}
+    all_["HandTwo"] = sb.boards()["HandTwo"]
+    plain = lambda name: re.sub(' data-scene="[^"]*"', "", all_[name][1]).replace("mh light ", "mh ", 1)
+    def card(i, name, title, new, today, ask):
+        shot = f'<div class="small" style="width:{838 * k:.0f}px;height:{566 * k:.0f}px;border-radius:12px"><div style="transform:scale({k}) translate(-222px,0)">{plain(name)}</div></div>'
+        ask_ = f'<p style="font-size:13.5px;line-height:1.45;margin:4px 0 0;color:var(--wa)">Needs a yes: {esc(ask)}</p>' if ask else ""
+        return f'<div><div style="font-size:17px;font-weight:600;margin:0 0 9px"><span style="color:var(--i3);font-weight:400;margin-right:8px">{i}</span>{esc(title)}</div>{shot}<p style="font-size:13.5px;line-height:1.45;margin:10px 0 0">{esc(new)}</p><p style="font-size:13.5px;line-height:1.45;margin:4px 0 0;color:var(--i3)">In the app: {esc(today)}</p>{ask_}</div>'
+    cards = grid("1fr 1fr 1fr", *(card(i, *n) for i, n in enumerate(NEXT, 1)), gap="30px")
+    cell = 'style="font-size:13.5px"'
+    lighter = '<table class="tb3"><tr><th {0}>What</th><th {0}>Before</th><th {0}>Now</th></tr>{1}</table>'.format(cell, "".join(f"<tr><td {cell}>{esc(a)}</td><td {cell}>{esc(b)}</td><td {cell}>{esc(c)}</td></tr>" for a, b, c in LIGHTER))
+    waits = "".join(f'<p style="font-size:13.5px;line-height:1.45;margin:0 0 9px"><b style="font-weight:600">{esc(a)}.</b> <span style="color:var(--i3)">{esc(b)}</span></p>' for a, b in WAITS)
+    head = lambda text: f'<div style="font-size:17px;font-weight:600;margin:0 0 10px">{esc(text)}</div>'
+    foot = grid("1.75fr 1fr", f'<div>{head("Lighter and cleaner")}{lighter}</div>', f'<div>{head("Waits, with the reason")}{waits}</div>', gap="60px")
+    return paper("Nothing is open now. Six screens are in the app since 26 December", "The pictures are the drawings, without the sidebar. Below each stands what the app does. Say a number to change it.", f'<style>.small .side *{{font-size:0!important}}</style>{cards}<div style="height:30px"></div>{foot}', 1900, 1470)
+
+
+# ---------- write, check, and break on purpose
+def boards():
+    return {name: (title.replace(TODO, PARTLY) if name in IN_PART else title, *rest) for name, (title, *rest) in drawn().items()}
+
+
+def drawn():
+    return {"Decide": decide(), **drawn_boards()}
+
+
+def drawn_boards():
+    t = lambda name, body, h=720: (f"{name}: {TODO}", body, 1060, h)
+    return {**stories(), "WideJourney": journey(), "WideWhere": where_board(), "WideDevices": devices_board(),
+            "WideRules": rules_board(), **levels(), "WideScan": scan_board(), "WidePlaces": places_board(), "WideStates": states_board(),
+            "WideUpdatesOpen": (f"Setup, the names behind Homebrew tools and the card Storage are open: {TODO}", story_updates(True), 1060, 1270), "WideMap": t("Home, all is well", map_calm()), "WideMapService": t("Home, a service is picked", map_service()), "WideMapMachine": t("Home, a machine is picked", map_machine()), "WideMapWeb": t("Home, the web server and one address are open", map_web()), **{name: t(*rest) for name, rest in devices_all().items()}, "WideMapOne": t("Home, one machine only", map_one()), "WideMapFour": t("Home, 4 machines on the map", map_four()), "WideMapTwelve": t("Home, 12 machines on the map", map_twelve()), "WideMapTwenty": t("Home, 20 machines, so a kind is one tile", map_twenty()), "WideMapCluster": t("Home, a cluster of 20", map_cluster()), "WideMapMoved": t("Home, a machine was moved", map_moved()),
+            "WideMapOld": t("Home, old numbers", map_old()), "WideMapNoRouter": t("Home, the router gives no answer", map_no_router()), "WideMapLook": t("Home, the list after Look", map_look()), "WideMapList": t("Home, the list with the same facts", map_list()),
+            "WideGroups": t("Home, all groups, three with a next step", groups_next()), "WideGroupsFine": t("Home, all groups, nothing waits", groups_fine()), "WideGroupsUnread": t("Home, all groups, the map was not read", groups_unread()), "WideTunnels": t("Network, a name that comes in through a tunnel", network(False, (), "07:50", {}, "tunnels", True)), "WideServerAway": t("Machines, the rented server gives no answer", server_away()), "WideMemoryFull": t("Machines, one virtual machine takes too much memory", memory_full()),
+            "WideLaptop": t("Machines, the laptop", laptop()), "WideLaptopTwoAnswers": t("Machines, two answers about the laptop", laptop(True)), **reports()}
+
+
+def said_often(seen):
+    """A number with its unit that a window says three times or more. The table of copies compares ages, and each device has its Wi-Fi, so these may repeat"""
+    for part in re.findall(r'<div class="mh light wide window".*', re.sub(r'<table class="bk">.*?</table>|<span class="lk">.*?GHz</span>', "", seen, flags=re.S), re.S):
+        words = Counter(m[0] for bit in re.findall(r">([^<>]+)<", part) for m in re.finditer(r"\d[\d.,:]*(?:%| (?!is|of)[A-Za-z]+)", html.unescape(bit)))
+        yield from (w for w, n in words.items() if n > 2)
+
+
+def said_early(seen):
+    """What a map shows before an account is given, and nobody read"""
+    if not (m := re.search(rf'data-scene="({"|".join(EARLY)})"', seen)):
+        return
+    words = " ".join(re.sub(r"<[^>]+>", " ", html.unescape(seen)).split())
+    if re.search(r"\d+ ?(?:%|[GT]B\b)", words):
+        yield f"a level that nobody read, in the scene {m[1]}"
+    if n := re.search(r"\d+ more things at home|more things at home:", words):
+        yield f"a count or a kind of things that nobody read: {n[0]}"
+    if (n := re.search(r"(\d+) things found", words)) and int(n[1]) != (drawn_ := seen.count("<i data-body") + sum(map(int, re.findall(r'data-found="(\d+)"', seen)))):
+        yield f"a wrong count: {n[0]}, {drawn_} are drawn"
+
+
+def faults(name, title, body):
+    """What breaks a rule on one board of this script. The rules of the frame are those of screen-boards, with the pages of the wider app"""
+    seen = re.sub(r"<style>.*?</style>", "", body, flags=re.S)
+    yield from sb.faults(f"<style>{CSS}{sb.pictures(body)}</style>{body}".replace('class="mh light wide window"', 'class="mh light window"'))
+    if not title.endswith(f": {PARTLY if name in IN_PART else TODO}") and name != "Decide":
+        yield "the title does not say if the app has it"
+    # Decide shows small pictures of boards that have these words of the made-up home. All others are a fault there too.
+    for m in sb.OWNED.finditer(re.sub(r"<[^>]+>|url\([^)]*\)", " ", seen)):
+        if name != "Decide" or m[0] not in DEMO:
+            yield f"a word of the owner: {m[0]}"
+    if m := re.search("[\u2013\u2014]", seen):
+        yield f"a long dash near {seen[max(0, m.start() - 20):m.end() + 20]!r}"
+    if m := re.search(r"<animate|@keyframes (?!go\\{)|animation:(?!go |none)", body):
+        yield f"something moves by itself: {m[0]}"
+    if re.search(r'<svg class="dv"[^>]*></svg>', seen):
+        yield "an empty device: sign() drew nothing"
+    yield from said_early(seen)
+    if m := next(said_often(seen), None):
+        yield f"a window says the same number three times: {m}"
+    if m := re.search(r"<[a-z]+ [^<>]*[a-z-]=[^\"'\s<>]+/>", re.sub(r'"[^"]*"', '""', seen)):
+        yield f"an attribute without quotes swallows the end of its tag: {m[0][:60]!r}"
+
+
+def built():
+    out = {}
+    for name, (title, body, w, h) in boards().items():
+        out[name] = (title, body, w, h, sb.PAGE.format(title=esc(title), css=page_css(body), body=body, w=w, h=h))
+    return out
+
+
+def self_test():
+    """Break one board for each rule and see the rule find it. A board that nobody broke has to stay clean"""
+    title, body, *_ = boards()["WideBroken"]
+    early = boards()["WideSeen"][1]
+    breaks = {
+        "an empty device": (title, re.sub(r'(<svg class="dv"[^>]*>).*?</svg>', r"\1</svg>", body, count=1)),
+        "a level that nobody read, in the scene seen": (title, early + "<p>62% full</p>"),
+        "a level that nobody read, in the scene scan": (title, boards()["WideScanHome"][1] + "<p>62% full</p>"),
+        "a count or a kind": (title, early + "<p>11 more things at home</p>"),
+        "a wrong count": (title, early.replace("things found", "things found, 9 things found", 1).replace("5 things found, ", "", 1)),
+        "the title does not say": (title.replace(PARTLY, TODO), body),
+        "a word of the owner": (title, body + "<p>Runnerpool</p>"),
+        "a long dash": (title, body + "<p>a \u2013 b</p>"),
+        "something moves by itself": (title, body + "<style>@keyframes blink{to{opacity:0}}</style>"),
+        "a window says the same number": (title, body + "<p>a 9 devices</p>" * 3),
+        "an attribute without quotes": (title, body + '<svg><rect stroke=#d5d8dd/></svg>'),
+        "": (title, body.replace("Home</div>", "Cellar</div>", 1)),
+    }
+    many = home_many()
+    held = sum(int(re.match(r"\d+", d["name"])[0]) if i.startswith("kind:") else 1 for i, d in grouped(many).items() if is_known(i, d))
+    bad = [] if held == sum(is_known(i, d) for i, d in many.items()) else ["the tiles of 20 machines hold another number"]
+    bad += [f"{want or 'the frame of screen-boards'}: not found" for want, broken in breaks.items() if not any(f.startswith(want) for f in faults("WideBroken", *broken))]
+    bad += [f"clean board: {f}" for f in faults("WideBroken", title, body)]
+    paper_ = boards()["Decide"]
+    if not any(f == "a word of the owner: Watchkeeper" for f in faults("Decide", paper_[0], paper_[1] + "<p>Watchkeeper</p>")):
+        bad.append("a word of the owner on Decide that is no demo word: not found")
+    bad += [f"clean Decide: {f}" for f in faults("Decide", *paper_[:2])]
+    print(*(bad or [f"ok: {len(breaks)} broken boards found, the clean one passes"]), sep="\n")
+    print("wide-boards self-test:", "FAIL" if bad else "PASS")
+    sys.exit(bool(bad))
+
+
+def shapes():
+    """Every device as numbers, each ink in the light and in the dark theme"""
+    return [dict(sign=n, size=SIZE[n], parts=[{**p, "ink": [[c, sb.signs.dark(c)] for c in p["ink"]]} for p in sb.signs.sign(n)]) for n in SIZE]
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"], ["--self-test"], ["--shapes"]):
+        sys.exit(__doc__)
+    if sys.argv[1:] == ["--shapes"]:
+        print(json.dumps(shapes(), separators=(",", ":")))
+        return
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    tokens = json.loads((HERE / "tokens.json").read_text())
+    logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
+    every = built()
+    bad = [f"{n}: {f}" for n, (title, body, *_) in every.items() for f in faults(n, title, body)]
+    new = {n: sync.sync_board(n + END, text, sync.css_block(tokens, n), logo, sync.shown_values(tokens, logo)) for n, (*_, text) in every.items()}
+    stale = [n for n, text in new.items() if not (p := CANVAS / (n + END)).exists() or p.read_text() != text]
+    stale += [f"{p.name.removesuffix(END)} (no longer made here)" for p in CANVAS.glob("Wide*" + END) if p.name.removesuffix(END) not in new]
+    if not sys.argv[1:]:
+        for n in new:
+            (CANVAS / (n + END)).write_text(new[n])
+    print(*bad, sep="\n", end="\n" if bad else "")
+    print(f"wide-boards: {len(new)} boards, {len(bad)} faults, {len(stale)} " + ("out of step: " + ", ".join(stale) if sys.argv[1:] and stale else "out of step" if sys.argv[1:] else "written"))
+    sys.exit(1 if bad or sys.argv[1:] and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

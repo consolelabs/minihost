@@ -1,0 +1,79 @@
+{
+ "board": "NodeStates",
+ "section": "jobs",
+ "fleet": {
+  "nodes": [
+   {
+    "id": "mini",
+    "name": "Mini",
+    "access": "full",
+    "state": "up",
+    "reason": null,
+    "source": "local",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:58:05Z",
+    "cli_version": "1.4.0",
+    "load": {
+     "load1": 6.1,
+     "cores": 14
+    },
+    "disks": [
+     {
+      "mount": "/",
+      "used_pct": 61
+     }
+    ]
+   },
+   {
+    "id": "air",
+    "name": "Air",
+    "access": "jobs",
+    "state": "up",
+    "reason": null,
+    "source": "ssh",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:58:05Z",
+    "cli_version": "1.4.0",
+    "load": {
+     "load1": 1.9,
+     "cores": 10
+    },
+    "disks": [
+     {
+      "mount": "/",
+      "used_pct": 74
+     }
+    ]
+   },
+   {
+    "id": "build-mini",
+    "name": "build-mini",
+    "access": "runnerpool",
+    "state": "up",
+    "reason": null,
+    "source": "runnerpool_hub",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:58:05Z",
+    "runner": {
+     "state": "ready",
+     "connected": true,
+     "last_contact": "2026-12-21T13:57:57Z",
+     "disk": "normal",
+     "running_jobs": 1
+    }
+   },
+   {
+    "id": "work-gateway",
+    "name": "Work gateway",
+    "access": "liveness",
+    "state": "isolated",
+    "reason": "no_answer",
+    "source": "watchkeeper",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:20:00Z",
+    "alive": true
+   }
+  ]
+ },
+ "node": "work-gateway"
+}

@@ -1,0 +1,64 @@
+{
+ "boards": {
+  "WideCopyMake.dc.html": {
+   "title": "Set up another Mac",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyMakeOtherChoice.dc.html": {
+   "title": "Set up another Mac, another choice than the one that was counted",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyMakeSaving.dc.html": {
+   "title": "Set up another Mac, the file is being saved",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyMakeSaved.dc.html": {
+   "title": "Set up another Mac, the file was saved",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyMakeStopped.dc.html": {
+   "title": "Set up another Mac, jobs not read in full, a secret stopped the file, no virtual Mac",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyTry.dc.html": {
+   "title": "Set up another Mac, the command for a virtual Mac",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyLook.dc.html": {
+   "title": "The new Mac, what the file would do",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyLookEnd.dc.html": {
+   "title": "The new Mac, scrolled: what waits for files and what you do by hand",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyLookSame.dc.html": {
+   "title": "The new Mac is already like the other one",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyLookClosed.dc.html": {
+   "title": "The new Mac is ready, and Mini Host cannot set up a real Mac yet",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyRefused.dc.html": {
+   "title": "The new Mac, the file was refused",
+   "w": 1060,
+   "h": 720
+  },
+  "WideCopyFirst.dc.html": {
+   "title": "The first window, with the way to a file",
+   "w": 1060,
+   "h": 720
+  }
+ }
+}

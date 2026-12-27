@@ -1,0 +1,100 @@
+{
+  "board": "ManyFailedOverview",
+  "section": "overview",
+  "status": {
+    "groups": [
+      {
+        "id": "g0",
+        "title": "Workload clusters / Example finance and payroll",
+        "rows": [
+          {"id": "user:com.noa.s0.0", "name": "com.noa.s0.job-0", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.1", "name": "com.noa.s0.job-1", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.2", "name": "com.noa.s0.job-2", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.3", "name": "com.noa.s0.job-3", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.4", "name": "com.noa.s0.job-4", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.5", "name": "com.noa.s0.job-5", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.6", "name": "com.noa.s0.job-6", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.7", "name": "com.noa.s0.job-7", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s0.8", "name": "com.noa.s0.job-8", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s0.9", "name": "com.noa.s0.job-9", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s0.10", "name": "com.noa.s0.job-10", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s0.11", "name": "com.noa.s0.job-11", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"}
+        ]
+      },
+      {
+        "id": "g1",
+        "title": "Workload clusters / Home backup",
+        "rows": [
+          {"id": "user:com.noa.s1.0", "name": "com.noa.s1.job-0", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.1", "name": "com.noa.s1.job-1", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.2", "name": "com.noa.s1.job-2", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.3", "name": "com.noa.s1.job-3", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.4", "name": "com.noa.s1.job-4", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.5", "name": "com.noa.s1.job-5", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.6", "name": "com.noa.s1.job-6", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.7", "name": "com.noa.s1.job-7", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s1.8", "name": "com.noa.s1.job-8", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s1.9", "name": "com.noa.s1.job-9", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s1.10", "name": "com.noa.s1.job-10", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s1.11", "name": "com.noa.s1.job-11", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"}
+        ]
+      },
+      {
+        "id": "g2",
+        "title": "Workload clusters / Kit and workspace upkeep",
+        "rows": [
+          {"id": "user:com.noa.s2.0", "name": "com.noa.s2.job-0", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.1", "name": "com.noa.s2.job-1", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.2", "name": "com.noa.s2.job-2", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.3", "name": "com.noa.s2.job-3", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.4", "name": "com.noa.s2.job-4", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.5", "name": "com.noa.s2.job-5", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.6", "name": "com.noa.s2.job-6", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.7", "name": "com.noa.s2.job-7", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s2.8", "name": "com.noa.s2.job-8", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s2.9", "name": "com.noa.s2.job-9", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s2.10", "name": "com.noa.s2.job-10", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s2.11", "name": "com.noa.s2.job-11", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"}
+        ]
+      },
+      {
+        "id": "g3",
+        "title": "Workload clusters / CI runners",
+        "rows": [
+          {"id": "user:com.noa.s3.0", "name": "com.noa.s3.job-0", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.1", "name": "com.noa.s3.job-1", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.2", "name": "com.noa.s3.job-2", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.3", "name": "com.noa.s3.job-3", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.4", "name": "com.noa.s3.job-4", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.5", "name": "com.noa.s3.job-5", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.6", "name": "com.noa.s3.job-6", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.7", "name": "com.noa.s3.job-7", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s3.8", "name": "com.noa.s3.job-8", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s3.9", "name": "com.noa.s3.job-9", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s3.10", "name": "com.noa.s3.job-10", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s3.11", "name": "com.noa.s3.job-11", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"}
+        ]
+      },
+      {
+        "id": "g4",
+        "title": "Workload clusters / Host upkeep",
+        "rows": [
+          {"id": "user:com.noa.s4.0", "name": "com.noa.s4.job-0", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.1", "name": "com.noa.s4.job-1", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.2", "name": "com.noa.s4.job-2", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.3", "name": "com.noa.s4.job-3", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.4", "name": "com.noa.s4.job-4", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.5", "name": "com.noa.s4.job-5", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.6", "name": "com.noa.s4.job-6", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.7", "name": "com.noa.s4.job-7", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 1, "last_exit_text": "1", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "failed"},
+          {"id": "user:com.noa.s4.8", "name": "com.noa.s4.job-8", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s4.9", "name": "com.noa.s4.job-9", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s4.10", "name": "com.noa.s4.job-10", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "user:com.noa.s4.11", "name": "com.noa.s4.job-11", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": null, "can_kickstart": true, "packaging": "app-starter", "state": "ok"}
+        ]
+      }
+    ],
+    "pending_scripts": [],
+    "checks": {"passes": ["a", "b"], "failures": []}
+  }
+}

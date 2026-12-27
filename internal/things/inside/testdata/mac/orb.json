@@ -1,0 +1,1 @@
+[{"id":"01J","name":"ubuntu","image":{"distro":"ubuntu","version":"noble","arch":"arm64"},"state":"running"},{"record":{"id":"01K","name":"debian","state":"stopped"}}]

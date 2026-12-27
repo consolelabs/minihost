@@ -1,0 +1,2 @@
+vm.loadavg: { 21.36 19.74 22.88 }
+vm.swapusage: total = 3072.00M  used = 2189.50M  free = 882.50M  (encrypted)

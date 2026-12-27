@@ -1,0 +1,1419 @@
+[
+ {
+  "id": "p-review",
+  "name": "0 Review here",
+  "rows": [
+   {
+    "name": "Open choices",
+    "note": "Nothing is open. The six screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
+    "boards": [
+     "Decide"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-map",
+  "name": "1 Map",
+  "rows": [
+   {
+    "name": "Every flow",
+    "note": "Written by ../map-board from the flow map: each flow, its boards, and how far each one is.",
+    "boards": [
+     "MapFlows",
+     "MapFlowsOther"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-first",
+  "name": "2 First look",
+  "rows": [
+   {
+    "name": "Overview and the menu bar",
+    "note": "What the owner sees first. All machines, 67 jobs. Names, times and counts are sample data.",
+    "boards": [
+     "OverviewLight",
+     "MenuBarLight",
+     "MenuTwoMachines"
+    ]
+   },
+   {
+    "name": "The first start, and no helper",
+    "boards": [
+     "FirstLoadOverview",
+     "CliMissing"
+    ]
+   },
+   {
+    "name": "Much is wrong, or the numbers are old",
+    "boards": [
+     "ManyFailedOverview",
+     "StaleOverview",
+     "StaleMenu"
+    ]
+   },
+   {
+    "name": "A Mac without host-tools.toml",
+    "note": "The parts that nobody named say so in gray, and nothing counts as a fault.",
+    "boards": [
+     "OverviewNotSetUp",
+     "SetupNotSetUp"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-jobs",
+  "name": "3 Jobs: the list",
+  "rows": [
+   {
+    "name": "Jobs",
+    "boards": [
+     "JobsLight",
+     "JobsPaneClosed"
+    ]
+   },
+   {
+    "name": "First load, empty, few, many",
+    "boards": [
+     "FirstLoadJobs",
+     "EmptyJobs",
+     "EmptySearch",
+     "FewJobs",
+     "ManyJobs"
+    ]
+   },
+   {
+    "name": "What a job can say",
+    "boards": [
+     "JobsNoResult",
+     "JobHistoryNone",
+     "JobHistoryUnknown",
+     "JobLogOld",
+     "BadRecordJobs"
+    ]
+   },
+   {
+    "name": "Old numbers",
+    "boards": [
+     "JourneyStale",
+     "|",
+     "StaleJobs",
+     "RefreshingJobs",
+     "|",
+     "MotionRefresh",
+     "MotionPane"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-logos",
+  "name": "3 Jobs: logos",
+  "rows": [
+   {
+    "name": "Jobs with logos, and why",
+    "boards": [
+     "JobsLogos",
+     "LogoApp",
+     "LogoProgram",
+     "LogoWord",
+     "LogoNone"
+    ]
+   },
+   {
+    "name": "Change Logo",
+    "boards": [
+     "LogoPick",
+     "LogoPickNone",
+     "LogoChosen"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-issue",
+  "name": "3 Jobs: one fails and gets fixed",
+  "rows": [
+   {
+    "name": "The way through",
+    "note": "One card in the pane that changes in place. The purple ring is the click, the arrow says what it does.",
+    "boards": [
+     "JourneyHand",
+     "|",
+     "IssueFlowLight"
+    ]
+   },
+   {
+    "name": "Before it is sent",
+    "boards": [
+     "HandDetails",
+     "HandAskLight",
+     "HandText",
+     "HandRunningLight"
+    ]
+   },
+   {
+    "name": "With the agent, and what comes back",
+    "boards": [
+     "HandSent",
+     "HandDoneLight",
+     "HandFixedLight",
+     "|",
+     "HandAgainLight",
+     "HandQuietLight",
+     "HandAskAgain"
+    ]
+   },
+   {
+    "name": "It was not sent, nobody knows, or the Mac restarted",
+    "boards": [
+     "HandFailedLight",
+     "HandUnsureLight",
+     "HandClosed",
+     "HandDismiss"
+    ]
+   },
+   {
+    "name": "Two at once, and a machine that Mini Host can only look at",
+    "boards": [
+     "HandTwo",
+     "HandTwoSent",
+     "HandViewOnly"
+    ]
+   },
+   {
+    "name": "Motion",
+    "boards": [
+     "MotionSend"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-again",
+  "name": "3 Jobs: run again, and the other places",
+  "rows": [
+   {
+    "name": "Run it again",
+    "boards": [
+     "JourneyRunAgain",
+     "|",
+     "SheetRunJobLight",
+     "SheetRunParentLight",
+     "|",
+     "RunRunning",
+     "RunDone",
+     "RunFailed"
+    ]
+   },
+   {
+    "name": "What the other places say about a failed job",
+    "boards": [
+     "IssuePlacesLight",
+     "|",
+     "OverviewAgent",
+     "OverviewQuiet",
+     "OverviewAgain",
+     "OverviewFixed",
+     "|",
+     "MenuAgent",
+     "MenuQuiet"
+    ]
+   },
+   {
+    "name": "Motion",
+    "boards": [
+     "MotionFailed",
+     "MotionSheet"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-net",
+  "name": "4 Mac: Network, All addresses",
+  "rows": [
+   {
+    "name": "Network",
+    "boards": [
+     "NetworkLight",
+     "NetworkScrolledLight"
+    ]
+   },
+   {
+    "name": "Network trouble",
+    "boards": [
+     "NetOffline",
+     "NetNodeDown",
+     "NetTunnelDown",
+     "NetRouterBlind",
+     "StaleNetwork"
+    ]
+   },
+   {
+    "name": "All addresses, opened from Network",
+    "boards": [
+     "AllAddressesLight",
+     "CliBadJson",
+     "NoAddresses",
+     "ManyAddresses"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-setup",
+  "name": "4 Mac: Setup, apply, undo",
+  "rows": [
+   {
+    "name": "Setup",
+    "boards": [
+     "SetupLight",
+     "SetupScrolledLight",
+     "EmptyPlan",
+     "CliCrashed"
+    ]
+   },
+   {
+    "name": "Apply",
+    "boards": [
+     "JourneyApply",
+     "|",
+     "SheetApplyLight",
+     "ApplyRunning",
+     "ApplyDone",
+     "|",
+     "ApplyFailed",
+     "ApplyRefused",
+     "SheetBlocked",
+     "SheetReasons"
+    ]
+   },
+   {
+    "name": "Undo a change that stopped halfway",
+    "boards": [
+     "JourneyUndo",
+     "|",
+     "ApplyCutOff",
+     "SheetReading",
+     "SheetRollbackLight",
+     "|",
+     "RollbackRunning",
+     "RollbackDone",
+     "|",
+     "RollbackFailed",
+     "StuckChange"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-needs",
+  "name": "5 Needs you",
+  "rows": [
+   {
+    "name": "Needs You",
+    "boards": [
+     "NeedsYouLight",
+     "NeedsYouChosen",
+     "EmptyNeedsYou",
+     "NeedsYouDisk"
+    ]
+   },
+   {
+    "name": "A password",
+    "boards": [
+     "PasswordNeeded",
+     "PermissionTerminal"
+    ]
+   },
+   {
+    "name": "Something stopped and waits",
+    "boards": [
+     "NeedsYouStuck",
+     "NeedsYouRestore"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-nodes",
+  "name": "6 More than one Mac",
+  "rows": [
+   {
+    "name": "Decided",
+    "note": "By the owner on 22 Dec.",
+    "boards": [
+     "DecideNodes"
+    ]
+   },
+   {
+    "name": "Pick a machine",
+    "boards": [
+     "NodePicker",
+     "|",
+     "NodesMenu",
+     "NodesJobsAir",
+     "NodesViewOnly",
+     "NodesPane"
+    ]
+   },
+   {
+    "name": "A machine that does not answer",
+    "boards": [
+     "NodeStates",
+     "|",
+     "NodesAsleep",
+     "NodesNeedsYou"
+    ]
+   },
+   {
+    "name": "A device comes or goes, and only one Mac",
+    "boards": [
+     "NetworkDevices",
+     "NodesOneMac"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-settings",
+  "name": "7 Settings, About",
+  "rows": [
+   {
+    "name": "Settings",
+    "boards": [
+     "SettingsLight",
+     "SettingsNoFile",
+     "SettingsOneMac"
+    ]
+   },
+   {
+    "name": "About",
+    "boards": [
+     "AboutLight",
+     "AboutToolOld"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other",
+  "name": "8 For someone else: the first start",
+  "rows": [
+   {
+    "name": "What this is",
+    "note": "In the app in part: the first day on a Mac without settings. The app on the Mac of somebody who is not the owner: look first, manage later. Noa is made up.",
+    "boards": [
+     "OtherLayers"
+    ]
+   },
+   {
+    "name": "1. First open",
+    "note": "Second version. One button, then Overview with real data at once. No account, no root, no wizard.",
+    "boards": [
+     "FirstPath",
+     "|",
+     "FirstScreen",
+     "FirstReads",
+     "FirstSample",
+     "|",
+     "FirstFilling",
+     "FirstFillingMore",
+     "FirstOverview",
+     "|",
+     "FirstNone",
+     "FirstMany"
+    ]
+   },
+   {
+    "name": "2. Names and groups, later",
+    "note": "Where the person sees them: one quiet line in Jobs, a name changed in its own row. Not now hides the line, Settings keeps the way back.",
+    "boards": [
+     "FirstJobs",
+     "FirstGroups",
+     "FirstKept",
+     "|",
+     "FirstPane",
+     "FirstName",
+     "FirstNamed",
+     "|",
+     "FirstJobsPlain",
+     "FirstSettings",
+     "FirstJobsMany"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-day",
+  "name": "8 For someone else: every day",
+  "rows": [
+   {
+    "name": "3. Every day",
+    "note": "The same pages with fewer parts.",
+    "boards": [
+     "OtherOverview",
+     "OtherJobs",
+     "OtherNetwork",
+     "|",
+     "OtherSetup",
+     "OtherNeedsYou",
+     "OtherSettings"
+    ]
+   },
+   {
+    "name": "Another machine, or not",
+    "note": "The row at the end of Overview is gone after Not now, and after the second machine. Settings always has the way.",
+    "boards": [
+     "MoreNotNow",
+     "MoreTwo"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-fails",
+  "name": "8 For someone else: a job fails, changes",
+  "rows": [
+   {
+    "name": "4. A job fails",
+    "note": "The start is: copy the text. A command or a webhook is a choice in Settings.",
+    "boards": [
+     "OtherMenu",
+     "OtherIssue",
+     "OtherCopied",
+     "|",
+     "OtherProblems",
+     "OtherCommand",
+     "OtherHanded",
+     "|",
+     "OtherSettingsCommand",
+     "OtherCards"
+    ]
+   },
+   {
+    "name": "5. Let it change things",
+    "note": "A second, separate yes. Every change is shown first, and can be taken back.",
+    "boards": [
+     "ManageAsk",
+     "ManageFirst",
+     "ManageRun",
+     "ManageRunAsk",
+     "|",
+     "ManageJob",
+     "ManagePreview",
+     "ManageChanged",
+     "|",
+     "ManageOn",
+     "ManageBack",
+     "ManageTaken"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-later",
+  "name": "8 For someone else: a job of the whole Mac",
+  "rows": [
+   {
+    "name": "5. A job of the whole Mac",
+    "note": "A third switch, off at the start. macOS asks for the password each time.",
+    "boards": [
+     "ManageMore",
+     "ManageMoreOn",
+     "ManageWholeOn",
+     "|",
+     "ManageJobs",
+     "ManageWhole",
+     "ManageRestart",
+     "|",
+     "ManagePassword",
+     "ManageRestarted"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-machines",
+  "name": "8 For someone else: other machines",
+  "rows": [
+   {
+    "name": "6. What has a place",
+    "note": "The same words and the same cards for every kind. What a maker does not document is not promised.",
+    "boards": [
+     "MachKinds",
+     "MachWords"
+    ]
+   },
+   {
+    "name": "Docker on this Mac",
+    "note": "It is found by itself. A container is a row in Jobs like every other job.",
+    "boards": [
+     "DockJobs",
+     "DockFailed",
+     "DockStopped",
+     "DockOff"
+    ]
+   },
+   {
+    "name": "Add a machine, first the address",
+    "note": "One sheet for every kind. The app finds out what it is.",
+    "boards": [
+     "AddAddress",
+     "AddAsking"
+    ]
+   },
+   {
+    "name": "A Linux machine, at home or in the cloud",
+    "note": "One command. The key can run one small script that only reads, and the script can be opened first.",
+    "boards": [
+     "AddLinuxNeeds",
+     "AddScript",
+     "AddChecking",
+     "AddLinuxReady"
+    ]
+   },
+   {
+    "name": "Another Mac",
+    "boards": [
+     "AddMacNeeds",
+     "AddMacReady"
+    ]
+   },
+   {
+    "name": "A NAS",
+    "boards": [
+     "AddNasNeeds",
+     "AddNasReady",
+     "|",
+     "AddTrueNeeds",
+     "AddTrueReady"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-machines-day",
+  "name": "8 For someone else: machines, every day",
+  "rows": [
+   {
+    "name": "Every day",
+    "note": "The card at the top of the sidebar picks one machine, or all.",
+    "boards": [
+     "MachOverview",
+     "MachMenu",
+     "MachJobs",
+     "|",
+     "LinOverview",
+     "LinJobs",
+     "|",
+     "NasOverview",
+     "MachNoAnswer"
+    ]
+   },
+   {
+    "name": "The list, and what Mini Host may do",
+    "note": "Every machine starts with only looking.",
+    "boards": [
+     "SettingsFive",
+     "MachList",
+     "|",
+     "MachRights",
+     "MachRightsMac",
+     "|",
+     "MachRemove",
+     "MachRemoved"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-machines-fail",
+  "name": "8 For someone else: a machine does not go through",
+  "rows": [
+   {
+    "name": "While it is added",
+    "boards": [
+     "AddWrong",
+     "AddAsleep",
+     "AddTwice",
+     "|",
+     "AddKeyRefused",
+     "AddNotHeld",
+     "AddNasRefused",
+     "|",
+     "AddUpOnly",
+     "AddNoPlace",
+     "AddCopied"
+    ]
+   },
+   {
+    "name": "Later, something is wrong with the script or its line",
+    "note": "The last numbers stay, in gray. The same command repairs all of them.",
+    "boards": [
+     "LinScriptGone",
+     "LinScriptChanged",
+     "LinLineGone",
+     "|",
+     "LinScriptOld",
+     "|",
+     "AddAgain",
+     "AddAgainChecking"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-move",
+  "name": "8 For someone else: a new Mac, leave",
+  "rows": [
+   {
+    "name": "7. A new Mac",
+    "note": "The profile comes over. What it cannot carry stands on Needs You.",
+    "boards": [
+     "MoveSave",
+     "FirstProfile",
+     "FirstBadFile",
+     "|",
+     "MoveArrived",
+     "MoveNeedsYou",
+     "|",
+     "MoveOpen"
+    ]
+   },
+   {
+    "name": "8. Leave",
+    "note": "What goes, what stays. The jobs keep running.",
+    "boards": [
+     "LeaveList",
+     "LeaveLeft",
+     "|",
+     "LeaveDone",
+     "LeaveKept",
+     "FirstRemoved"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-other-edge",
+  "name": "8 For someone else: edge cases",
+  "rows": [
+   {
+    "name": "A Mac of a company",
+    "boards": [
+     "EdgeCompanyDay",
+     "EdgeCompanySetup"
+    ]
+   },
+   {
+    "name": "Another language",
+    "note": "The words of the app stay English. Dates and numbers follow the Mac.",
+    "boards": [
+     "EdgeLanguage"
+    ]
+   },
+   {
+    "name": "The first read does not get everything",
+    "boards": [
+     "FirstLate",
+     "FirstRefused",
+     "FirstFailed"
+    ]
+   },
+   {
+    "name": "What was allowed does not count any more",
+    "note": "Each start looks at the yes and at who manages the Mac. If one is missing, the app only looks, and says so.",
+    "boards": [
+     "EdgeYesGone",
+     "EdgeCompanyNow"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-wide-first",
+  "name": "10 Wider: first minutes",
+  "rows": [
+   {
+    "name": "Open, then scan",
+    "note": "One board for each story of ../wide/PLACES.md, in the order of the journey. ../wide-boards writes every board of the pages 10.",
+    "boards": [
+     "WideFirst",
+     "WideScanHome"
+    ]
+   },
+   {
+    "name": "See my home",
+    "boards": [
+     "WideSeen",
+     "WidePale",
+     "WideWayIn"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-wide-connect",
+  "name": "10 Wider: connect more",
+  "rows": [
+   {
+    "name": "One right at a time",
+    "boards": [
+     "WideRight"
+    ]
+   },
+   {
+    "name": "Now the machines say more",
+    "boards": [
+     "WideBackups",
+     "WideVm",
+     "WideUps"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-wide-every",
+  "name": "10 Wider: every day",
+  "rows": [
+   {
+    "name": "Five seconds",
+    "boards": [
+     "WideMenu"
+    ]
+   },
+   {
+    "name": "When there is time",
+    "boards": [
+     "WideUpdates",
+     "WideUpdatesOpen",
+     "WideCertificate",
+     "WideUse"
+    ]
+   },
+   {
+    "name": "The side panel of Home",
+    "note": "The owner said yes to this panel. A machine with its services, and one level deeper a web server with its addresses.",
+    "boards": [
+     "WideMapMachine",
+     "WideMapWeb"
+    ]
+   },
+   {
+    "name": "Devices at home",
+    "note": "A press on the router or on a Wi-Fi point opens it. The names stay on this Mac.",
+    "boards": [
+     "WideAtHome",
+     "WideAtHomeOne",
+     "WideAtHomeName",
+     "WideAtHomeAgain",
+     "WideAtHomeRaw",
+     "WideAtHomeFind",
+     "WideAtHomeOld",
+     "WideAtHomeNone"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-wide-trouble",
+  "name": "10 Wider: trouble",
+  "rows": [
+   {
+    "name": "On the map",
+    "boards": [
+     "WideBroken",
+     "WideStops",
+     "WidePowerCut"
+    ]
+   },
+   {
+    "name": "On its page",
+    "boards": [
+     "WideWifi",
+     "WideTunnels",
+     "WideGoodCopy",
+     "WideHub"
+    ]
+   },
+   {
+    "name": "On Machines, no story shows it",
+    "boards": [
+     "WideServerAway",
+     "WideMemoryFull",
+     "WideLaptop",
+     "WideLaptopTwoAnswers"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-wide-new",
+  "name": "10 Wider: one more thing",
+  "rows": [
+   {
+    "name": "Next month",
+    "boards": [
+     "WideNewThing",
+     "WideMapLook"
+    ]
+   },
+   {
+    "name": "All groups, the other form of Home",
+    "note": "Nine groups, each with one next step. The two cards on top wait for their pages.",
+    "boards": [
+     "WideGroups",
+     "WideGroupsFine",
+     "WideGroupsUnread"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-wide-how",
+  "name": "10 Wider: how it works",
+  "rows": [
+   {
+    "name": "The journey, the places, the devices",
+    "note": "The words of the first two come from ../wide/PLACES.md. The rules of the devices stand there too, under Device signs.",
+    "boards": [
+     "WideJourney",
+     "WideWhere",
+     "WideDevices"
+    ]
+   },
+   {
+    "name": "How things are shown",
+    "boards": [
+     "WideRules",
+     "WideScan",
+     "|",
+     "WideLevels",
+     "WideLevelsTwo"
+    ]
+   },
+   {
+    "name": "One thing",
+    "note": "The same storage box in four places, and its eight states: sm-thing of the simulator.",
+    "boards": [
+     "WidePlaces",
+     "WideStates"
+    ]
+   },
+   {
+    "name": "The map, more and less",
+    "boards": [
+     "WideMap",
+     "WideMapService",
+     "WideMapMoved",
+     "|",
+     "WideMapOne",
+     "WideMapFour",
+     "WideMapTwelve",
+     "WideMapTwenty",
+     "WideMapCluster"
+    ]
+   },
+   {
+    "name": "Not all is known",
+    "boards": [
+     "WideMapNoRouter",
+     "WideMapOld"
+    ]
+   },
+   {
+    "name": "The same facts without a picture",
+    "boards": [
+     "WideMapList"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-wide-reports",
+  "name": "10 Wider: ports and reports",
+  "rows": [
+   {
+    "name": "Ports on this Mac",
+    "note": "States that no story shows. Use of each part stands on the page every day.",
+    "boards": [
+     "WidePorts",
+     "WidePortsNone"
+    ]
+   },
+   {
+    "name": "Reports",
+    "boards": [
+     "WideReport",
+     "WideReportMonth",
+     "WideReportNetwork",
+     "WideReportProtection"
+    ]
+   },
+   {
+    "name": "Reports, when data is missing",
+    "boards": [
+     "WideReportFirstWeek",
+     "WideReportGap",
+     "WideReportNotMeasured"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-ui-foundations",
+  "name": "Foundations",
+  "rows": [
+   {
+    "name": "Start here",
+    "boards": [
+     "CoverUI"
+    ]
+   },
+   {
+    "name": "Design language",
+    "note": "The ideas behind the look, and the rules of the page. Everything below builds on them.",
+    "boards": [
+     "DesignLanguage"
+    ]
+   },
+   {
+    "name": "Tokens",
+    "note": "Every shared value, named by its job.",
+    "boards": [
+     "Colours",
+     "TypeSpacing"
+    ]
+   },
+   {
+    "name": "Components",
+    "note": "Every shared part. ../screen-boards draws them with the same styles as the pages.",
+    "boards": [
+     "ComponentTokens",
+     "IconsPillsButtons",
+     "CardsTable",
+     "DetailSheetLog",
+     "StateParts",
+     "TodayStrip"
+    ]
+   },
+   {
+    "name": "What the app does today in each state",
+    "note": "Read from the Swift code. How each state looks stands on the pages before this one.",
+    "boards": [
+     "StatesMatrix"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-brand",
+  "name": "Brand",
+  "rows": [
+   {
+    "name": "Start here",
+    "boards": [
+     "CoverBrand"
+    ]
+   },
+   {
+    "name": "Logo",
+    "note": "Comes from logo.svg, next to this canvas in docs/design.",
+    "boards": [
+     "BrandLogo",
+     "BrandConstruction",
+     "BrandIconSizes",
+     "BrandWrongUse"
+    ]
+   },
+   {
+    "name": "Colour, type, words",
+    "note": "Every value comes from tokens.json. The rules in short text: BRAND.md.",
+    "boards": [
+     "BrandColour",
+     "BrandTypeIcons",
+     "BrandWords"
+    ]
+   },
+   {
+    "name": "Family",
+    "boards": [
+     "BrandFamily"
+    ]
+   },
+   {
+    "name": "Graphics",
+    "note": "Decided on 22 Dec: the logo on top, the app below it.",
+    "boards": [
+     "BrandGraphics"
+    ]
+   },
+   {
+    "name": "Demo video",
+    "note": "Decided on 22 Dec: a tour of about 60 seconds. The storyboard is here, the video is not made yet.",
+    "boards": [
+     "BrandDemoVideo"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-machines",
+  "name": "Tech: state machines of the app",
+  "rows": [
+   {
+    "name": "Start here",
+    "boards": [
+     "CoverTechnical"
+    ]
+   },
+   {
+    "name": "Map",
+    "boards": [
+     "TechMap"
+    ]
+   },
+   {
+    "name": "State machines",
+    "note": "One line per machine: the drawing first, then the table. Grey table rows keep the state: a refusal or no change.",
+    "boards": [
+     "TechStateRun",
+     "TechStateRunTable",
+     "|",
+     "TechStateRefresh",
+     "TechStateRefreshTable",
+     "|",
+     "TechStateSheet",
+     "TechStateSheetTable",
+     "|",
+     "TechStateHandoff",
+     "TechStateHandoffAgain",
+     "TechStateHandoffTable",
+     "TechStateHandoffTable2",
+     "TechStateHandoffTable3",
+     "TechStateHandoffTable4",
+     "TechStateHandoffTable5",
+     "|",
+     "TechStateNode",
+     "TechStateNodeTable",
+     "TechStateNodeTable2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-setup",
+  "name": "Tech: first start, add a machine",
+  "rows": [
+   {
+    "name": "First start",
+    "note": "Drawn, not in the app yet: the machine sm-setup of the pages 8, its table and its tests.",
+    "boards": [
+     "TechStateSetup",
+     "TechStateSetupStart",
+     "|",
+     "TechStateSetupTable",
+     "TechStateSetupTable2",
+     "TechStateSetupTable3",
+     "TechStateSetupTable4",
+     "|",
+     "TechMatrixSetup",
+     "TechMatrixSetup2"
+    ]
+   },
+   {
+    "name": "Add a machine",
+    "note": "Drawn, not in the app yet: the machine sm-add of the sheet, its table and its tests.",
+    "boards": [
+     "TechStateAdd",
+     "|",
+     "TechStateAddTable",
+     "TechStateAddTable2",
+     "TechMatrixAdd"
+    ]
+   },
+   {
+    "name": "A thing at home",
+    "note": "In the app in part: the machine sm-thing, its table and its tests.",
+    "boards": [
+     "TechStateThing",
+     "TechStateThingNotOurs",
+     "|",
+     "TechStateThingTable",
+     "TechMatrixThing"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-machines-mac",
+  "name": "Tech: state machines of the Mac",
+  "rows": [
+   {
+    "name": "State machines",
+    "note": "One line per machine: the drawing first, then the table. Grey table rows keep the state: a refusal or no change.",
+    "boards": [
+     "TechStateApply",
+     "TechStateApplyKilled",
+     "TechStateApplyTable",
+     "TechStateApplyTable2",
+     "|",
+     "TechStateLock",
+     "TechStateLockTable",
+     "|",
+     "TechStateRestorePhase",
+     "TechStateRestorePhaseTable",
+     "|",
+     "TechStateHost",
+     "TechStateHostUpgrade",
+     "TechStateHostRestore",
+     "TechStateHostTable",
+     "TechStateHostTable2",
+     "|",
+     "TechStateDevice",
+     "TechStateDeviceTable",
+     "|",
+     "TechStateJob",
+     "TechStateJobUpdate",
+     "TechStateJobRetire",
+     "TechStateJobTable",
+     "TechStateJobTable2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-data",
+  "name": "Tech: data",
+  "rows": [
+   {
+    "name": "Data",
+    "note": "Records (ERD) by owner, where a fact comes from, how long a file lives.",
+    "boards": [
+     "TechDataDeclared",
+     "TechDataStored",
+     "TechDataLive",
+     "TechDataFacts",
+     "TechDataFiles",
+     "TechDataSchemas",
+     "TechDataNodes"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-types",
+  "name": "Tech: types",
+  "rows": [
+   {
+    "name": "Types",
+    "note": "The classes, checked against the code.",
+    "boards": [
+     "TechTypesConfig",
+     "TechTypesConfigNetwork",
+     "TechTypesConfigMachine",
+     "TechTypesConfigSettings",
+     "TechTypesStatus",
+     "TechTypesDoctor",
+     "TechTypesPlan",
+     "TechTypesJournal",
+     "TechTypesTopology",
+     "TechTypesNetwork",
+     "TechTypesDevice",
+     "TechTypesRestore",
+     "TechTypesHistory",
+     "TechTypesSwift",
+     "TechTypesSwiftTable",
+     "TechGoTypes",
+     "TechSwiftTypes"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-flows",
+  "name": "Tech: the whole, and flows",
+  "rows": [
+   {
+    "name": "C4",
+    "note": "The whole thing in one picture, then closer each time. The code level is the classes in Data.",
+    "boards": [
+     "TechOverview",
+     "TechContext",
+     "TechContainers",
+     "TechComponents"
+    ]
+   },
+   {
+    "name": "Flows",
+    "note": "Who talks to whom, in order. Time runs down.",
+    "boards": [
+     "TechSeqStatus",
+     "TechSeqApply",
+     "TechSeqRollback",
+     "TechSeqRunJob",
+     "TechSeqHand",
+     "TechSeqRestore",
+     "TechFlowRestore",
+     "TechSeqDeviceAdd",
+     "TechSeqDeviceRemove",
+     "TechSeqNodes"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-build",
+  "name": "Tech: build, release, run",
+  "rows": [
+   {
+    "name": "Build, release, run",
+    "note": "A grey part marked planned does not exist yet.",
+    "boards": [
+     "TechChangePath",
+     "TechInstall",
+     "TechTime",
+     "TechFailures"
+    ]
+   },
+   {
+    "name": "Other views",
+    "boards": [
+     "TechUseCases",
+     "TechTrust",
+     "TechRightsNodes"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-tech-tests",
+  "name": "Tech: tests",
+  "rows": [
+   {
+    "name": "Verification",
+    "note": "Which test proves which move. A gap is a move that nothing tests.",
+    "boards": [
+     "TechForward",
+     "TechMatrix",
+     "TechMatrixRun",
+     "TechMatrixRefresh",
+     "TechMatrixSheet",
+     "TechMatrixHandoff",
+     "TechMatrixHandoff2",
+     "TechMatrixHandoff3",
+     "TechMatrixHandoff4",
+     "TechMatrixApply",
+     "TechMatrixApply2",
+     "TechMatrixLock",
+     "TechMatrixRestorePhase",
+     "TechMatrixHost",
+     "TechMatrixHost2",
+     "TechMatrixDevice",
+     "TechMatrixJob",
+     "TechMatrixJob2",
+     "TechMatrixNode",
+     "TechMatrixNode2"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-dark-screens",
+  "name": "Dark: screens",
+  "rows": [
+   {
+    "name": "Pages",
+    "note": "The same boards as on the pages before, in the dark theme. ../sync writes them.",
+    "boards": [
+     "OverviewDark",
+     "MenuBarDark",
+     "JobsDark",
+     "|",
+     "NetworkDark",
+     "NetworkScrolledDark",
+     "AllAddressesDark",
+     "|",
+     "SetupDark",
+     "SetupScrolledDark",
+     "NeedsYouDark",
+     "SettingsDark",
+     "AboutDark"
+    ]
+   },
+   {
+    "name": "Logo on dark",
+    "boards": [
+     "BrandLogoDark",
+     "BrandIconSizesDark",
+     "BrandFamilyDark"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-dark-states",
+  "name": "Dark: states",
+  "rows": [
+   {
+    "name": "Confirm sheets",
+    "boards": [
+     "SheetRunJobDark",
+     "SheetRunParentDark",
+     "SheetApplyDark",
+     "SheetRollbackDark"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-dark-issue",
+  "name": "Dark: issue flow",
+  "rows": [
+   {
+    "name": "Every card, and the other places",
+    "boards": [
+     "IssueFlowDark",
+     "|",
+     "IssuePlacesDark"
+    ]
+   },
+   {
+    "name": "The window",
+    "boards": [
+     "HandAskDark",
+     "HandRunningDark",
+     "HandDoneDark",
+     "HandFixedDark",
+     "|",
+     "HandAgainDark",
+     "HandQuietDark",
+     "HandFailedDark",
+     "HandUnsureDark"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p-old",
+  "name": "9 Old options",
+  "rows": [
+   {
+    "name": "Apple look, not chosen",
+    "note": "Nothing on this page is current. A look with Apple parts only, as a reference. The owner kept the own look on 22 Dec.",
+    "boards": [
+     "AppleAudit",
+     "AppleTokens",
+     "|",
+     "AppleChoiceIcon",
+     "AppleChoiceSystem"
+    ]
+   }
+  ]
+ }
+]

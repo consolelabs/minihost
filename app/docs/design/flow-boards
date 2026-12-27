@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+"""Build the boards that show the app in use: Journeys, Motion, and the Brand graphics and demo video.
+
+  flow-boards           write every board below
+  flow-boards --check   change nothing, exit 1 when a board is out of step
+
+A journey, a graphic and a video frame hold the real screen boards, small. A motion uses the parts of screen-boards. Change a screen, run this, and they follow.
+Every journey and every motion has a tag from TAGS. A step of a journey gets its label from the title of its state board,
+which ends with one of STATES, so the label and the board always agree. A missing tag or title ending stops the script.
+A motion is written once. Its frames are the moving version, stopped at the time under each frame, so both always agree.
+"""
+import html
+import json
+import re
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+parts = SourceFileLoader("screen_boards", str(Path(__file__).resolve().parent / "screen-boards")).load_module()   # the parts of the window
+CANVAS = Path(__file__).resolve().parent / "canvas"
+END = ".dc.html"
+SCREEN_W, SCREEN_H = 1060, 720
+TAGS = {"In code": "code", "In code, in part": "code", "Not in the app yet": "todo", "Proposal": "idea"}
+STATES = {"in the app": "", "in the app in part": "Part not in the app yet", parts.TODO: "Not in the app yet"}   # title ending: label
+
+PAGE = """<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+{css}
+</style></helmet>
+<div class="mh light bd" style="width:{w}px;height:{h}px">
+<h1>{title}</h1><p class="ld">{lead}</p>
+{body}
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":{w},"height":{h}}}}}'>
+class Component extends DCLogic {{ renderVals() {{ return {{}} }} }}
+</script>
+</body>
+</html>
+"""
+
+CSS = """.bd{padding:34px 38px;font-size:16px;line-height:22px}
+.bd>h1{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.02em}
+.ld{font-size:17px;line-height:24px;color:var(--i3);margin:4px 0 24px}
+.shot{position:relative;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px var(--cb),0 6px 20px rgba(15,23,42,.10);background:var(--sur)}
+.shot>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.hit{outline:5px solid var(--pur);outline-offset:3px}
+.way{display:flex;align-items:flex-start}
+.way .to{flex:none;text-align:center;font-weight:600;font-size:18px;line-height:23px;color:color-mix(in srgb,var(--pur) 84%,#000)}
+.way .to svg{margin:8px auto 0}
+.cp{margin-top:14px}.cp b{display:block;font-size:19px;line-height:25px;font-weight:600}.cp span{color:var(--i2);font-size:17px;line-height:23px}
+.tg{display:inline-block;border-radius:20px;padding:2px 12px;font-size:14px;line-height:20px;font-weight:600;margin-right:10px}
+.tg.code{color:var(--ok);background:var(--oks)}.tg.idea{color:var(--aci);background:var(--acs)}.tg.todo{color:var(--wa);background:var(--was)}
+.no{display:inline-block;border-radius:20px;padding:1px 9px;margin-left:8px;font-size:13px;line-height:18px;font-weight:600;color:var(--wa);background:var(--was);white-space:nowrap}
+.gap{font-size:16px;line-height:23px;color:var(--i2);margin:-16px 0 24px;max-width:2000px}.gap b{font-weight:600}
+.pics{display:grid;gap:30px}.paper{border-radius:12px;background:var(--side);position:relative;overflow:hidden}"""
+
+MOTION_CSS = """.mo{display:grid;grid-template-columns:1fr 560px;gap:36px;align-items:start}
+.fs{display:grid;grid-template-columns:repeat(3,336px);gap:24px 20px}
+.fs .cp b{font-size:16px;line-height:22px}.fs .cp span{font-size:15px;line-height:20px}.fs .cp{margin-top:10px}
+.lv h2{font-size:18px;line-height:24px;font-weight:600;margin-bottom:10px}
+.lv ul{padding-left:20px;margin-top:16px;color:var(--i2)}.lv li{margin-bottom:6px}
+.stage{position:relative;overflow:hidden;width:560px;height:350px;background:var(--win);font-size:12.5px;line-height:1.35}
+.stage>*{position:absolute}
+.fr>.stage *{animation-delay:var(--at)!important;animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.lv .stage *{animation-duration:.01ms!important;animation-iteration-count:1!important}}"""
+
+
+def source(name):
+    """(rules, inner html) of a screen board."""
+    text = (CANVAS / (name + END)).read_text()
+    css, depth, rule, rules = re.search(r"<style>(.*?)</style>", text, re.S)[1], 0, "", []
+    for c in css:
+        rule += c
+        depth += (c == "{") - (c == "}")
+        if c == "}" and not depth:
+            rules.append(rule.strip())
+            rule = ""
+    inner = re.search(r'(<div class="mh light.*)\n</x-dc>', text, re.S)[1]
+    return rules, inner.replace('class="mh light', 'class="mh', 1)
+
+
+def tag(name, value):
+    if value not in TAGS:
+        sys.exit(f"flow-boards: {name}: no tag, want one of: {', '.join(TAGS)}")
+    return f'<span class="tg {TAGS[value]}">{value}</span>'
+
+
+def state_labels():
+    """board of the window or the menu bar -> the label of its title: what the app does not have. Empty when the app has it."""
+    labels = {}
+    for file in sorted(CANVAS.glob("*" + END)):
+        name, text = file.name.removesuffix(END), file.read_text()
+        if name.endswith("Dark") or not re.search(r'</helmet>\s*<div class="mh light (window|desk)"', text):
+            continue
+        ending = re.search(r"<title>(.*?)</title>", text)[1].rpartition(": ")[2]
+        if ending not in STATES:
+            sys.exit(f"flow-boards: {name}: the title must end with one of: {', '.join(STATES)}")
+        labels[name] = STATES[ending]
+    return labels
+
+
+def label(text):
+    return f'<span class="no">{text}</span>' if text else ""
+
+
+class Board:
+    def __init__(self):
+        self.rules = {}
+
+    def take(self, name):
+        rules, inner = source(name)
+        for rule in rules:   # a board of the page 10 has more colours: its longer line of them takes the place of the shorter one
+            old = next((r for r in self.rules if r.startswith((".mh{--win", ".mh.dark{--win")) and r[:14] == rule[:14]), rule)
+            self.rules = {max(r, rule, key=len) if r == old else r: None for r in self.rules} if old != rule else self.rules | {rule: None}
+        return inner
+
+    def shot(self, name, scale, hit=None, bare=False, words=None, crop=None):
+        """A screen, small. hit: the text of the control to ring. bare: without the sheet over it. crop: x, y, w, h."""
+        inner = self.take(name)
+        if bare:
+            inner = inner[:inner.index('<div class="veil">')] + "</div>"
+        if hit:
+            spots = [m.end() for m in re.finditer(r">(?=%s<)" % re.escape(hit), inner)]
+            if not spots:
+                sys.exit(f"flow-boards: no {hit!r} on {name}")
+            i = max(inner.rfind(tag, 0, spots[-1]) for tag in ('<span class="b', '<div class="mi', '<div class="nav'))
+            inner = inner[:i] + inner[i:].replace('class="', 'class="hit ', 1)
+        for a, b in (words or {}).items():
+            inner = inner.replace(a, b)
+        x, y, w, h = crop or (0, 0, SCREEN_W, SCREEN_H)
+        return (f'<div class="shot" style="width:{round(w * scale)}px;height:{round(h * scale)}px">'
+                f'<div style="transform:scale({scale}) translate({-x}px,{-y}px)">{inner}</div></div>')
+
+    def page(self, title, lead, body, w, h, css=""):
+        rules = "\n".join(r for r in self.rules if not r.startswith(".sign-")) + parts.pictures(body)
+        return PAGE.format(title=html.escape(title, quote=False), lead=lead, body=body, w=w, h=h, css="\n".join(filter(None, (rules, CSS, css))))
+
+
+# ---------- journeys: (board, title, lead, tag, what the app does not have, steps)
+# step: (screen, options, head, line, action to the next step). An action that starts with "or" is another ending, so it has no arrow
+JOURNEYS = [
+    ("JourneyHand", "A job fails: hand it to the agent", "From the menu bar to a job that works again. The card in the pane changes in place, there is no sheet.", "In code, in part",
+     "The sign of the job at the top of the pane.", [
+        ("MenuBarLight", {"hit": "All Jobs"}, "See it", "The icon has a dot. The menu says that a job failed.", "All Jobs, then the job"),
+        ("JobsLight", {"hit": "Hand to agent"}, "Read why", "The card says what broke, with the last error line.", "Hand to agent"),
+        ("HandAskLight", {"hit": "Send"}, "Check what is sent", "Three facts, or the exact text. No log is sent, only where it is.", "Send"),
+        ("HandDoneLight", {}, "It is with the agent", "Not counted as open any more. The answer comes in Orca.", "The job runs again"),
+        ("HandFixedLight", {}, "Fixed", "It stays for a day. If it fails again, it counts again and says so.", ""),
+    ]),
+    ("JourneyRunAgain", "Run a job again", "Nothing runs before the sheet says what will run.", "In code, in part",
+     "The sign of the job at the top of the pane, and the card that says it runs and that it works again. The app says it in one line at the top.", [
+        ("JobsLight", {"hit": "Run again"}, "Pick the failed job", "The card says what broke. A look at the log comes first.", "Run again"),
+        ("SheetRunParentLight", {"hit": "Run parent"}, "Confirm", "The sheet names all 14 steps.", "Run parent"),
+        ("RunRunning", {}, "It runs", "The card says since when. The rest of the app works on.", "It ends"),
+        ("RunDone", {}, "Healthy again", "Green dot, a new run, and the count next to Jobs is gone.", ""),
+    ]),
+    ("JourneyApply", "Plan and apply", "The plan is always there to read. A change needs one more yes.", "In code",
+     "", [
+        ("SheetApplyLight", {"bare": True, "hit": "Apply Plan..."}, "Read the plan", "Setup shows each step before anything runs.", "Apply Plan..."),
+        ("SheetApplyLight", {"hit": "Run Apply"}, "Confirm", "The same steps again, and how each one is undone.", "Run Apply"),
+        ("ApplyRunning", {}, "It works", "Up to 90 seconds. Both buttons are off.", "It ends"),
+        ("ApplyDone", {}, "The Mini matches the plan", "The green line says the time. There is nothing left to undo.", ""),
+    ]),
+    ("JourneyUndo", "Undo a change that stopped halfway", "A change that ended well has no undo. One that was cut off has to go back before the next one.", "In code",
+     "", [
+        ("ApplyCutOff", {"hit": "Rollback Latest..."}, "The change stopped halfway", "The Mac lost power during an apply. Setup says so, and Apply waits.", "Rollback Latest..."),
+        ("SheetRollbackLight", {"hit": "Run Rollback"}, "Confirm", "The sheet says which steps go back.", "Run Rollback"),
+        ("RollbackRunning", {}, "It works", "Both buttons are off until it ends.", "It ends"),
+        ("RollbackDone", {}, "Back to where it was", "The plan has its step again. Nothing is lost.", ""),
+    ]),
+    ("JourneyStale", "Old numbers, and what to do", "The app keeps the last good numbers, says how old they are in one amber line, and offers one next step.", "In code, in part",
+     "The sign of the job at the top of the pane.", [
+        ("StaleJobs", {"hit": "Try again"}, "The amber line", "It gives the time of the numbers. Logs still open.", "Try again"),
+        ("RefreshingJobs", {}, "It reads again", "The amber line and the old numbers stay until the answer is there.", "It works"),
+        ("JobsLight", {"words": {"07:50": "08:02"}}, "Fresh", "The line is gone. The time under the title is new.", "or, if it fails again"),
+        ("CliBadJson", {}, "Still old", "The same line, in the same place on every screen. It says what to do: update Mini Host.", ""),
+    ]),
+]
+
+
+def arrow(width):
+    return (f'<svg width="{width}" height="18" viewBox="0 0 {width} 18" fill="none" stroke="var(--pur)" stroke-width="3" stroke-linecap="round" '
+            f'stroke-linejoin="round" aria-hidden="true"><path d="M3 9H{width - 4}M{width - 12} 2l8 7-8 7"/></svg>')
+
+
+def journey(title, lead, state, missing, steps, labels):
+    b, scale, gap = Board(), 0.6, 170
+    open_steps = [step[0] for step in steps if labels.get(step[0])]
+    if (state == "In code") == bool(open_steps or missing) or bool(open_steps) != bool(missing):
+        sys.exit(f"flow-boards: {title}: the tag {state!r}, the line of what is missing and the labels of {open_steps} do not fit")
+    w, h = round(SCREEN_W * scale), round(SCREEN_H * scale)
+    lead = tag(title, state) + lead
+    body = (f'<p class="gap"><b>Not in the app yet:</b> {html.escape(missing[0].lower() + missing[1:])}</p>' if missing else "") + '<div class="way">'
+    for n, (screen, options, head, line, action) in enumerate(steps, 1):
+        body += f'<div style="width:{w}px;flex:none">{b.shot(screen, scale, **options)}<div class="cp"><b>{n}. {html.escape(head)}{label(labels.get(screen))}</b><span>{html.escape(line)}</span></div></div>\n'
+        if action:
+            body += f'<div class="to" style="width:{gap}px;padding-top:{h // 2 - 50}px"><div style="height:46px;display:grid;place-content:end center;padding:0 10px">{html.escape(action)}</div>{"" if action.startswith("or") else arrow(gap - 40)}</div>\n'
+    return b.page(title, lead, body + "</div>", max(4, len(steps)) * (w + gap) - gap + 76, 34 + 36 + 52 + (31 if missing else 0) + h + 14 + 25 + 46 + 34)
+
+
+# ---------- motion. Every animation of a board has the same length, so one clock drives it.
+def keys(name, length, *points):
+    """points: (ms, declarations, easing to the next point)"""
+    return f"@keyframes {name}{{" + "".join(
+        f"{ms / length * 100:.3f}%{{{rule}{';animation-timing-function:' + ease if ease else ''}}}" for ms, rule, ease in points) + "}"
+
+
+def fade(name, length, start, stop, ms=150, last=1):
+    """Not there, there from start, gone from stop (None: stays to the end)."""
+    points = [(0, "opacity:0", ""), (start, "opacity:0", "ease-out"), (start + ms, f"opacity:{last}", "")]
+    if stop:
+        points += [(stop, f"opacity:{last}", "ease-out"), (stop + ms, "opacity:0", ""), (length, "opacity:0", "")]
+    else:
+        points += [(length, f"opacity:{last}", "")]
+    return keys(name, length, *points)
+
+
+def icon(path, size=12):
+    return f'<svg class="ic" width="{size}" height="{size}" viewBox="0 0 16 16" aria-hidden="true"><path d="{path}"/></svg>'
+
+
+TURN = icon("M12.6 8A4.7 4.7 0 1 1 11 4.4M11.2 1.8v2.8H8.4")
+PLAY = icon("M4.5 3v10L13 8z")
+SPIN = '<svg class="spin" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' + "".join(
+    f'<path d="M8 1.6v3" opacity="{1 - k * .11:.2f}" transform="rotate({-45 * k} 8 8)"/>' for k in range(8)) + "</svg>"
+SPIN_CSS = "@keyframes spin{to{transform:rotate(1turn)}}.spin{animation:spin .8s steps(8) infinite}"
+
+
+def row(name, status, style=""):
+    return f'<div class="rw" style="{style}">{parts.sign(name)}<span class="n t">{name}</span><span style="width:82px;flex:none">{status}</span></div>'
+
+
+def head(title, sub, *buttons):
+    return f'<div class="top" style="left:0;right:0;top:0"><div><h1>{title}</h1><p>{sub}</p></div>{"".join(buttons)}</div>'
+
+
+def card(inner, name="Home backup", count="15 jobs", style="left:20px;right:20px;top:66px"):
+    return f'<div style="{style}">{parts.sh(name, count)}<div class="cd lead2">{inner}</div></div>'
+
+
+def swap(before, after, first, second, show="inline-grid"):
+    """Two things in one place, one fades into the other. first, second: their animations"""
+    return f'<span style="display:{show}"><span style="grid-area:1/1;opacity:0;{first}">{before}</span><span style="grid-area:1/1;{second}">{after}</span></span>'
+
+
+def a(name, length):
+    return f"animation:{name} {length}ms linear infinite"
+
+
+def m_refresh():
+    n = 5000
+    css = SPIN_CSS + keys("rest", n, (0, "opacity:1", ""), (1000, "opacity:1", ""), (1001, "opacity:0", ""), (3400, "opacity:0", ""), (3401, "opacity:1", ""), (n, "opacity:1", ""))
+    css += keys("busy", n, (0, "opacity:0", ""), (1000, "opacity:0", ""), (1001, "opacity:.7", ""), (3400, "opacity:.7", ""), (3401, "opacity:0", ""), (n, "opacity:0", ""))
+    css += keys("old", n, (0, "opacity:1", ""), (3400, "opacity:1", "ease-out"), (3550, "opacity:0", ""), (n, "opacity:0", "")) + fade("new", n, 3400, None)
+    new = lambda before, after: swap(before, after, a("old", n), a("new", n))
+    button = f'<span class="tb" style="display:grid">{swap(parts.ic("turn", 14), SPIN, a("rest", n), a("busy", n))}</span>'
+    good = parts.state("Healthy")
+    stage = head("Jobs", f'67 jobs on 3 machines, checked {new("07:50", "07:52")}', button) + card(
+        row("Photo check", parts.state("Failed")) + row("Photos", new(parts.state("Running"), good)) + "".join(row(x, good) for x in ("Contacts copy", "Calendar pull", "Album report", "Family mail pull")))
+    return dict(length=n, css=css, stage=stage, state="In code, in part", facts=[
+        "In the code: the button goes off while the app reads. Old numbers stay.",
+        "Proposal: the standard macOS spinner in place of the arrow, and a 150 ms fade for a value that changed.",
+        "Values that did not change do not move."],
+        frames=[(900, "Before", "Numbers from 07:50."), (1150, "Click", "At once: button off, spinner."), (2600, "Reading", "As long as the read takes. Nothing jumps."),
+                (3475, "Answer, 150 ms", "Only a changed value fades.", True), (4500, "After", "New time under the title.")])
+
+
+def m_failed():
+    n = 5000
+    css = fade("bad", n, 1000, None, 150) + keys("good", n, (0, "opacity:1", ""), (1000, "opacity:1", "ease-out"), (1150, "opacity:0", ""), (n, "opacity:0", ""))
+    css += keys("up", n, (0, "transform:translateY(144px)", ""), (1150, "transform:translateY(144px)", "ease-in-out"), (1400, "transform:none", ""), (n, "transform:none", ""))
+    css += keys("down", n, (0, "transform:translateY(-36px)", ""), (1150, "transform:translateY(-36px)", "ease-in-out"), (1400, "transform:none", ""), (n, "transform:none", ""))
+    both = lambda before, after: swap(before, after, a("good", n), a("bad", n))
+    others = "".join(row(x, parts.state("Healthy"), a("down", n)) for x in ("Photos", "Contacts copy", "Calendar pull", "Album report"))
+    tabs = f'<div class="seg" style="left:20px;top:66px"><span class="on">All</span><span>{both("Failed", "Failed 1")}</span><span>Waiting</span><span>Running 24</span></div>'
+    first = row("Photo check", both(parts.state("Healthy"), parts.state("Failed")), f"z-index:1;background:var(--sur);{a('up', n)}")
+    stage = head("Jobs", f'67 jobs on 3 machines, checked {both("07:50", "07:52")}', f'<span class="tb">{parts.ic("turn", 14)}</span>') + tabs + card(first + others, style="left:20px;right:20px;top:106px")
+    return dict(length=n, css=css, stage=stage, state="Proposal", facts=[
+        "Proposal, for a list that puts failed jobs first. Today the change is just there after a read, with no motion.",
+        "First the word changes, then the row moves, so your eye can follow it.",
+        "The standard SwiftUI animation of a list. The menu bar icon gets its dot at once, with no motion."],
+        frames=[(900, "Before", "Photo check is healthy, fifth row."), (1075, "The word, 150 ms", "Healthy fades to Failed, in red. The tab counts 1."), (1275, "The move, 250 ms", "The row slides to the top. The others make room."),
+                (2500, "After", "Failed jobs are first. Nothing blinks.")])
+
+
+def sheet(title, chip, body, buttons):
+    return f'<h2>{title}<span>{chip}</span></h2>{body}<div class="acts">{buttons}</div>'
+
+
+def m_sheet():
+    n = 6000
+    css = SPIN_CSS + fade("veil", n, 1000, 4600, 250) + keys("card", n, (0, "transform:scale(.94);opacity:0", ""), (1000, "transform:scale(.94);opacity:0", "cubic-bezier(.2,.8,.2,1)"), (1250, "transform:none;opacity:1", ""),
+        (4600, "transform:none;opacity:1", "ease-in"), (4800, "transform:scale(.97);opacity:0", ""), (n, "transform:scale(.97);opacity:0", ""))
+    css += keys("wait", n, (0, "opacity:1", ""), (2200, "opacity:1", "ease-out"), (2350, "opacity:0", ""), (n, "opacity:0", "")) + fade("plan", n, 2200, None) + \
+        keys("on", n, (0, "opacity:.45", ""), (2200, "opacity:.45", "ease-out"), (2350, "opacity:1", ""), (n, "opacity:1", ""))
+    step = f'<div class="cd">{parts.step(1, *parts.RESTART)}</div>'
+    inside = f'<div style="display:grid;align-items:center"><div style="grid-area:1/1;display:flex;gap:8px;align-items:center;color:var(--i3);opacity:0;{a("wait", n)}">{SPIN}Reading the plan</div><div style="grid-area:1/1;{a("plan", n)}">{step}</div></div>'
+    plan = f'<div class="rw two"><div class="n">1 plan step<small>Apply asks you to confirm first.</small></div>{parts.btn("Apply Plan...", "play", "p")}</div>'
+    stage = head("Setup", "1 plan step, 5 disks, checked 07:50", f'<span class="tb">{parts.ic("turn", 14)}</span>') + card(plan + parts.step(1, *parts.RESTART), "Plan and apply, Mini only", "").replace("cd lead2", "cd") + \
+        f'<div style="inset:0;background:var(--dim);{a("veil", n)}"></div><div style="left:50px;top:86px;width:460px;{a("card", n)}"><div class="sheet">' + \
+        sheet("Confirm Apply Plan", "plan-1", inside, f'<span class="b">Cancel</span><span class="b p" style="{a("on", n)}">{PLAY}Run Apply</span>') + "</div></div>"
+    return dict(length=n, css=css, stage=stage, state="In code, in part", facts=[
+        "In the code: the macOS sheet for Run, Hand to agent, Apply and Rollback. macOS sets how it moves and how long. It is drawn here at 250 ms.",
+        "Proposal: the 150 ms fade when the plan arrives. Today it is there at once.",
+        "The button stays off until the plan can be read."],
+        frames=[(900, "Before", "Click Apply Plan..."), (1090, "Opening, 250 ms", "The page dims, the sheet comes up."), (1800, "Reading", "The button is off until the plan is there."),
+                (2275, "Plan arrives, 150 ms", "The steps fade in.", True), (3600, "Ready", "Now it can be pressed."), (4690, "Closing, 200 ms", "Cancel or Esc. A little faster than opening.")])
+
+
+def m_send():
+    n = 6000
+    css = SPIN_CSS + keys("send", n, (0, "opacity:1", ""), (1000, "opacity:1", ""), (1001, "opacity:0", ""), (n, "opacity:0", "")) + \
+        keys("sending", n, (0, "opacity:0", ""), (1000, "opacity:0", ""), (1001, "opacity:.6", ""), (n, "opacity:.6", ""))
+    css += keys("ask", n, (0, "opacity:1", ""), (2600, "opacity:1", "ease-out"), (2750, "opacity:0", ""), (n, "opacity:0", "")) + fade("has", n, 2600, None)
+    css += keys("cancel", n, (0, "opacity:1", ""), (1000, "opacity:1", ""), (1001, "opacity:.45", ""), (n, "opacity:.45", ""))
+    button = f'<span style="display:grid;flex:1"><span class="b p" style="grid-area:1/1;opacity:0;{a("send", n)}">Send</span><span class="b p" style="grid-area:1/1;opacity:.6;{a("sending", n)}">{SPIN}Sending...</span></span><span class="b" style="{a("cancel", n)}">Cancel</span>'
+    ask = parts.issue(*parts.ASK, button, tail=parts.links("Show the exact text"), box=parts.PACKET)
+    stage = f'<div style="left:151px;top:8px;width:258px;opacity:0;{a("ask", n)}">{ask}</div><div style="left:151px;top:8px;width:258px;{a("has", n)}">{parts.ISSUE["agent"]}</div>'
+    return dict(length=n, css=css, stage=stage, state="Not in the app yet", facts=[
+        "The card changes in place. Nothing opens over the page.",
+        "Both buttons are off while it sends. It says With the agent only after the send worked.",
+        "If it failed, the card says Not sent, why, and offers Try again.",
+        "After 30 seconds with no answer it says Not sure it was sent, and does not send twice."],
+        frames=[(900, "Before", "The card asks, with the three facts."), (1500, "Sending", "Button off, spinner. As long as it takes."), (2680, "Sent, 150 ms", "The card fades to its next state."),
+                (4500, "After", "With the agent. The number in the sidebar goes down.")])
+
+
+def m_pane():
+    n = 6000
+    slide = "cubic-bezier(.2,.8,.2,1)"
+    move = lambda name, shut, open_: keys(name, n, (0, shut, ""), (1000, shut, slide), (1250, open_, ""), (4000, open_, "ease-in"), (4200, shut, ""), (n, shut, ""))
+    flip = lambda name, shut, open_: keys(name, n, (0, shut, ""), (1000, shut, ""), (1001, open_, ""), (4000, open_, ""), (4001, shut, ""), (n, shut, ""))
+    css = move("in", "transform:translateX(250px)", "transform:none") + move("give", "width:520px", "width:270px")
+    css += flip("pick", "opacity:0", "opacity:1") + flip("lit", "opacity:0", "opacity:1") + flip("dim", "opacity:1", "opacity:0")
+    button = f'<span style="display:grid"><span class="tb" style="grid-area:1/1;opacity:0;{a("dim", n)}">{parts.ic("pane", 14)}</span><span class="tb on" style="grid-area:1/1;{a("lit", n)}">{parts.ic("pane", 14)}</span></span>'
+    top = head("Jobs", "67 jobs on 3 machines, checked 07:50", f'<span class="tb">{parts.ic("turn", 14)}</span>', button)
+    under = f'<i style="position:absolute;left:44px;right:0;bottom:-1px;border-top:1px solid var(--ln);{a("dim", n)}"></i>'   # the line under the row goes while it is chosen
+    first = f'<div class="rw" style="isolation:isolate"><i style="position:absolute;inset:4px;border-radius:7px;background:var(--sub);z-index:-1;{a("pick", n)}"></i>{under}{parts.sign("Photo check")}<span class="n t">Photo check</span><span style="width:82px;flex:none">{parts.state("Failed")}</span></div>'
+    names = [row(x, parts.state("Healthy")) for x in ("Photos", "Contacts copy", "Calendar pull", "Album report", "Family mail pull", "Rent check")]
+    table = card(first + "<i hidden></i>" + "".join(names), style=f"left:20px;top:66px;width:270px;{a('give', n)}")
+    detail = parts.ISSUE["failed"].replace("Yesterday 07:34", "Yesterday").replace("Sunday 07:34", "Sunday")
+    pane = f'<div style="right:20px;top:66px;width:230px;{a("in", n)}">{detail}</div>'
+    return dict(length=n, css=css, stage=table + pane + top, state="Not in the app yet", facts=[
+        "Decided on 22 Dec. Today the pane is always open and does not move.",
+        "The macOS inspector does this by itself (.inspector, macOS 14 and up). macOS sets the time. It is drawn here at 250 ms.",
+        "Another job in the open pane: the text changes at once, no slide.",
+        "With no job picked the button next to Refresh stays, and is not lit."],
+        frames=[(900, "Closed", "The list has the full width."), (1090, "Opening, 250 ms", "Click a job. The pane slides in, the list gives way."), (2600, "Open", "The job stays marked."),
+                (4100, "Closing, 200 ms", "Click the job again, or the button next to Refresh."), (5200, "Closed", "Back to the full list.")])
+
+
+MOTIONS = [
+    ("MotionRefresh", "Refresh", "Old numbers stay until new ones are there.", m_refresh),
+    ("MotionFailed", "A job turns failed", "The one change that must catch the eye, once.", m_failed),
+    ("MotionSheet", "Opening and closing a confirm sheet", "The macOS sheet, nothing of our own.", m_sheet),
+    ("MotionSend", "Sending a job to the agent", "Click, wait, and proof that it was sent.", m_send),
+    ("MotionPane", "The detail pane opens and closes", "The list gives way, so nothing is covered.", m_pane),
+]
+
+
+def motion(title, lead, make):
+    b, m = Board(), make()
+    for name in ("JobsLight", "SheetApplyLight"):
+        b.take(name)
+    frames = "".join(
+        f'<div><div class="shot" style="width:336px;height:210px"><div class="fr" style="transform:scale(.6);--at:-{at}ms"><div class="stage">{m["stage"]}</div></div></div>'
+        f'<div class="cp"><b>{html.escape(name)}{label("Not in the app yet" if missing else "")}</b><span>{html.escape(line)}</span></div></div>\n' for at, name, line, *missing in m["frames"])
+    facts = "".join(f"<li>{html.escape(x)}</li>" for x in m["facts"] + ["With Reduce Motion the same changes happen at once, with no movement."])
+    body = f'<div class="mo"><div class="fs">{frames}</div><div class="lv"><h2>{tag(title, m.get("state"))}Moving, about {m["length"] // 1000} seconds, in a loop</h2><div class="shot" style="width:560px;height:350px"><div class="stage">{m["stage"]}</div></div><ul>{facts}</ul></div></div>'
+    return b.page(title, lead, body, 1720, 810, MOTION_CSS + "\n" + m["css"])
+
+
+# ---------- brand. A picture for the outside uses plain words, so these replace the names of small tools. TOOLS stops the script when one that a reader cannot know is left.
+NEUTRAL = {"/Users/noa/Library/Logs/home-backup/launchd.log": "/Users/me/Library/Logs/backup.log", "Kit and workspace upkeep": "Code tools", "CI Runners &amp; Hub": "Build runners", "Runnerpool Hub": "Build hub", "runner node": "build node", "Runner node": "Build node",  # private-data: allow a made-up account
+           ">build-mini<": ">Studio<", "build-mini": "studio", "Up or down only, from Watchkeeper": "Up or down only", ">Photos<": ">Backup<", "all of Photos": "all of Backup", "Photos is running": "Backup is running", "Photos finished": "Backup finished",
+           "Calendar pull": "Calendar copy", "Album report": "Video copy", "Family mail pull": "Mail copy", "bot:watch": "agent", "bot watch": "your agent", "in Orca": "in its app", "Open Orca": "Open agent", "Spacedown": "Notes export"}
+TOOLS = re.compile(r"\bOrca\b|spacedown|bot.watch", re.I)
+# No picture for the outside shows the logo of another maker, or an app under a made-up name: a plain line takes its place
+NEUTRAL |= {f'<span class="{cls} sign-{name}" aria-hidden="true"></span>': parts.kind("link") for group, cls in (("apps", "sign"), ("logos", "sign white")) for name in parts.SIGNS[group]}
+# The line sign follows the name that is shown, not the name it stands for
+NEUTRAL |= {f'{parts.sign(job)}<span class="n t">{shown}<': f'{parts.kind(work)}<span class="n t">{shown}<' for job, shown, work in
+            (("Photos", "Backup", "disk"), ("Calendar pull", "Calendar copy", "sync"), ("Album report", "Video copy", "sync"), ("Family mail pull", "Mail copy", "sync"))}
+
+
+def outside(name, page):
+    """page, when no name of a small tool is left in what a reader sees on it"""
+    left = sorted(set(TOOLS.findall(re.sub(r"<style>.*?</style>|<[^>]+>", " ", page, flags=re.S))))
+    if left:
+        sys.exit(f"flow-boards: {name}: the name of a small tool is left: {', '.join(left)}")
+    return page
+
+
+def logo(b, size):
+    return re.sub(r'width="\d+" height="\d+"', f'width="{size}" height="{size}"', re.search(r"<svg data-logo.*?</svg>", b.take("AboutLight"), re.S)[0], count=1)
+
+
+def lockup(b, size, text, line=""):
+    """The logo with the name beside it, and one line under the name."""
+    under = f'<div style="font-size:{round(text * .5)}px;line-height:{round(text * .72)}px;color:var(--i2)">{line}</div>' if line else ""
+    return f'<div style="display:flex;align-items:center;justify-content:center;gap:{round(size * .28)}px">{logo(b, size)}<div><div style="font-size:{text}px;line-height:{round(text * 1.15)}px;font-weight:700;letter-spacing:-.02em">Mini Host</div>{under}</div></div>'
+
+
+def graphics():
+    b = Board()
+    at = lambda x, y, inner, w="": f'<div style="position:absolute;left:{x}px;top:{y}px{f";width:{w}px" if w else ""}">{inner}</div>'
+    words = "See what your Mac mini does. Fix it from one window."
+    readme = f'<div class="paper" style="width:1000px;height:780px">{at(0, 34, lockup(b, 72, 38, words), 1000)}{at(62, 142, b.shot("JobsLight", .8264, words=NEUTRAL))}</div>'
+    card = f'<div class="paper" style="width:600px;height:315px">{at(0, 18, lockup(b, 44, 26, words), 600)}{at(56, 82, b.shot("JobsLight", .46, words=NEUTRAL))}</div>'
+    detail = f'<div class="paper" style="width:600px;height:295px">{at(0, 16, lockup(b, 32, 22), 600)}{at(35, 66, b.shot("MenuBarLight", .83, words=NEUTRAL, crop=(421, 0, 639, 276)))}</div>'
+    cap = lambda head_, line: f'<div class="cp"><b>{head_}</b><span>{line}</span></div>'
+    body = f'<div style="display:grid;grid-template-columns:1000px 600px;gap:40px"><div>{readme}{cap("README and release, 2000 x 1560", "Logo and name on top, the whole window below, large. No frame, no tilt, no glow.")}</div>' + \
+        f'<div class="pics"><div>{card}{cap("Link card, 1200 x 630", "The same picture. The window runs off the bottom edge.")}</div><div>{detail}{cap("Detail, 1200 x 590", "One part, large, when the text is about that part.")}</div></div></div>'
+    return outside("BrandGraphics", b.page("Graphics", "Three sizes, one style: the logo on top, a real screenshot of the app below it. Decided on 22 Dec. The window here is drawn. The final picture takes a screenshot of the finished app, with sample data.", body, 1716, 1012))
+
+
+# scene: (name, first frame, second frame, what moves, words on screen, how it goes on). A frame is (board, options) or None for the logo
+VIDEO = [
+    ("Overview", None, ("OverviewLight", {"hit": "Jobs"}), "The logo holds for 2 seconds, then the window opens. The pointer goes down the health list.", "One window for your Mac mini.", "Click Jobs in the sidebar. The page changes at once."),
+    ("Jobs", ("JobsPaneClosed", {}), ("JobsLight", {"hit": "Network"}), "Click the failed job. The pane slides in with the reason and the log.", "Every job, and why it failed.", "Click Network. The pane goes with the page."),
+    ("Network", ("NetworkLight", {}), ("AllAddressesLight", {"hit": "Home"}), "A slow scroll to Ways in from the internet. Click All addresses, then one: the pane says what stops with it.", "From the router to the last address.", "Click Home."),
+    ("Home", ("WideMap", {}), ("WideStops", {"hit": "Setup"}), "The map holds for 4 seconds. Click a machine, then If this stops: the map shows what stops with it.", "What runs where, and what depends on it.", "Click Setup."),
+    ("Setup", ("SheetApplyLight", {"bare": True, "hit": "Apply Plan..."}), ("SheetApplyLight", {"hit": "Cancel"}), "Click Apply Plan. The sheet opens with the exact steps. The pointer stops on Cancel.", "Nothing changes before you say yes.", "Cancel closes the sheet. Click Needs You."),
+    ("Needs You", ("NeedsYouLight", {}), None, "The pointer rests on the one button. After 6 seconds the window fades out, and the logo stays.", "The short list that is yours.", "The end: logo and name, 4 seconds, still."),
+]
+
+
+def video():
+    b, scale = Board(), 0.4
+    w, h = round(SCREEN_W * scale), round(SCREEN_H * scale)
+    rest = f'<div class="shot" style="width:{w}px;height:{h}px;background:var(--side)"><div style="width:100%;height:100%;display:grid;place-content:center">{lockup(b, 72, 34)}</div></div>'
+    show = lambda frame: b.shot(frame[0], scale, words={**NEUTRAL, ">Office<": ">Study<"} if frame[0].startswith("Network") else NEUTRAL, **frame[1]) if frame else rest
+    cells = ""
+    for n, (name, first, second, moves, text, on) in enumerate(VIDEO, 1):
+        cells += f'<div><div style="display:flex;align-items:center;gap:12px">{show(first)}{arrow(36)}{show(second)}</div><div class="cp"><b>{n}. {name}, {n * 10 - 10} to {n * 10} s</b>' + \
+            "".join(f'<span style="display:block"><b style="display:inline;font-size:17px">{k}</b> {html.escape(v)}</span>' for k, v in (("Moves:", moves), ("Words on screen:", text), ("Then:", on))) + "</div></div>\n"
+    return outside("BrandDemoVideo", b.page("Demo video, 60 seconds", "A tour of the app: six scenes of about 10 seconds, one per part. Decided on 22 Dec. No voice, words on screen, sample names. The purple ring is the click that leads on. It is recorded when the app has the decided states.",
+                  f'<div style="display:grid;grid-template-columns:repeat(2,{2 * w + 60}px);gap:26px 56px">{cells}</div>', 4 * w + 2 * 60 + 56 + 76, 1430))
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    check = bool(sys.argv[1:])
+    labels = state_labels()
+    new = {name: journey(*rest, labels) for name, *rest in JOURNEYS}
+    new |= {name: motion(title, lead, make) for name, title, lead, make in MOTIONS}
+    new |= {"BrandGraphics": graphics(), "BrandDemoVideo": video()}
+    stale = [n for n, text in new.items() if not (p := CANVAS / (n + END)).exists() or p.read_text() != text]
+    if not check:
+        for n in stale:
+            (CANVAS / (n + END)).write_text(new[n])
+    print(f"flow-boards: {len(new)} boards, {len(stale)} " + ("out of step" if check else "written") + (": " + ", ".join(stale) if stale else ""))
+    sys.exit(1 if check and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

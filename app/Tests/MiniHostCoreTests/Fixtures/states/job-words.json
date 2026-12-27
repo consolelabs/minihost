@@ -1,0 +1,76 @@
+{
+  "board": "BadRecordJobs",
+  "section": "jobs",
+  "pick": "user:com.noa.host.state-drift-check",
+  "status": {
+    "pending_scripts": [],
+    "checks": {"passes": ["a"], "failures": []},
+    "groups": [
+      {
+        "id": "kit",
+        "title": "Workload clusters / Kit and workspace upkeep",
+        "rows": [
+          {"id": "user:com.noa.host.upkeep", "name": "com.noa.host.upkeep", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": "/tmp/mini-host-fixture.log", "can_kickstart": true, "packaging": "app-starter", "state": "ok", "start_mode": "scheduled"},
+          {"id": "user:com.noa.host.state-drift-check", "name": "com.noa.host.state-drift-check", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": null, "last_exit_text": "unloaded", "log_path": "/tmp/mini-host-fixture.log", "can_kickstart": true, "packaging": "app-starter", "state": "waiting", "start_mode": "scheduled"},
+          {"id": "stage:com.noa.host/checkout-sync", "name": "com.noa.host/checkout-sync", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": null, "last_exit_text": "never", "log_path": "/tmp/mini-host-fixture.log", "can_kickstart": false, "packaging": "stage", "state": "scheduled", "start_mode": null},
+          {"id": "user:com.noa.host.dotfiles", "name": "com.noa.host.dotfiles", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": null, "last_exit_text": "unknown", "log_path": "/tmp/mini-host-fixture.log", "can_kickstart": true, "packaging": "app-starter", "state": "waiting", "start_mode": "always_on"},
+          {"id": "user:com.noa.host.weekly-recap", "name": "com.noa.host.weekly-recap", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": "/tmp/mini-host-fixture.log", "can_kickstart": true, "packaging": "app-starter", "state": "ok", "start_mode": "scheduled"}
+        ]
+      },
+      {"id": "energy", "title": "Workload clusters / Home energy", "rows": [{"id": "user:com.noa.solar", "name": "com.noa.solar", "domain": "gui/501", "is_stage": false, "is_root": false, "running": true, "last_exit_code": 0, "last_exit_text": "0", "log_path": "/Users/noa/Library/Logs/solar-run.log", "can_kickstart": true, "packaging": "app-starter", "state": "running"}]},
+      {
+        "id": "family",
+        "title": "Workload clusters / Home backup",
+        "rows": [
+          {"id": "user:com.noa.backup", "name": "com.noa.backup", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": "/Users/noa/Library/Logs/home-backup/launchd.log", "can_kickstart": true, "packaging": "app-starter", "next_run": "2026-12-21T14:03:00Z", "state": "ok"},
+          {
+            "id": "stage:com.noa.backup/photo-check",
+            "name": "com.noa.backup/photo-check",
+            "domain": "stage",
+            "is_stage": true,
+            "is_root": false,
+            "running": false,
+            "last_exit_code": 0,
+            "last_exit_text": "0",
+            "can_kickstart": false,
+            "packaging": "stage",
+            "last_duration_sec": 8,
+            "next_run": "2026-12-22T00:30:00Z",
+            "last_runs": [
+              {"start": "2026-12-17T00:30:00Z", "status": "ok", "exit_code": null, "duration_sec": 5, "source": "homelab-runs"},
+              {"start": "2026-12-18T00:30:00Z", "status": "failed", "exit_code": null, "duration_sec": 6, "source": "homelab-runs"},
+              {"start": "2026-12-19T00:30:00Z", "status": "ok", "exit_code": null, "duration_sec": 6, "source": "homelab-runs"},
+              {"start": "2026-12-20T00:30:00Z", "status": "ok", "exit_code": 0, "duration_sec": 7, "source": "runner-log"},
+              {"start": "2026-12-21T00:34:39Z", "end": "2026-12-21T00:34:47Z", "status": "failed", "exit_code": 1, "duration_sec": 8, "source": "mini-jobs"}
+            ],
+            "state": "ok"
+          },
+          {"id": "stage:com.noa.backup/contacts-copy", "name": "com.noa.backup/contacts-copy", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "stage", "last_duration_sec": 14, "next_run": "2026-12-21T23:30:00Z", "last_runs": [{"start": "2026-12-19T23:32:00Z", "status": "ok", "exit_code": null, "duration_sec": 12, "source": "homelab-runs"}, {"start": "2026-12-20T23:32:00Z", "status": "ok", "exit_code": 0, "duration_sec": 14, "source": "mini-jobs"}], "state": "ok"},
+          {"id": "stage:com.noa.backup/photo-pull", "name": "com.noa.backup/photo-pull", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "stage", "last_duration_sec": 221, "next_run": "2026-12-21T18:30:00Z", "state": "ok"},
+          {"id": "stage:com.noa.backup/photo-report", "name": "com.noa.backup/photo-report", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "stage", "state": "ok"},
+          {"id": "stage:com.noa.backup/calendar-pull", "name": "com.noa.backup/calendar-pull", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "stage", "state": "ok"},
+          {"id": "stage:com.noa.backup/mail-pull", "name": "com.noa.backup/mail-pull", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "stage", "state": "ok"}
+        ]
+      },
+      {
+        "id": "books",
+        "title": "Workload clusters / Example finance and payroll",
+        "rows": [
+          {"id": "user:so.console.spacedown", "name": "so.console.spacedown", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": true, "packaging": "app-starter", "associated_bundle_id": "com.example.spacedown", "state": "ok"},
+          {"id": "user:com.example.finance", "name": "com.example.finance", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": "/Users/noa/Library/Logs/watchkeeper/example-finance.err", "can_kickstart": true, "packaging": "app-starter", "state": "ok"},
+          {"id": "stage:com.example.finance/payroll-01-report", "name": "com.example.finance/payroll-01-report", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "stage", "state": "ok"},
+          {"id": "stage:com.example.finance/payroll-15-report", "name": "com.example.finance/payroll-15-report", "domain": "stage", "is_stage": true, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "stage", "state": "ok"}
+        ]
+      },
+      {"id": "ci", "title": "Platform clusters / CI runners", "rows": [{"id": "user:so.console.runnerpool", "name": "so.console.runnerpool", "domain": "gui/501", "is_stage": false, "is_root": false, "running": true, "last_exit_code": 0, "last_exit_text": "0", "log_path": "/Users/noa/Library/Logs/so.console.runnerpool.err.log", "can_kickstart": true, "packaging": "app-starter", "associated_bundle_id": "so.console.runnerpool", "state": "running"}]},
+      {
+        "id": "monitoring",
+        "title": "Monitoring, by what it watches / Estate monitor (Watchkeeper)",
+        "rows": [
+          {"id": "user:com.noa.host.watchkeeper-checks", "name": "com.noa.host.watchkeeper-checks", "domain": "gui/501", "is_stage": false, "is_root": false, "running": false, "last_exit_code": 0, "last_exit_text": "0", "log_path": "/Users/noa/Library/Logs/watchkeeper/watchkeeper-checks.err", "can_kickstart": true, "packaging": "app-starter", "associated_bundle_id": "so.console.watchkeeper", "state": "ok"},
+          {"id": "root:so.console.watchkeeper", "name": "so.console.watchkeeper", "domain": "system", "is_stage": false, "is_root": true, "running": false, "last_exit_code": 0, "last_exit_text": "0", "can_kickstart": false, "packaging": "app-starter", "associated_bundle_id": "so.console.watchkeeper", "state": "ok"}
+        ]
+      }
+    ]
+  }
+}

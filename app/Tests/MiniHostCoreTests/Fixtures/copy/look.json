@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "from": "Studio-mini",
+  "date": "2026-12-25",
+  "dry_run": true,
+  "steps": [
+    {
+      "number": 1,
+      "phase": "system",
+      "title": "Settings of macOS",
+      "text": "Sleep, time zone and what starts by itself",
+      "state": "nothing_to_do",
+      "is_stop": false
+    },
+    {
+      "number": 2,
+      "phase": "users",
+      "title": "Users",
+      "text": "The accounts of Studio-mini",
+      "state": "nothing_to_do",
+      "is_stop": false
+    },
+    {
+      "number": 3,
+      "phase": "network",
+      "title": "Network",
+      "text": "Sign in to Tailscale to go on",
+      "state": "needs_you",
+      "is_stop": true,
+      "detail": "Tailscale.app is not installed (/Applications/Tailscale.app missing)",
+      "command": "brew install --cask tailscale-app"
+    },
+    {
+      "number": 4,
+      "phase": "disks",
+      "title": "Disks",
+      "text": "The backup disk must be plugged in",
+      "state": "needs_you",
+      "is_stop": true,
+      "detail": "volume Backup is not mounted (/Volumes/Backup missing)",
+      "command": "diskutil mount Backup"
+    },
+    {
+      "number": 5,
+      "phase": "secrets",
+      "title": "Passwords",
+      "text": "You sign in to 1Password",
+      "state": "needs_you",
+      "is_stop": true,
+      "detail": "sign in to 1Password, then run this again with --signed-in: Mini Host never asks 1Password itself",
+      "command": "open -a 1Password"
+    },
+    {
+      "number": 6,
+      "phase": "packages",
+      "title": "Tools and apps",
+      "text": "3 from Homebrew",
+      "state": "would_change",
+      "is_stop": false,
+      "detail": "brew bundle install --file /Users/noa/.local/state/minihost/copy/Brewfile"
+    },
+    {
+      "number": 7,
+      "phase": "daemons",
+      "title": "Services and jobs",
+      "text": "They start one after the other. 1 of 1 wait for their files",
+      "state": "waits_for_files",
+      "is_stop": false,
+      "detail": "1 of 1 wait for their files"
+    },
+    {
+      "number": 8,
+      "phase": "verify",
+      "title": "Check",
+      "text": "Compares this Mac with Studio-mini",
+      "state": "would_change",
+      "is_stop": false,
+      "detail": "compares this Mac with the file"
+    }
+  ],
+  "done": 0,
+  "stops": 3,
+  "by_hand": [
+    "example/tap/packer"
+  ],
+  "waits_for_files": [
+    {
+      "job": "com.noa.photos",
+      "files": [
+        "~/home/jobs/photos.sh from https://git.noa.example/noa/home, jobs/photos.sh"
+      ]
+    }
+  ]
+}

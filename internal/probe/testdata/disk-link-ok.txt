@@ -1,0 +1,5 @@
+DISK   MODEL                    BUS          LINK                              VOLUMES
+disk6  USB SSD 2000GB  Thunderbolt  Thunderbolt 3, 40 Gb/s (USB SSD)  Projects (/Volumes/Projects)
+disk8  USB SSD 2000GB           USB          10 Gb/s                           Archive (/Volumes/Archive), TimeMachine (/Volumes/TimeMachine), Backup (/Volumes/Backup)
+
+ok: Projects (disk6) is on Thunderbolt.

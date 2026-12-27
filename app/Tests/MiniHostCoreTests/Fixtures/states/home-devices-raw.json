@@ -1,0 +1,6 @@
+{
+  "board": "WideAtHomeRaw",
+  "section": "home",
+  "things": "calm",
+  "home": {"devices": {"answer": "home-devices-raw.json", "place": "Hall", "picked": "00:00:5e:00:53:93"}}
+}

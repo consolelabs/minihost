@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Build the boards of the page "For AI agents" and of its row in Needs You, in the folder agent/.
+
+  agent-boards            write every board below
+  agent-boards --check    change nothing, exit 1 when a board is out of step or breaks a rule of wide-boards
+
+The writer, the tiles and the lock are the ones of copy-boards. The home is made up: Noa. The Swift test AgentPageTests looks for the words of the app on these boards.
+They are a page of their own on the live canvas. canvas.json and plan.json name none of them.
+"""
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+cb = SourceFileLoader("copy_boards", str(HERE / "copy-boards")).load_module()
+wb, sb, esc, btn, cd, two, sh = cb.wb, cb.sb, cb.esc, cb.btn, cb.cd, cb.two, cb.sh
+
+CSS = """
+.ag{display:grid;grid-template-columns:1fr 293px;gap:20px;align-items:start}.ag .cd .rw{padding:0 13px;gap:11px;min-height:50px;align-items:center}.ag .cd .rw+.rw:before{left:48px}.ag .rt .cd .rw{padding:0 9px;gap:10px;min-height:44px}.ag .rt .cd .rw+.rw:before{left:45px}
+.ag .tl,.ag .sw,.ag .lk,.ag .rd{flex:none;align-self:center;margin:0;grid-row:auto}.ag .sw.no{background:rgba(0,0,0,.12)}.ag .sw.no:after{right:auto;left:2px}.ag .sw.wait{background:var(--i4)}.ag .lk.lk{width:18px;height:22px;padding:0;color:var(--i4);display:grid;place-items:center}
+.ag .rd{width:16px;min-width:16px;height:16px;padding:0;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1.2px var(--i4)}.ag .rd.on{background:radial-gradient(circle,#fff 3px,var(--acc) 3.5px);box-shadow:none}
+.ag .as{font-size:11.5px;color:var(--i3);margin:-6px 0 18px 12px}.ag .wa{font-size:12px;color:var(--wa);margin:0 0 10px 12px}.ag .rt .wa{margin:-6px 0 14px 12px}
+.ag .me,.ag .an{font-size:12px;line-height:1.36;padding:8px 11px;border-radius:12px;width:fit-content;max-width:211px;margin:0 0 8px}.ag .me{background:var(--acs);margin-left:auto}.ag .an{background:var(--sur);max-width:240px}.ag .an small{display:block;font-size:11px;color:var(--i3);margin-top:4px}.ag .an .b{margin-top:7px;width:fit-content}
+"""
+
+READ = (("Machines and how they are", "Names, state, disks, memory", "Settings of macOS"), ("Jobs and how they went", "Last run, result, how long it took", "Jobs"), ("The end of a log", "{}", "logs"),
+        ("Services and web addresses", "What runs where, what needs what", "Services"), ("Backups", "How old each copy is", "Your files"), ("Devices at home", "{}", "Network names"))
+CLAUDE = f'<span class="tl" style="width:26px;height:26px;{sb.picture("claude").split("{")[1].rstrip("}").replace(chr(34), "").replace("14px", "17px")};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)" aria-hidden="true"></span>'
+cb.TILE.update(logs=("#1184FE", '<path d="M9 7.6h6l2.4 2.4v8.4H9ZM11.4 12.4h3.6M11.4 15h3.6"/>'), other=("#8A63D2", '<path d="M13 7.2l1.5 4.3 4.3 1.5-4.3 1.5L13 18.8l-1.5-4.3L7.2 13l4.3-1.5Z"/>'), text=("#777C86", '<path d="M9 7.6h6l2.4 2.4v8.4H9ZM11.4 12.4h3.6M11.4 15h3.6"/>'))
+COMMAND = "claude mcp add --scope user mini-host -- '/Applications/Mini Host.app/Contents/Helpers/minihost-cli' agent serve"
+
+
+ON = {"logs": ("On: lines that look like a password stay here, others go out", "Off: a log can hold a password"), "Network names": ("On: the agent sees names and makers of devices at home", "Off: they are the phones of people")}
+
+
+def agents(key, off=("logs", "Network names"), new=True, prepares=False, claude=("On this Mac", "Connect"), other="Copy", text="Copy", asked="No agent asked yet", warning="", error="", sheet=""):
+    small = lambda name: cb.tile(name).replace('width="24" height="24"', 'width="26" height="26"')
+    end = lambda label: btn(label, None, "off" if label.endswith("...") else "") if label else ""
+    rows = [two(n, t.format(ON.get(sign, ("", ""))[sign in off]), f'<span{""" style="opacity:.45" """.rstrip() if sign == "logs" and "Jobs" in off else ""} class="sw{" no" if sign in off else " wait" if new else ""}"></span>', lead=cb.tile(sign)) for n, t, sign in READ]
+    rows.append(two("Passwords and keys", "Never, there is no switch for it", f'<span class="lk">{cb.LOCK}</span>', lead=cb.tile("Passwords and keys")))
+    may = [two(n, t, lead=f'<span class="rd{" on" if is_on else ""}"></span>') for n, t, is_on in (("Only look", "It answers and changes nothing", not prepares), ("Prepare a change, you say yes", "You see what will change before anything happens", prepares))]
+    left = (f'<p class="wa">{esc(warning)}</p>' if warning else '<p class="wa" style="color:var(--i2)">Nothing is shared yet</p>' if new else "") + sh("It may read") + cd(*rows) + sh("It may do") + cd(*may)
+    ways = cd(two("Claude Code", claude[0], end(claude[1]), lead=CLAUDE), two("Another agent", "With its MCP settings", end(other), lead=small("other")), two("As text", "Paste it into any chat", end(text), lead=small("text")))
+    right = (sh("Connect") + ways + (f'<p class="wa">{esc(error)}</p>' if error else "") + f'<p class="as">{esc(asked)}</p>' + sh("Then you can ask", "Example")
+             + '<div class="me">Why did the photo job fail?</div><div class="an">It ended with exit 1 at 03:10. The disk of Studio mini is 83% full now. The log is not shared, so I cannot say more.<small>Read: Jobs, Machines, 4 minutes ago</small></div>'
+             + f'<div class="me">Run it again.</div><div class="an">I prepared 1 step of the plan. It waits for you in Needs You.<small>Nothing is changed yet</small>{btn("Look at it")}</div>')
+    return wb.frame("home", "For AI agents", "An agent asks Mini Host, not your Mac. It gets the same facts as you", "", f'<style>{CSS}</style><div class="ag"><div>{left}</div><div class="rt">{right}</div></div>', key=key, back=True, sheet=sheet)
+
+
+def needs_you():
+    row = two("An agent prepared a change", "1 step of the plan in Setup, nothing ran. “Run the photo job again”<br>The agent says: It ended with exit 1 at 03:10. The disk is 83% full now.", sb.NEEDS, btn("Dismiss"), btn("Open Setup")).replace('<small class="t">', "<small>").replace("&lt;br&gt;", "<br>")
+    none = lambda text: cd(f'<div class="rw">{sb.fact(text)}</div>')
+    body = sh("Needs your password", "0") + none("No scripts wait for your password.") + sh("Manual steps", "0") + none("No manual steps in the current plan.") + sh("From an agent", "1") + cd(row) + sb.logins()
+    return sb.window("needsYou", "1 from an agent, 0 password scripts, 0 manual steps, checked 07:50", body, None, "agent-needs", counts={**sb.COUNTS, "needsYou": 1}).replace('class="mh light window"', 'class="mh light wide window"', 1)
+
+
+def boards():
+    sheet = sb.sheet("Connect Claude Code", "", sb.words("Mini Host runs this command for you. It adds Mini Host to the list of Claude Code, for you on this Mac. The same click shares the parts that are on."),
+                     f'<div class="cmd">{esc(COMMAND)}</div>', '<p class="l" style="font-size:11.5px;color:var(--i3)">To take it back: claude mcp remove --scope user mini-host</p>', buttons=btn("Cancel") + btn("Run the Command", None, "p"), wide=460)
+    return {
+        "WideAgent": ("For AI agents, before the first agent", agents("agent")),
+        "WideAgentConnected": ("For AI agents, Claude Code is connected and asked", agents("agent-connected", (), False, True, ("Connected", ""), "Copied", asked="Asked last: Jobs, 4 minutes ago")),
+        "WideAgentCommand": ("For AI agents, the command stands there before it runs", agents("agent-command", sheet=sheet)),
+        "WideAgentBusy": ("For AI agents, a command and the text are on their way", agents("agent-busy", new=False, claude=("On this Mac", "Connecting..."), text="Reading...")),
+        "WideAgentStopped": ("For AI agents, the switches cannot be read and Claude Code said no", agents("agent-stopped", [sign for _, _, sign in READ], False, asked="Asked last: Not read",
+                             warning="Nothing is shared: Mini Host cannot read its settings file", error="Claude Code did not take it. Type the command in Terminal to see why.")),
+        "WideAgentNeedsYou": ("Needs you, an agent prepared a change", needs_you()),
+    }
+
+
+if __name__ == "__main__":
+    cb.__doc__, cb.OUT, cb.boards = __doc__, HERE / "agent", boards
+    cb.main()

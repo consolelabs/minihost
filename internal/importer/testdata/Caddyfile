@@ -1,0 +1,30 @@
+{
+    admin off
+}
+http://*.noa.example {
+    bind 127.0.0.1
+    redir https://{host}{uri} permanent
+}
+*.noa.example {
+    bind 127.0.0.1
+    tls {
+        issuer acme {
+            dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+        }
+    }
+    @assistant host assistant.noa.example
+    handle @assistant {
+        reverse_proxy http://127.0.0.1:9120
+    }
+    handle {
+        abort
+    }
+}
+noa-mini.noa-home.ts.net:9119 {
+    bind 198.51.100.10
+    tls /Users/noa/.caddy/noa-mini.noa-home.ts.net.crt /Users/noa/.caddy/noa-mini.noa-home.ts.net.key
+    basic_auth {
+        noa {env.ASSISTANT_DASH_BCRYPT}
+    }
+    reverse_proxy http://127.0.0.1:9119
+}

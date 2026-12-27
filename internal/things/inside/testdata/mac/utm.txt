@@ -1,0 +1,3 @@
+UUID                                 Status   Name
+11111111-2222-3333-4444-555555555555 started  Máy của Hân 11
+22222222-2222-3333-4444-555555555555 stopped  Windows for an@example.com

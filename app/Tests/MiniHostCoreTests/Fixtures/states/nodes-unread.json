@@ -1,0 +1,135 @@
+{
+ "board": "NodeStates",
+ "section": "jobs",
+ "fleet": {
+  "nodes": [
+   {
+    "id": "mini",
+    "name": "Mini",
+    "access": "full",
+    "state": "up",
+    "reason": null,
+    "source": "local",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:58:05Z",
+    "cli_version": "1.4.0",
+    "load": {
+     "load1": 6.1,
+     "cores": 14
+    },
+    "disks": [
+     {
+      "mount": "/",
+      "used_pct": 61
+     }
+    ]
+   },
+   {
+    "id": "air",
+    "name": "Air",
+    "access": "jobs",
+    "state": "unread",
+    "reason": null,
+    "source": null,
+    "read_at": null,
+    "as_of": null,
+    "cli_version": "1.4.0",
+    "load": {
+     "load1": 1.9,
+     "cores": 10
+    },
+    "disks": [
+     {
+      "mount": "/",
+      "used_pct": 74
+     }
+    ]
+   },
+   {
+    "id": "build-mini",
+    "name": "build-mini",
+    "access": "runnerpool",
+    "state": "up",
+    "reason": null,
+    "source": "runnerpool_hub",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:58:05Z",
+    "runner": {
+     "state": "ready",
+     "connected": true,
+     "last_contact": "2026-12-21T13:57:57Z",
+     "disk": "normal",
+     "running_jobs": 1
+    }
+   },
+   {
+    "id": "work-gateway",
+    "name": "Work gateway",
+    "access": "liveness",
+    "state": "isolated",
+    "reason": null,
+    "source": "watchkeeper",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:57:51Z",
+    "alive": true
+   }
+  ],
+  "groups": [
+   {
+    "id": "upkeep",
+    "title": "Workload clusters / Kit and workspace upkeep",
+    "rows": [
+     {
+      "key": "mini/user:com.noa.host.upkeep",
+      "node": "mini",
+      "job": {
+       "id": "user:com.noa.host.upkeep",
+       "name": "com.noa.host.upkeep",
+       "domain": "user",
+       "is_stage": false,
+       "is_root": false,
+       "running": false,
+       "last_exit_code": 0,
+       "last_exit_text": "0",
+       "can_kickstart": true,
+       "packaging": "none",
+       "state": "ok",
+       "restarted_after_exit": null,
+       "start_mode": "scheduled"
+      }
+     }
+    ]
+   },
+   {
+    "id": "ci",
+    "title": "Platform clusters / CI runners",
+    "rows": [
+     {
+      "key": "build-mini/hub:runner-node",
+      "node": "build-mini",
+      "job": {
+       "id": "hub:runner-node",
+       "name": "Runner node",
+       "domain": "hub",
+       "is_stage": false,
+       "is_root": false,
+       "running": true,
+       "last_exit_code": null,
+       "last_exit_text": "",
+       "can_kickstart": false,
+       "packaging": "",
+       "state": "running",
+       "restarted_after_exit": null
+      }
+     }
+    ]
+   },
+   {
+    "id": "monitoring",
+    "title": "Monitoring, by what it watches / Estate monitor (Watchkeeper)",
+    "rows": []
+   }
+  ]
+ },
+ "showsNodes": true
+}

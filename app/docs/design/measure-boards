@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+/* Measure the boards in a browser off screen: what the eye can miss on a small picture.
+
+  measure-boards               every board except Tech* and the page "9 Old options"
+  measure-boards Name,Name     only these
+
+Exit 1 when text has a contrast under 4.5 to 1, runs out of its card or its board, covers its neighbour or stands under a hint, when a line of a map (svg.cab) runs over a
+word or a device ([data-body]), and when a window does not have 8 px around the sidebar, 20 px left, right and between the list and the pane, and both columns at the same height.
+The mark in the drawing of an unknown device (svg.dv) is a picture: the name beside it says the same in words, so its contrast is not measured.
+A name that ends in ... is listed, not refused: long names are cut on purpose. Text at less than full opacity is a control that is off. */
+const { spawn } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const CANVAS = path.join(__dirname, "canvas");
+const BROWSERS = ["Helium", "Google Chrome", "Chromium", "Microsoft Edge"].map((n) => `/Applications/${n}.app/Contents/MacOS/${n}`).concat("/usr/bin/chromium", "/opt/pw-browsers/chromium");
+// The pane slides out of its small stage, and the picture of the menu bar is cut on purpose.
+const CUT_ON_PURPOSE = new Set(["MotionPane", "BrandGraphics"]);
+
+// Runs inside the page.
+function probe() {
+  const out = { low: [], over: [], cut: [], window: [] };
+  const root = document.querySelector(".mh"), R = root.getBoundingClientRect(), isWindow = /\b(window|desk)\b/.test(root.className);
+  const parse = (c) => {
+    const srgb = c.match(/color\(srgb ([^)]+)\)/), m = srgb || c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return [0, 0, 0, 0];
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number), k = srgb ? 255 : 1;
+    return [p[0] * k, p[1] * k, p[2] * k, p[3] ?? 1];
+  };
+  const over = (top, base) => [0, 1, 2].map((i) => top[i] * top[3] + base[i] * (1 - top[3])).concat(1);
+  const light = (c) => c.slice(0, 3).map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ground = (e) => {
+    const layers = [];
+    for (; e; e = e.parentElement) {
+      const s = getComputedStyle(e), first = s.backgroundImage.startsWith("linear-gradient") && !s.backgroundImage.includes("45deg") && s.backgroundImage.match(/rgba?\([^)]+\)/);
+      if (first) layers.push(parse(first[0]));
+      const c = parse(s.backgroundColor);
+      if (c[3] > 0) layers.push(c);
+      if (c[3] === 1) break;
+    }
+    return layers.reverse().reduce((base, c) => over(c, base), [255, 255, 255, 1]);
+  };
+  const faded = (e) => { for (; e; e = e.parentElement) if (+getComputedStyle(e).opacity < 1) return true; return false; };
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode()); ) {
+    const text = n.textContent.trim(), e = n.parentElement, range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (!text || !r.width || /STYLE|SCRIPT/.test(e.tagName)) continue;
+    const svg = e.closest("svg"), back = ground(svg ? svg.parentElement : e);
+    const [hi, lo] = [light(over(parse(svg ? getComputedStyle(e).fill : getComputedStyle(e).color), back)), light(back)].sort((a, b) => b - a);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    if (ratio < 4.5 && !faded(e) && !e.closest("svg.dv")) out.low.push(`${text.slice(0, 28)} ${ratio.toFixed(2)}`);
+    if (r.right > R.right + 1 || r.left < R.left - 1 || (!isWindow && r.bottom > R.bottom - 8)) out.over.push(`out of the board: ${text.slice(0, 40)}`);
+    const line = e.closest(".t,.lg p"), card = e.closest(".cd,.pc,.sheet,.day,.b,.line,.sel");
+    if (line && line.scrollWidth > line.clientWidth + 1) out.cut.push(text.slice(0, 60));
+    if (card) {
+      const c = card.getBoundingClientRect(), right = line ? Math.min(r.right, line.getBoundingClientRect().right) : r.right;
+      if (right > c.right + 1 || r.bottom > c.bottom + 2) out.over.push(`out of its card: ${text.slice(0, 40)}`);
+    }
+  }
+  for (const e of root.querySelectorAll(".rw,.dh,.sh,.top")) {
+    const k = [...e.children].filter((x) => getComputedStyle(x).position !== "absolute").map((x) => x.getBoundingClientRect()).filter((x) => x.width);
+    if (k.some((x, i) => i && x.left < k[i - 1].right - 1 && x.top < k[i - 1].bottom - 1)) out.over.push(`covers its neighbour: ${e.textContent.trim().slice(0, 50)}`);
+  }
+  for (const tip of root.querySelectorAll(".tip")) {
+    const T = tip.getBoundingClientRect(), all = document.createTreeWalker(tip.closest(".pc"), NodeFilter.SHOW_TEXT);
+    for (let n; (n = all.nextNode()); ) {
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const r = range.getBoundingClientRect();
+      if (!tip.contains(n) && r.width && r.left < T.right && r.right > T.left && r.top < T.bottom && r.bottom > T.top) out.over.push(`under a hint: ${n.textContent.trim()}`);
+    }
+  }
+  for (const cols of root.querySelectorAll(".cols")) {
+    const win = cols.closest(".window"), W = win.getBoundingClientRect(), S = win.querySelector(".side").getBoundingClientRect(), k = W.width / 1060;
+    const list = cols.querySelector(":scope>.ls"), pane = cols.querySelector(":scope>.pn"), L = list.getBoundingClientRect(), last = (pane || list).getBoundingClientRect();
+    const numbers = [S.left - W.left, S.top - W.top, W.bottom - S.bottom, L.left - S.right, W.right - last.right];
+    if (pane) numbers.push(last.left - L.right, pane.firstElementChild.getBoundingClientRect().top - list.firstElementChild.getBoundingClientRect().top);
+    out.window.push(numbers.map((x) => Math.round((x / k) * 10) / 10).join(" "));
+  }
+  // A cable may end on a device, so its first and last 12 px do not count there. A word is never crossed.
+  const things = [...root.querySelectorAll("[data-body]")].map((e) => [e.getBoundingClientRect(), "a device"]), words = [];
+  for (const stage of root.querySelectorAll(".stage")) {
+    const all = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+    for (let n; (n = all.nextNode()); ) {
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      if (n.textContent.trim()) words.push([range.getBoundingClientRect(), n.textContent.trim().slice(0, 40)]);
+    }
+  }
+  for (const line of root.querySelectorAll(".cab path:not(.cb0,.cb2,.bg)")) {
+    const m = line.getScreenCTM(), length = line.getTotalLength();
+    for (let at = 0; at <= length; at += 3) {
+      const p = line.getPointAtLength(at).matrixTransform(m), inside = ([r]) => p.x > r.left + 1 && p.x < r.right - 1 && p.y > r.top + 1 && p.y < r.bottom - 1;
+      const hit = words.find(inside) || (at > 12 && at < length - 12 && things.find(inside));
+      if (hit) { out.over.push(`a line runs over ${hit[1]}, at ${Math.round(p.x)} ${Math.round(p.y)}`); break; }
+    }
+  }
+  return JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...new Set(v)]])));
+}
+
+async function main() {
+  const plan = JSON.parse(fs.readFileSync(path.join(CANVAS, "plan.json")));
+  const all = plan.filter((p) => !p.id.startsWith("p-old")).flatMap((p) => p.rows.flatMap((r) => r.boards)).filter((b) => b !== "|" && !b.startsWith("Tech"));
+  const names = process.argv[2] ? process.argv[2].split(",") : all;
+  const browser = BROWSERS.find((b) => fs.existsSync(b));
+  if (!browser) throw new Error("no browser found");
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "measure-boards-"));
+  const child = spawn(browser, [...(process.getuid() === 0 ? ["--no-sandbox"] : []), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+  const found = {};
+  try {
+    let port;
+    for (let i = 0; i < 150 && !port; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      try { port = fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]; } catch {}
+    }
+    if (!port) throw new Error("the browser did not start");
+    const base = `http://127.0.0.1:${port}/json`, queue = [...names];
+    const measure = async (name) => {
+      const file = path.join(CANVAS, `${name}.dc.html`), [, width, height] = fs.readFileSync(file, "utf8").match(/"width":(\d+),"height":(\d+)/).map(Number);
+      const tab = await (await fetch(`${base}/new?about:blank`, { method: "PUT" })).json(), socket = new WebSocket(tab.webSocketDebuggerUrl), waiting = {};
+      let id = 0, loaded;
+      const load = new Promise((r) => (loaded = r));
+      await new Promise((r) => (socket.onopen = r));
+      socket.onmessage = (e) => { const m = JSON.parse(e.data); m.id ? waiting[m.id](m.result) : m.method === "Page.loadEventFired" && loaded(); };
+      const send = (method, params = {}) => new Promise((r) => { waiting[++id] = r; socket.send(JSON.stringify({ id, method, params })); });
+      await send("Page.enable");
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+      await send("Page.navigate", { url: `file://${file}` });
+      await load;
+      found[name] = JSON.parse((await send("Runtime.evaluate", { expression: `(${probe})()` })).result.value);
+      socket.close();
+      await fetch(`${base}/close/${tab.id}`);
+    };
+    await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await measure(queue.shift()); }));
+  } finally {
+    child.kill();
+    await new Promise((r) => { child.on("exit", r); setTimeout(r, 4000); });
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+  let bad = 0, windows = 0, cut = 0;
+  const say = (name, words) => { bad++; console.log(`${name}: ${words}`); };
+  for (const [name, f] of Object.entries(found).sort()) {
+    for (const x of f.low) say(name, `contrast under 4.5: ${x}`);
+    if (!CUT_ON_PURPOSE.has(name)) for (const x of f.over) say(name, x);
+    for (const x of f.window) { windows++; if (!["8 8 8 20 20", "8 8 8 20 20 20 0"].includes(x)) say(name, `window spacing ${x}`); }
+    cut += f.cut.length;
+  }
+  console.log(`measure-boards: ${names.length} boards, ${windows} with a window, ${bad} faults, ${cut} long names cut with ...`);
+  process.exitCode = bad ? 1 : 0;
+}
+
+main().catch((e) => { console.error(`measure-boards: ${e.message}`); process.exitCode = 1; });

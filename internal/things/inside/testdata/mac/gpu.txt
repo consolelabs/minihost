@@ -1,0 +1,5 @@
++-o AGXAcceleratorG16G  <class AGXAcceleratorG16G, id 0x100000abc, registered, matched, active, busy 0 (0 ms), retain 100>
+    {
+      "model" = "Apple M4"
+      "PerformanceStatistics" = {"Tiler Utilization %"=5,"Device Utilization %"=6,"In use system memory"=1226522624,"Alloc system memory"=6213156864}
+    }

@@ -1,0 +1,2719 @@
+{
+ "about": "Each walk goes through the boards as the person, click by click. ../walk-check plays them. A later UI test can take the steps as they are: click is the name of the control, see is what the page has to say.",
+ "person": {
+  "name": "Noa",
+  "made_up": true,
+  "machines": [
+   "Studio mini, a Mac mini, always on, with Docker",
+   "Noa's MacBook Air, a laptop that sleeps",
+   "Garage box, Debian at home",
+   "Attic NAS, a Synology",
+   "Shop server, Ubuntu in the cloud"
+  ]
+ },
+ "papers": [
+  "OtherLayers",
+  "OtherCards",
+  "FirstPath",
+  "MachKinds",
+  "MachWords"
+ ],
+ "walks": [
+  {
+   "id": "first-open",
+   "flow": "1 First open",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstScreen",
+     "see": [
+      "It only looks. Nothing on your Mac is changed."
+     ],
+     "click": "What it reads"
+    },
+    {
+     "board": "FirstReads",
+     "see": [
+      "It asks for no password",
+      "The same list stands in Settings"
+     ],
+     "click": "Done"
+    },
+    {
+     "board": "FirstScreen",
+     "see": [
+      "It only looks. Nothing on your Mac is changed."
+     ],
+     "click": "Look at this Mac",
+     "moves": "S2"
+    },
+    {
+     "board": "FirstFilling",
+     "see": [
+      "Reading your Mac...",
+      "6 of 14 read"
+     ],
+     "wait": "more parts are read",
+     "not": [
+      "Failed",
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstFillingMore",
+     "see": [
+      "1 job needs a look",
+      "Still reading: the disk Archive, the network"
+     ],
+     "wait": "the first read ends",
+     "moves": "S5",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstOverview",
+     "see": [
+      "1 job needs a look",
+      "3 from other apps are hidden"
+     ],
+     "end": "one click, and the state of the Mac is there",
+     "not": [
+      "Tailscale",
+      "Reading"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sample-and-back",
+   "flow": "1 First open",
+   "as": "Somebody who only wants to see what it is",
+   "steps": [
+    {
+     "board": "FirstScreen",
+     "see": [
+      "Studio mini",
+      "Just looking?"
+     ],
+     "click": "Show sample data",
+     "moves": "S37"
+    },
+    {
+     "board": "FirstSample",
+     "see": [
+      "Sample Mac",
+      "Nothing here comes from your Mac, and nothing is saved"
+     ],
+     "click": "Back to the start",
+     "moves": "S38",
+     "not": [
+      "Studio mini",
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstScreen",
+     "see": [
+      "Look at this Mac"
+     ],
+     "end": "the first window again, and nothing was saved"
+    }
+   ]
+  },
+  {
+   "id": "only-one-mac",
+   "flow": "1 First open",
+   "as": "Somebody with one Mac",
+   "steps": [
+    {
+     "board": "FirstOverview",
+     "see": [
+      "Another machine?",
+      "A Mac, a Linux machine or a NAS"
+     ],
+     "click": "Not now",
+     "moves": "S39"
+    },
+    {
+     "board": "MoreNotNow",
+     "see": [
+      "1 job needs a look"
+     ],
+     "click": "Settings",
+     "not": [
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "end": "the row is gone for good, and Settings keeps the way"
+    }
+   ]
+  },
+  {
+   "id": "first-failed-job",
+   "flow": "1 First open",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstFillingMore",
+     "see": [
+      "photos.import failed"
+     ],
+     "wait": "the first read ends",
+     "moves": "S5",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstOverview",
+     "see": [
+      "photos.import failed"
+     ],
+     "click": "Inspect"
+    },
+    {
+     "board": "FirstPane",
+     "see": [
+      "Stopped with exit 1",
+      "com.noa.photos.import"
+     ],
+     "end": "the failed job is open on the first day, without a name of its own",
+     "not": [
+      "Run Again"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "no-jobs",
+   "flow": "1 First open",
+   "as": "Somebody with a bare Mac",
+   "steps": [
+    {
+     "board": "FirstScreen",
+     "see": [
+      "It only looks. Nothing on your Mac is changed."
+     ],
+     "click": "Look at this Mac",
+     "moves": "S2"
+    },
+    {
+     "board": "FirstFilling",
+     "see": [
+      "You can look around already"
+     ],
+     "wait": "the first read ends",
+     "moves": "S5",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstNone",
+     "see": [
+      "Everything works",
+      "no jobs on this Mac yet"
+     ],
+     "end": "a calm page, no error",
+     "not": [
+      "Failed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sixty-jobs",
+   "flow": "1 First open",
+   "as": "Somebody with 60 jobs",
+   "steps": [
+    {
+     "board": "FirstMany",
+     "see": [
+      "3 jobs and 1 disk need a look",
+      "44 of 48 ok"
+     ],
+     "click": "Open Jobs"
+    },
+    {
+     "board": "FirstJobsMany",
+     "see": [
+      "41 of these jobs fit into 8 groups",
+      "Show 34 more"
+     ],
+     "end": "the failed jobs stand on top, nobody has to read 60 lines"
+    }
+   ]
+  },
+  {
+   "id": "take-the-groups",
+   "flow": "2 Names and groups, later",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstOverview",
+     "see": [
+      "1 job needs a look"
+     ],
+     "click": "Jobs"
+    },
+    {
+     "board": "FirstJobs",
+     "see": [
+      "These 9 jobs fit into 3 groups"
+     ],
+     "click": "Show",
+     "moves": "S31"
+    },
+    {
+     "board": "FirstGroups",
+     "see": [
+      "Nothing is saved yet"
+     ],
+     "click": "Keep",
+     "moves": "S33b"
+    },
+    {
+     "board": "FirstKept",
+     "see": [
+      "Photos",
+      "Orders",
+      "Site"
+     ],
+     "end": "the list has groups, and the line is gone",
+     "not": [
+      "fit into"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "look-and-go-back",
+   "flow": "2 Names and groups, later",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstJobs",
+     "see": [
+      "These 9 jobs fit into 3 groups"
+     ],
+     "click": "Show",
+     "moves": "S31"
+    },
+    {
+     "board": "FirstGroups",
+     "see": [
+      "This is how it would look"
+     ],
+     "click": "Back",
+     "moves": "S34b"
+    },
+    {
+     "board": "FirstJobs",
+     "see": [
+      "These 9 jobs fit into 3 groups"
+     ],
+     "end": "the list of before, and the line is still there"
+    }
+   ]
+  },
+  {
+   "id": "not-now",
+   "flow": "2 Names and groups, later",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstJobs",
+     "see": [
+      "These 9 jobs fit into 3 groups"
+     ],
+     "click": "Not now",
+     "moves": "S35"
+    },
+    {
+     "board": "FirstJobsPlain",
+     "see": [
+      "Yours"
+     ],
+     "click": "Settings",
+     "not": [
+      "fit into"
+     ]
+    },
+    {
+     "board": "FirstSettings",
+     "see": [
+      "No groups yet"
+     ],
+     "click": "Propose groups...",
+     "moves": "S31"
+    },
+    {
+     "board": "FirstGroups",
+     "see": [
+      "Nothing is saved yet"
+     ],
+     "click": "Keep",
+     "moves": "S33b"
+    },
+    {
+     "board": "FirstKept",
+     "see": [
+      "Photos"
+     ],
+     "end": "the line never came back by itself, and Settings had the way"
+    }
+   ]
+  },
+  {
+   "id": "another-name",
+   "flow": "2 Names and groups, later",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstKept",
+     "see": [
+      "photos.import"
+     ],
+     "click": "photos.import"
+    },
+    {
+     "board": "FirstPane",
+     "see": [
+      "com.noa.photos.import"
+     ],
+     "click": "Rename"
+    },
+    {
+     "board": "FirstName",
+     "see": [
+      "Photo import"
+     ],
+     "click": "Save name",
+     "moves": "S29"
+    },
+    {
+     "board": "FirstNamed",
+     "see": [
+      "Photo import",
+      "com.noa.photos.import"
+     ],
+     "end": "the new name is in the list, on the strip and on the card, the label stayed"
+    }
+   ]
+  },
+  {
+   "id": "names-from-settings",
+   "flow": "2 Names and groups, later",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "In Jobs you change a name where it stands"
+     ],
+     "click": "Open Jobs"
+    },
+    {
+     "board": "OtherJobs",
+     "see": [
+      "Photo import"
+     ],
+     "end": "the list, where a click on a job and Rename change the name"
+    }
+   ]
+  },
+  {
+   "id": "every-day",
+   "flow": "3 Every day",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherOverview",
+     "see": [
+      "1 job needs a look"
+     ],
+     "not": [
+      "Tailscale",
+      "Caddy",
+      "1Password"
+     ],
+     "click": "Network"
+    },
+    {
+     "board": "OtherNetwork",
+     "see": [
+      "Through the router at 192.0.2.1"
+     ],
+     "not": [
+      "Tailscale",
+      "Caddy",
+      "1Password"
+     ],
+     "click": "Setup"
+    },
+    {
+     "board": "OtherSetup",
+     "see": [
+      "It only looks",
+      "Homebrew"
+     ],
+     "not": [
+      "Tailscale",
+      "Caddy",
+      "1Password"
+     ],
+     "click": "Needs You"
+    },
+    {
+     "board": "OtherNeedsYou",
+     "see": [
+      "Nothing needs you"
+     ],
+     "not": [
+      "Tailscale",
+      "Caddy",
+      "1Password"
+     ],
+     "click": "Jobs"
+    },
+    {
+     "board": "OtherJobs",
+     "see": [
+      "9 runs so far, 1 failed",
+      "3 jobs, hidden until one fails"
+     ],
+     "not": [
+      "Tailscale",
+      "Caddy",
+      "1Password"
+     ],
+     "click": "Settings"
+    },
+    {
+     "board": "OtherSettings",
+     "see": [
+      "What Mini Host reads"
+     ],
+     "not": [
+      "Tailscale",
+      "Caddy",
+      "1Password"
+     ],
+     "end": "every page was open, and none says that a part is missing"
+    }
+   ]
+  },
+  {
+   "id": "copy-the-problem",
+   "flow": "4 A job fails",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherMenu",
+     "see": [
+      "1 job failed"
+     ],
+     "click": "All Jobs"
+    },
+    {
+     "board": "OtherIssue",
+     "see": [
+      "Stopped with exit 1",
+      "It is there now"
+     ],
+     "not": [
+      "Run Again",
+      "agent"
+     ],
+     "click": "Copy the problem"
+    },
+    {
+     "board": "OtherCopied",
+     "see": [
+      "Paste it to whoever helps you",
+      "tonight at 02:00"
+     ],
+     "not": [
+      "Run Again"
+     ],
+     "end": "the text is on the clipboard, the job stays counted as open"
+    }
+   ]
+  },
+  {
+   "id": "a-command-of-mine",
+   "flow": "4 A job fails",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherOverview",
+     "see": [
+      "Photo import failed"
+     ],
+     "click": "Inspect"
+    },
+    {
+     "board": "OtherIssue",
+     "see": [
+      "Stopped with exit 1"
+     ],
+     "click": "Send it somewhere..."
+    },
+    {
+     "board": "OtherProblems",
+     "see": [
+      "exit 0 means: I took it",
+      "Nothing is sent by itself"
+     ],
+     "click": "Done"
+    },
+    {
+     "board": "OtherCommand",
+     "see": [
+      "Hand to my agent",
+      "Stopped with exit 1"
+     ],
+     "click": "Hand to my agent"
+    },
+    {
+     "board": "OtherHanded",
+     "see": [
+      "Your command has it since 07:50"
+     ],
+     "not": [
+      "Orca"
+     ],
+     "end": "the job does not count as open for 4 hours"
+    }
+   ]
+  },
+  {
+   "id": "start-at-login",
+   "flow": "3 Every day",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSetup",
+     "see": [
+      "Start by itself when you log in Settings, Open at login Not allowed"
+     ],
+     "click": "Settings"
+    },
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Open at login"
+     ],
+     "click": "Open at login",
+     "moves": "S41"
+    },
+    {
+     "board": "SettingsFive",
+     "see": [
+      "Open at login"
+     ],
+     "end": "the switch is on because Noa turned it on. The board is a later day, with five machines"
+    }
+   ]
+  },
+  {
+   "id": "problems-from-settings",
+   "flow": "4 A job fails",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "You copy the text"
+     ],
+     "click": "Change..."
+    },
+    {
+     "board": "OtherProblems",
+     "see": [
+      "Nowhere, I copy it",
+      "To a webhook"
+     ],
+     "click": "Done"
+    },
+    {
+     "board": "OtherSettingsCommand",
+     "see": [
+      "A command of yours gets the text"
+     ],
+     "end": "back in Settings, and it names the choice"
+    }
+   ]
+  },
+  {
+   "id": "let-it-run-a-job",
+   "flow": "5 Let it change things",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherIssue",
+     "see": [
+      "Stopped with exit 1"
+     ],
+     "click": "Let it run jobs..."
+    },
+    {
+     "board": "ManageAsk",
+     "see": [
+      "Until now it only looked",
+      "does nothing by itself"
+     ],
+     "click": "Allow these 2",
+     "moves": "S17b"
+    },
+    {
+     "board": "ManageRun",
+     "see": [
+      "It is there now"
+     ],
+     "click": "Run Again"
+    },
+    {
+     "board": "ManageRunAsk",
+     "see": [
+      "It starts now, as you"
+     ],
+     "click": "Run"
+    },
+    {
+     "board": "ManageJob",
+     "see": [
+      "Every day at 02:00",
+      "Today 07:56"
+     ],
+     "click": "Change the time..."
+    },
+    {
+     "board": "ManagePreview",
+     "see": [
+      "Writes 1 file",
+      "It was 02:00"
+     ],
+     "click": "Change it"
+    },
+    {
+     "board": "ManageChanged",
+     "see": [
+      "Every day at 03:00",
+      "Setup takes it back"
+     ],
+     "click": "Setup"
+    },
+    {
+     "board": "ManageOn",
+     "see": [
+      "Photo import runs at 03:00"
+     ],
+     "click": "Take back..."
+    },
+    {
+     "board": "ManageBack",
+     "see": [
+      "Puts the old file back",
+      "This is a change too"
+     ],
+     "click": "Take it back"
+    },
+    {
+     "board": "ManageTaken",
+     "see": [
+      "Photo import runs at 02:00 again",
+      "Taken back"
+     ],
+     "end": "the job runs at 02:00 again, and the list says who did it"
+    }
+   ]
+  },
+  {
+   "id": "yes-and-no-again",
+   "flow": "5 Let it change things",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSetup",
+     "see": [
+      "nothing on these pages changes this Mac"
+     ],
+     "click": "Allow..."
+    },
+    {
+     "board": "ManageAsk",
+     "see": [
+      "You can take this back at any time"
+     ],
+     "click": "Allow these 2",
+     "moves": "S17b"
+    },
+    {
+     "board": "ManageFirst",
+     "see": [
+      "None yet"
+     ],
+     "click": "Only look again",
+     "moves": "S22b"
+    },
+    {
+     "board": "OtherSetup",
+     "see": [
+      "It only looks"
+     ],
+     "end": "it only looks, the names stay"
+    }
+   ]
+  },
+  {
+   "id": "a-password",
+   "flow": "5 Let it change things",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "ManageOn",
+     "see": [
+      "Change jobs of the whole Mac",
+      "Not allowed"
+     ],
+     "click": "Change..."
+    },
+    {
+     "board": "ManageMore",
+     "see": [
+      "macOS asks for your password, each time",
+      "Allow these 2"
+     ],
+     "click": "Change jobs of the whole Mac"
+    },
+    {
+     "board": "ManageMoreOn",
+     "see": [
+      "Allow these 3"
+     ],
+     "click": "Allow these 3",
+     "moves": "S21"
+    },
+    {
+     "board": "ManageWholeOn",
+     "see": [
+      "It may do 3 kinds of change",
+      "You allowed this today at 08:01",
+      "Change jobs of the whole Mac Only look again, below Allowed"
+     ],
+     "click": "Jobs"
+    },
+    {
+     "board": "ManageJobs",
+     "see": [
+      "Homebrew",
+      "Syncthing"
+     ],
+     "click": "Syncthing"
+    },
+    {
+     "board": "ManageWhole",
+     "see": [
+      "The whole Mac",
+      "18 Dec 21:04"
+     ],
+     "click": "Restart..."
+    },
+    {
+     "board": "ManageRestart",
+     "see": [
+      "Loads the job again",
+      "Mini Host never sees the password"
+     ],
+     "not": [
+      "Enter your password"
+     ],
+     "click": "Restart"
+    },
+    {
+     "board": "ManagePassword",
+     "see": [
+      "Enter your password to allow this"
+     ],
+     "click": "OK"
+    },
+    {
+     "board": "ManageRestarted",
+     "see": [
+      "Restarted at 08:03",
+      "Today 08:03"
+     ],
+     "end": "Syncthing runs again, and the job says since when"
+    }
+   ]
+  },
+  {
+   "id": "docker",
+   "flow": "6 Docker on this Mac",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "DockJobs",
+     "see": [
+      "5 of them containers",
+      "restarts all the time",
+      "by hand, 14 Dec"
+     ],
+     "click": "photo-search"
+    },
+    {
+     "board": "DockFailed",
+     "see": [
+      "14 restarts since 06:10",
+      "Failed"
+     ],
+     "click": "old-wiki"
+    },
+    {
+     "board": "DockStopped",
+     "see": [
+      "Somebody stopped it",
+      "so it is not a failure"
+     ],
+     "end": "one container is a failure and counts, the other one is gray and does not",
+     "not": [
+      "No such file"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "docker-off",
+   "flow": "6 Docker on this Mac",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "DockOff",
+     "see": [
+      "OrbStack is not running",
+      "how they were at 07:10"
+     ],
+     "click": "Open OrbStack",
+     "not": [
+      "Failed 1"
+     ]
+    },
+    {
+     "board": "DockOff",
+     "see": [],
+     "wait": "OrbStack is open again, and the next read gets the containers"
+    },
+    {
+     "board": "DockJobs",
+     "see": [
+      "photo-search"
+     ],
+     "end": "the rows are fresh, and the line is gone",
+     "not": [
+      "not running"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "add-a-linux-machine",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [
+      "Mini Host never sees it",
+      "ties the key to it",
+      "It reads services, timers, cron, disks, load and what failed"
+     ],
+     "click": "Open the script"
+    },
+    {
+     "board": "AddScript",
+     "see": [
+      "It only reads",
+      "can run this file and nothing else",
+      "delete both there"
+     ],
+     "click": "Done"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Open in Terminal"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "the key works",
+     "moves": "M10b"
+    },
+    {
+     "board": "AddLinuxReady",
+     "see": [
+      "smartctl needs an administrator there",
+      "cron keeps no result",
+      "The key can run look.sh and nothing else"
+     ],
+     "click": "Add",
+     "moves": "M13"
+    },
+    {
+     "board": "MachList",
+     "see": [
+      "Garage box",
+      "Only looks",
+      "one small script that only reads"
+     ],
+     "click": "Overview"
+    },
+    {
+     "board": "MachOverview",
+     "see": [
+      "5 machines, 54 jobs"
+     ],
+     "click": "All machines"
+    },
+    {
+     "board": "MachMenu",
+     "see": [
+      "Garage box"
+     ],
+     "click": "Garage box"
+    },
+    {
+     "board": "LinOverview",
+     "see": [
+      "Debian 13, over SSH",
+      "cron keeps no result",
+      "Not readable"
+     ],
+     "click": "Inspect"
+    },
+    {
+     "board": "LinJobs",
+     "see": [
+      "backup-photos",
+      "Mini Host only looks at Garage box"
+     ],
+     "end": "the failed service is open, and the card says where to fix it",
+     "not": [
+      "Run Again"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a-second-mac",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddMacNeeds",
+     "see": [
+      "Turn on Remote Login first"
+     ],
+     "click": "Check now",
+     "moves": "M7",
+     "for": "Noa's MacBook Air"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "the key works",
+     "moves": "M10b"
+    },
+    {
+     "board": "AddMacReady",
+     "see": [
+      "It sleeps sometimes"
+     ],
+     "click": "Add",
+     "moves": "M13"
+    },
+    {
+     "board": "MachList",
+     "see": [
+      "Asleep"
+     ],
+     "click": "Noa's MacBook Air"
+    },
+    {
+     "board": "MachRightsMac",
+     "see": [
+      "Also start and stop",
+      "a second key with a command of its own"
+     ],
+     "click": "Close"
+    },
+    {
+     "board": "MachList",
+     "see": [],
+     "end": "two Macs, one asleep, no warning",
+     "not": [
+      "No answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "the-row-opens-the-sheet",
+   "flow": "6 Other machines",
+   "as": "Noa, on the first day",
+   "steps": [
+    {
+     "board": "FirstOverview",
+     "see": [
+      "Another machine?"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "garage-box.local, 192.0.2.40"
+     ],
+     "not": [
+      "Not known"
+     ],
+     "end": "the same sheet as in Settings, one click from the first day"
+    }
+   ]
+  },
+  {
+   "id": "two-machines",
+   "flow": "6 Other machines",
+   "as": "Noa, with the MacBook as second machine",
+   "steps": [
+    {
+     "board": "MoreTwo",
+     "see": [
+      "Noa's MacBook Air",
+      "Asleep",
+      "1 job failed"
+     ],
+     "end": "two devices with their state, and nobody asks for another one",
+     "not": [
+      "Another machine?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a-synology",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddNasNeeds",
+     "see": [
+      "its second factor stays as it is",
+      "Synology documents no way to read them"
+     ],
+     "click": "Check now",
+     "moves": "M7",
+     "for": "Attic NAS"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "the NAS refuses the reader",
+     "moves": "M11"
+    },
+    {
+     "board": "AddNasRefused",
+     "see": [
+      "Your own account does not work here"
+     ],
+     "click": "Check now",
+     "moves": "M7",
+     "for": "Attic NAS"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "the reader works",
+     "moves": "M10b"
+    },
+    {
+     "board": "AddNasReady",
+     "see": [
+      "Not readable"
+     ],
+     "click": "Add",
+     "moves": "M13"
+    },
+    {
+     "board": "MachList",
+     "see": [
+      "Attic NAS"
+     ],
+     "click": "Overview"
+    },
+    {
+     "board": "MachOverview",
+     "see": [],
+     "click": "All machines"
+    },
+    {
+     "board": "MachMenu",
+     "see": [],
+     "click": "Attic NAS"
+    },
+    {
+     "board": "NasOverview",
+     "see": [
+      "Disk 3 failed",
+      "Look in DSM"
+     ],
+     "end": "the volumes, the disks, and one plain line on what cannot be read"
+    }
+   ]
+  },
+  {
+   "id": "a-second-factor",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddTrueNeeds",
+     "see": [
+      "the key itself does not ask for it"
+     ],
+     "click": "Check now",
+     "moves": "M7",
+     "for": "Backup NAS"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "the API key works",
+     "moves": "M10b"
+    },
+    {
+     "board": "AddTrueReady",
+     "see": [
+      "3 replications, 1 cloud sync"
+     ],
+     "click": "Add",
+     "moves": "M13"
+    },
+    {
+     "board": "MachList",
+     "see": [],
+     "end": "nobody typed a second code into Mini Host"
+    }
+   ]
+  },
+  {
+   "id": "a-failed-disk",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "MachOverview",
+     "see": [
+      "Disk 3 failed"
+     ],
+     "click": "Disk 3 failed/Inspect"
+    },
+    {
+     "board": "NasOverview",
+     "see": [
+      "Volume 1 still works, but it is degraded"
+     ],
+     "end": "one click from the list to the machine with the disk"
+    }
+   ]
+  },
+  {
+   "id": "every-machine",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "MachOverview",
+     "see": [
+      "2 jobs and 2 disks need a look",
+      "The MacBook sleeps, that is normal"
+     ],
+     "click": "Jobs"
+    },
+    {
+     "board": "MachJobs",
+     "see": [
+      "Garage box",
+      "Shop server",
+      "cron keeps no result"
+     ],
+     "end": "one list, every row has a name, a machine and a state"
+    }
+   ]
+  },
+  {
+   "id": "a-silent-server",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "MachMenu",
+     "see": [],
+     "click": "Shop server"
+    },
+    {
+     "board": "MachNoAnswer",
+     "see": [
+      "Shop server has not answered since 07:52",
+      "how it was then"
+     ],
+     "click": "Ask again"
+    },
+    {
+     "board": "MachNoAnswer",
+     "see": [],
+     "end": "the old numbers stay, in gray, and nothing says Failed",
+     "not": [
+      "Failed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "take-a-machine-out",
+   "flow": "6 Other machines",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "SettingsFive",
+     "see": [
+      "5 machines"
+     ],
+     "click": "Machines..."
+    },
+    {
+     "board": "MachList",
+     "see": [],
+     "click": "Garage box"
+    },
+    {
+     "board": "MachRights",
+     "see": [
+      "The key of today can only read"
+     ],
+     "click": "Remove machine..."
+    },
+    {
+     "board": "MachRemove",
+     "see": [
+      "Everything on Garage box keeps running",
+      "it cannot delete them"
+     ],
+     "click": "Remove it"
+    },
+    {
+     "board": "MachRemoved",
+     "see": [
+      "3 up, 1 asleep"
+     ],
+     "click": "Done",
+     "not": [
+      "Garage box"
+     ]
+    },
+    {
+     "board": "SettingsFive",
+     "see": [],
+     "end": "back in Settings"
+    }
+   ]
+  },
+  {
+   "id": "a-new-mac",
+   "flow": "7 A new Mac",
+   "as": "Noa, on the Studio mini, then on the new one",
+   "steps": [
+    {
+     "board": "SettingsFive",
+     "see": [],
+     "click": "Save profile..."
+    },
+    {
+     "board": "MoveSave",
+     "see": [
+      "a new Mac starts with only looking"
+     ],
+     "click": "Save",
+     "moves": "S16"
+    },
+    {
+     "board": "SettingsFive",
+     "see": [],
+     "wait": "the new Mac is there, and Mini Host is opened on it",
+     "moves": "S1g"
+    },
+    {
+     "board": "FirstScreen",
+     "see": [
+      "It only looks. Nothing on your Mac is changed."
+     ],
+     "wait": "a double click on the saved file in the Finder",
+     "moves": "S3a"
+    },
+    {
+     "board": "FirstProfile",
+     "see": [
+      "Names of Studio mini, saved 22 Dec",
+      "stays off until you turn it on in Settings"
+     ],
+     "click": "Look at this Mac",
+     "moves": "S2"
+    },
+    {
+     "board": "FirstFilling",
+     "see": [],
+     "wait": "the first read ends",
+     "moves": "S5",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "MoveArrived",
+     "see": [
+      "11 of the 14 jobs in your profile are here"
+     ],
+     "click": "Open Needs You"
+    },
+    {
+     "board": "MoveNeedsYou",
+     "see": [
+      "Finish the move",
+      "Bring over the 3 jobs of Orders"
+     ],
+     "end": "5 steps that only a hand can do, each one with its reason"
+    }
+   ]
+  },
+  {
+   "id": "a-wrong-file",
+   "flow": "7 A new Mac",
+   "as": "Noa, on the new Mac",
+   "steps": [
+    {
+     "board": "FirstScreen",
+     "see": [
+      "It only looks. Nothing on your Mac is changed."
+     ],
+     "wait": "a double click on a file that is not a profile",
+     "moves": "S3b"
+    },
+    {
+     "board": "FirstBadFile",
+     "see": [
+      "notes.minihost is not a profile",
+      "Nothing was read from it"
+     ],
+     "click": "Look at this Mac",
+     "moves": "S2"
+    },
+    {
+     "board": "FirstFilling",
+     "see": [],
+     "end": "the first start goes on without names",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "the-profile-later",
+   "flow": "7 A new Mac",
+   "as": "Noa, who pressed the button first",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Names, groups, machines and limits in one file"
+     ],
+     "click": "Open profile..."
+    },
+    {
+     "board": "MoveOpen",
+     "see": [
+      "11 of the 14 names have a job here",
+      "stays as it is",
+      "Send problems to a command",
+      "~/bin/fix-job"
+     ],
+     "click": "Use it",
+     "moves": "S27a"
+    },
+    {
+     "board": "OtherSettings",
+     "see": [],
+     "end": "the names are used, and nobody had to start again"
+    }
+   ]
+  },
+  {
+   "id": "leave-all",
+   "flow": "8 Leave",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "SettingsFive",
+     "see": [],
+     "click": "Remove...",
+     "moves": "S18"
+    },
+    {
+     "board": "LeaveList",
+     "see": [
+      "Open at login"
+     ],
+     "click": "Remove",
+     "moves": "S25"
+    },
+    {
+     "board": "LeaveDone",
+     "see": [
+      "It has nothing on this Mac any more",
+      "They run as before"
+     ],
+     "end": "everything went, only the app itself is left"
+    }
+   ]
+  },
+  {
+   "id": "leave",
+   "flow": "8 Leave",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "SettingsFive",
+     "see": [],
+     "click": "Remove...",
+     "moves": "S18"
+    },
+    {
+     "board": "LeaveList",
+     "see": [
+      "Without the key they do nothing"
+     ],
+     "click": "Remove",
+     "moves": "S26"
+    },
+    {
+     "board": "LeaveLeft",
+     "see": [
+      "The reader of Attic NAS",
+      "Profile, SSH keys and the entry at login"
+     ],
+     "click": "Leave it there",
+     "moves": "S45"
+    },
+    {
+     "board": "LeaveKept",
+     "see": [
+      "1 thing is still on this Mac",
+      "In the Keychain of this Mac",
+      "They run as before",
+      "Nothing starts it again"
+     ],
+     "not": [
+      "It has nothing on this Mac any more"
+     ],
+     "end": "the last page says what is left and where. The app itself goes to the Trash"
+    }
+   ]
+  },
+  {
+   "id": "start-again",
+   "flow": "8 Leave",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "SettingsFive",
+     "see": [],
+     "click": "Remove...",
+     "moves": "S18"
+    },
+    {
+     "board": "LeaveList",
+     "see": [
+      "Without the key they do nothing"
+     ],
+     "click": "Remove",
+     "moves": "S26"
+    },
+    {
+     "board": "LeaveLeft",
+     "see": [
+      "The reader of Attic NAS",
+      "Profile, SSH keys and the entry at login"
+     ],
+     "click": "Start again",
+     "moves": "S24c"
+    },
+    {
+     "board": "FirstRemoved",
+     "see": [
+      "Mini Host was removed in part",
+      "in the Keychain"
+     ],
+     "end": "the first window, and it says what went and what is left"
+    }
+   ]
+  },
+  {
+   "id": "a-company-mac",
+   "flow": "Edge: a Mac of a company",
+   "as": "Somebody at work",
+   "steps": [
+    {
+     "board": "FirstScreen",
+     "see": [
+      "It only looks. Nothing on your Mac is changed."
+     ],
+     "click": "Look at this Mac",
+     "moves": "S2"
+    },
+    {
+     "board": "FirstFilling",
+     "see": [
+      "Reading your Mac..."
+     ],
+     "wait": "the first read ends",
+     "moves": "S5",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "EdgeCompanyDay",
+     "see": [
+      "Example GmbH manages this Mac",
+      "22 of 23 ok"
+     ],
+     "click": "Setup"
+    },
+    {
+     "board": "EdgeCompanySetup",
+     "see": [
+      "So Mini Host changes nothing here"
+     ],
+     "not": [
+      "Let it change"
+     ],
+     "end": "no way to let it change things"
+    }
+   ]
+  },
+  {
+   "id": "the-yes-is-gone",
+   "flow": "Edge: what was allowed does not count any more",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "ManageOn",
+     "see": [
+      "It may do 2 kinds of change"
+     ],
+     "wait": "an older profile came back, without the yes, and Mini Host is opened again",
+     "moves": "S1i"
+    },
+    {
+     "board": "EdgeYesGone",
+     "see": [
+      "Mini Host only looks now",
+      "The yes to change things is not in your profile any more"
+     ],
+     "click": "Open Setup"
+    },
+    {
+     "board": "OtherSetup",
+     "see": [
+      "It only looks",
+      "Let it change things"
+     ],
+     "end": "it only looks, and a new yes is one click away"
+    }
+   ]
+  },
+  {
+   "id": "a-company-comes",
+   "flow": "Edge: what was allowed does not count any more",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "ManageOn",
+     "see": [
+      "It may do 2 kinds of change"
+     ],
+     "wait": "a company manages this Mac now, and Mini Host is opened again",
+     "moves": "S1h"
+    },
+    {
+     "board": "EdgeCompanyNow",
+     "see": [
+      "Example GmbH manages this Mac now",
+      "Mini Host only looks from now on"
+     ],
+     "end": "it only looks, and says why"
+    }
+   ]
+  },
+  {
+   "id": "in-german",
+   "flow": "Edge: another language",
+   "as": "Somebody with macOS in German",
+   "steps": [
+    {
+     "board": "EdgeLanguage",
+     "see": [
+      "Belegexport für das Finanzamt",
+      "494,4 GB",
+      "64 %"
+     ],
+     "end": "English words, German numbers, long names fit"
+    }
+   ]
+  },
+  {
+   "id": "a-late-disk",
+   "flow": "Edge: the first read does not get everything",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstFilling",
+     "see": [],
+     "wait": "30 seconds are over, and one disk is silent",
+     "moves": "S4a",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstLate",
+     "see": [
+      "The disk Archive has not answered yet",
+      "Not read yet"
+     ],
+     "wait": "Archive answers"
+    },
+    {
+     "board": "FirstOverview",
+     "see": [
+      "1 job needs a look"
+     ],
+     "end": "every part is there, nobody had to wait or to stop anything",
+     "not": [
+      "Not read yet"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "refused",
+   "flow": "Edge: the first read does not get everything",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstFilling",
+     "see": [],
+     "wait": "the first read ends, macOS said no to one folder",
+     "moves": "S5",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstRefused",
+     "see": [
+      "The logs of 2 jobs could not be read"
+     ],
+     "click": "Open System Settings"
+    },
+    {
+     "board": "FirstRefused",
+     "see": [],
+     "wait": "the permission is there, and the next read gets the logs"
+    },
+    {
+     "board": "FirstOverview",
+     "see": [
+      "1 job needs a look"
+     ],
+     "end": "the line is gone",
+     "not": [
+      "could not be read"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nothing-answers",
+   "flow": "Edge: the first read does not get everything",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "FirstFilling",
+     "see": [],
+     "wait": "no part answered in 30 seconds",
+     "moves": "S6",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    },
+    {
+     "board": "FirstFailed",
+     "see": [
+      "Your Mac did not answer",
+      "Nothing on your Mac was changed"
+     ],
+     "click": "Try again",
+     "moves": "S2"
+    },
+    {
+     "board": "FirstFilling",
+     "see": [],
+     "end": "the read starts again",
+     "not": [
+      "Add a machine",
+      "Another machine?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "the-key-is-refused",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "Garage box says no",
+     "moves": "M11"
+    },
+    {
+     "board": "AddKeyRefused",
+     "see": [
+      "Garage box refused the key",
+      "The line is not there for the user noa"
+     ],
+     "click": "Open in Terminal"
+    },
+    {
+     "board": "AddKeyRefused",
+     "see": [],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "the key works",
+     "moves": "M10b"
+    },
+    {
+     "board": "AddLinuxReady",
+     "see": [],
+     "end": "the same sheet went on, nothing was typed twice"
+    }
+   ]
+  },
+  {
+   "id": "three-wrong-addresses",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "nobody has this name",
+     "moves": "M5"
+    },
+    {
+     "board": "AddWrong",
+     "see": [
+      "No machine is called garage-bx.local"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "10 seconds without an answer",
+     "moves": "M6"
+    },
+    {
+     "board": "AddAsleep",
+     "see": [
+      "It may be asleep or off"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "it is a machine of the list",
+     "moves": "M3a"
+    },
+    {
+     "board": "AddTwice",
+     "see": [
+      "It stands in your list as Attic NAS"
+     ],
+     "click": "Cancel",
+     "moves": "M15a"
+    },
+    {
+     "board": "OtherSettings",
+     "see": [],
+     "end": "nothing was saved"
+    }
+   ]
+  },
+  {
+   "id": "no-key",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Only up or down",
+     "moves": "M8"
+    },
+    {
+     "board": "AddUpOnly",
+     "see": [
+      "One question each minute, no key",
+      "You can give a key later"
+     ],
+     "click": "Back",
+     "moves": "M14"
+    },
+    {
+     "board": "AddAddress",
+     "see": [],
+     "end": "up or down was one click away, and so is the way back"
+    }
+   ]
+  },
+  {
+   "id": "cancel-after-the-key",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Open the script"
+    },
+    {
+     "board": "AddScript",
+     "see": [
+      "If you cancel, the half of the key on this Mac is deleted",
+      "what looks like a password becomes ***",
+      "does not store these lines"
+     ],
+     "click": "Done"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Open in Terminal"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Cancel",
+     "moves": "M15c"
+    },
+    {
+     "board": "OtherSettings",
+     "see": [],
+     "end": "no machine was saved, and no key is on this Mac"
+    }
+   ]
+  },
+  {
+   "id": "no-place-yet",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [
+      "Another machine"
+     ],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [
+      "Found on this network",
+      "Nothing is changed there"
+     ],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [
+      "What kind of machine is it?"
+     ],
+     "wait": "it is a Windows machine",
+     "moves": "M4"
+    },
+    {
+     "board": "AddNoPlace",
+     "see": [
+      "Windows has no place in Mini Host yet",
+      "No name, no address"
+     ],
+     "click": "Copy the request"
+    },
+    {
+     "board": "AddCopied",
+     "see": [
+      "The request is on the clipboard",
+      "There is no public place for it yet"
+     ],
+     "click": "Add, up or down",
+     "moves": "M24"
+    },
+    {
+     "board": "MachList",
+     "see": [],
+     "end": "it is watched for up or down, and the request is on the clipboard"
+    }
+   ]
+  },
+  {
+   "id": "not-held",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "OtherSettings",
+     "see": [],
+     "click": "Add a machine...",
+     "moves": "M1"
+    },
+    {
+     "board": "AddAddress",
+     "see": [],
+     "click": "Next",
+     "moves": "M2"
+    },
+    {
+     "board": "AddAsking",
+     "see": [],
+     "wait": "the machine says what it is",
+     "moves": "M3b"
+    },
+    {
+     "board": "AddLinuxNeeds",
+     "see": [],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddChecking",
+     "see": [],
+     "wait": "a command that is not the script runs there",
+     "moves": "M17"
+    },
+    {
+     "board": "AddNotHeld",
+     "see": [
+      "lets this key do more than read",
+      "threw its half of the key away",
+      "Delete the line minihost"
+     ],
+     "click": "Only up or down",
+     "moves": "M8"
+    },
+    {
+     "board": "AddUpOnly",
+     "see": [
+      "no key"
+     ],
+     "click": "Add",
+     "moves": "M24"
+    },
+    {
+     "board": "MachList",
+     "see": [],
+     "end": "Garage box is watched for up or down, and no key is kept"
+    }
+   ]
+  },
+  {
+   "id": "the-script-is-gone",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "LinScriptGone",
+     "see": [
+      "The script on Garage box is gone",
+      "how it was at 07:50"
+     ],
+     "click": "Set up again...",
+     "moves": "M18"
+    },
+    {
+     "board": "AddAgain",
+     "see": [
+      "It writes the script and its line again",
+      "stay as they are"
+     ],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddAgainChecking",
+     "see": [],
+     "wait": "the command did not run yet",
+     "moves": "M16a"
+    },
+    {
+     "board": "AddAgain",
+     "see": [],
+     "click": "Open in Terminal"
+    },
+    {
+     "board": "AddAgain",
+     "see": [],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddAgainChecking",
+     "see": [],
+     "wait": "the script is there again",
+     "moves": "M10a"
+    },
+    {
+     "board": "LinOverview",
+     "see": [
+      "11 of 12 ok"
+     ],
+     "end": "fresh numbers, and nothing had to be named again",
+     "not": [
+      "is gone"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "the-script-was-changed",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "LinScriptChanged",
+     "see": [
+      "Somebody changed the script",
+      "reads nothing with it"
+     ],
+     "click": "Set up again...",
+     "moves": "M18"
+    },
+    {
+     "board": "AddAgain",
+     "see": [],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddAgainChecking",
+     "see": [],
+     "wait": "the right script is back",
+     "moves": "M10a"
+    },
+    {
+     "board": "LinOverview",
+     "see": [],
+     "end": "read again, with the script that Mini Host knows"
+    }
+   ]
+  },
+  {
+   "id": "the-line-is-gone",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "LinLineGone",
+     "see": [
+      "does not know the key any more",
+      "authorized_keys is gone"
+     ],
+     "click": "Set up again...",
+     "moves": "M18"
+    },
+    {
+     "board": "AddAgain",
+     "see": [],
+     "click": "Cancel",
+     "moves": "M15c"
+    },
+    {
+     "board": "LinLineGone",
+     "see": [],
+     "end": "nothing changed, the machine stays in the list and says why",
+     "not": [
+      "Failed"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "the-script-is-old",
+   "flow": "Edge: another machine does not go through",
+   "as": "Noa, on the Studio mini",
+   "steps": [
+    {
+     "board": "LinScriptOld",
+     "see": [
+      "from an older Mini Host",
+      "only the load is missing",
+      "The script there does not read it yet"
+     ],
+     "click": "Set up again...",
+     "moves": "M18"
+    },
+    {
+     "board": "AddAgain",
+     "see": [],
+     "click": "Check now",
+     "moves": "M7"
+    },
+    {
+     "board": "AddAgainChecking",
+     "see": [],
+     "wait": "the new script is there",
+     "moves": "M10a"
+    },
+    {
+     "board": "LinOverview",
+     "see": [
+      "0.4 on 4 cores"
+     ],
+     "end": "the load is there, and the gray line is gone",
+     "not": [
+      "older Mini Host"
+     ]
+    }
+   ]
+  }
+ ],
+ "found": [
+  {
+   "walk": "every-day",
+   "board": "OtherJobs",
+   "round": 1,
+   "what": "Hidden jobs could not be seen at all",
+   "fix": "The row From other apps has Show"
+  },
+  {
+   "walk": "copy-the-problem",
+   "board": "OtherIssue",
+   "round": 1,
+   "what": "The row offered Run, although the app may only look",
+   "fix": "Run is not there before the yes. A link leads to the question"
+  },
+  {
+   "walk": "copy-the-problem",
+   "board": "OtherIssue",
+   "round": 1,
+   "what": "The name on the day strip ran out of its card, for a job that failed early in the day",
+   "fix": "The name stands on the right when the left has no room. This also holds for the app of the owner"
+  },
+  {
+   "walk": "problems-from-settings",
+   "board": "OtherSettings",
+   "round": 2,
+   "what": "Two different ways to pick where a problem goes: a menu here, a page there",
+   "fix": "One button, Change, that opens the page"
+  },
+  {
+   "walk": "let-it-run-a-job",
+   "board": "ManageRun",
+   "round": 1,
+   "what": "After the yes nothing showed the failed job with Run Again: the walk stopped there",
+   "fix": "New boards ManageRun and ManageRunAsk"
+  },
+  {
+   "walk": "let-it-run-a-job",
+   "board": "ManageChanged",
+   "round": 2,
+   "what": "After Change it nobody saw that the job runs at 03:00 now",
+   "fix": "New board: the job says when it was changed and where to take it back"
+  },
+  {
+   "walk": "let-it-run-a-job",
+   "board": "ManageOn",
+   "round": 1,
+   "what": "The sidebar still counted 1 failed job after it worked",
+   "fix": "The number is gone"
+  },
+  {
+   "walk": "a-password",
+   "board": "ManagePassword",
+   "round": 1,
+   "what": "It asked for the password for a kind of change that the page behind it called Not allowed",
+   "fix": "The page behind is Jobs now, after the third switch was turned on"
+  },
+  {
+   "walk": "a-new-mac",
+   "board": "MoveNeedsYou",
+   "round": 1,
+   "what": "The same 11 jobs would run on the old Mac and on the new one",
+   "fix": "The first step is: Stop the jobs on the old Mac"
+  },
+  {
+   "walk": "a-new-mac",
+   "board": "MoveSave",
+   "round": 1,
+   "what": "It did not say that the yes to change things does not come over",
+   "fix": "It says that a new Mac starts with only looking"
+  },
+  {
+   "walk": "leave",
+   "board": "LeaveList",
+   "round": 2,
+   "what": "Two buttons changed things in the middle of leaving: Save profile first, and Put 02:00 back. The state machine has no such move, and after a half removal the profile would be empty",
+   "fix": "Both are words now. Cancel leads to them"
+  },
+  {
+   "walk": "a-password",
+   "board": "ManageMoreOn",
+   "round": 3,
+   "what": "The yes counted before Allow was pressed, and one step went from Setup to the password on Jobs",
+   "fix": "Nine steps with one click each, and new boards for the question, the switch, Jobs, the preview and the result"
+  },
+  {
+   "walk": "a-command-of-mine",
+   "board": "OtherCommand",
+   "round": 3,
+   "what": "The walk pressed a button on a sheet of parts",
+   "fix": "New board: the failed job with the button of the command"
+  },
+  {
+   "walk": "problems-from-settings",
+   "board": "OtherSettingsCommand",
+   "round": 3,
+   "what": "Settings still said You copy the text after a command was picked",
+   "fix": "New board: it names the command"
+  },
+  {
+   "walk": "let-it-run-a-job",
+   "board": "ManageTaken",
+   "round": 3,
+   "what": "After Take it back the list still said 03:00",
+   "fix": "New board: 02:00 again, and the older change is marked Taken back"
+  },
+  {
+   "walk": "a-company-mac",
+   "board": "EdgeCompanyDay",
+   "round": 3,
+   "what": "Skip, start now went to Setup. It leads to Overview",
+   "fix": "New board: Overview on the Mac of a company"
+  },
+  {
+   "walk": "start-again",
+   "board": "LeaveLeft",
+   "round": 3,
+   "what": "Cancel after half a removal went on as if everything was there",
+   "fix": "Start again leads to the first page, and it says what went and what is left"
+  },
+  {
+   "walk": "the-yes-is-gone",
+   "board": "EdgeYesGone",
+   "round": 3,
+   "what": "A restart went on with the rights of before, and did not look at the yes or at the company",
+   "fix": "Each start looks at both. If one is missing, the app only looks, and says so"
+  },
+  {
+   "walk": "the-profile-later",
+   "board": "MoveOpen",
+   "round": 4,
+   "what": "Who pressed the button first could never bring a profile any more, only after a removal",
+   "fix": "Settings has Open profile, with a sheet that says what changes"
+  },
+  {
+   "walk": "not-now",
+   "board": "FirstSettings",
+   "round": 4,
+   "what": "Not now hid the groups for good",
+   "fix": "Settings has Propose groups, and it opens the same list"
+  },
+  {
+   "walk": "another-name",
+   "board": "FirstPane",
+   "round": 4,
+   "what": "Nothing on the page said that a name can be changed",
+   "fix": "Rename stands behind the label on the card, and the field opens in the row"
+  },
+  {
+   "walk": "a-late-disk",
+   "board": "FirstLate",
+   "round": 4,
+   "what": "One silent disk held every other part back, until somebody pressed Stop or Use what is there",
+   "fix": "After 30 seconds the read ends by itself. The disk says Not read yet, and is asked again"
+  },
+  {
+   "walk": "a-wrong-file",
+   "board": "FirstBadFile",
+   "round": 4,
+   "what": "A file that is not a profile was refused, and no page said so",
+   "fix": "The first window names the file, and the button still works"
+  },
+  {
+   "walk": "nothing-answers",
+   "board": "FirstFailed",
+   "round": 4,
+   "what": "When nothing answers the app went back to the first page without a word",
+   "fix": "The first window says what did not answer, and the button is Try again"
+  },
+  {
+   "walk": "names-from-settings",
+   "board": "OtherSettings",
+   "round": 4,
+   "what": "Settings still had Edit names, which opened the page that is gone",
+   "fix": "The button is Open Jobs, and the text says where a name is changed"
+  },
+  {
+   "walk": "a-synology",
+   "board": "AddNasRefused",
+   "round": 5,
+   "what": "Somebody types the own account with a second factor, and gets only a refusal",
+   "fix": "The sheet says before and after that the own account is not used, and what to make instead"
+  },
+  {
+   "walk": "three-wrong-addresses",
+   "board": "AddAsleep",
+   "round": 5,
+   "what": "A wrong name and a machine that sleeps gave the same message",
+   "fix": "Two messages: nobody has this name, and it has the address and is silent"
+  },
+  {
+   "walk": "three-wrong-addresses",
+   "board": "AddTwice",
+   "round": 5,
+   "what": "The same NAS could be added again under its number",
+   "fix": "The sheet names the machine that is in the list already"
+  },
+  {
+   "walk": "no-key",
+   "board": "AddUpOnly",
+   "round": 5,
+   "what": "Without a key there was no way on",
+   "fix": "Only up or down, from the same sheet"
+  },
+  {
+   "walk": "take-a-machine-out",
+   "board": "MachRights",
+   "round": 5,
+   "what": "A machine could be added and never removed",
+   "fix": "Remove machine, with what goes and what stays there"
+  },
+  {
+   "walk": "add-a-linux-machine",
+   "board": "MachList",
+   "round": 5,
+   "what": "Add closed the sheet over Settings, and the new machine was nowhere",
+   "fix": "Add leads to the list of machines"
+  },
+  {
+   "walk": "docker-off",
+   "board": "DockOff",
+   "round": 5,
+   "what": "When Docker is not running, every container looked like a failure",
+   "fix": "One line says so, the rows are gray and old, and none of them counts"
+  },
+  {
+   "walk": "leave",
+   "board": "LeaveLeft",
+   "round": 5,
+   "what": "The last sheet named a file on the MacBook, and Mini Host can delete nothing there",
+   "fix": "It names a password in the Keychain. What stays on other machines is said before, in the first sheet"
+  },
+  {
+   "walk": "not-held",
+   "board": "AddNotHeld",
+   "round": 6,
+   "what": "A machine that ignores the one command would have got a key that can do everything",
+   "fix": "The check tries more than the script. When that works, the key is forgotten"
+  },
+  {
+   "walk": "the-script-is-gone",
+   "board": "LinScriptGone",
+   "round": 6,
+   "what": "After the script or its line was gone there was no way to put it back, only to remove the machine and add it again",
+   "fix": "Set up again, with the same command. Names and choices stay"
+  },
+  {
+   "walk": "take-a-machine-out",
+   "board": "MachRemove",
+   "round": 6,
+   "what": "The sheet let people think that Mini Host cleans up the other machine. With a key that only reads it cannot",
+   "fix": "It says what stays there, that it does nothing, and that only a hand can delete it"
+  },
+  {
+   "walk": "not-held",
+   "board": "AddNotHeld",
+   "round": 6,
+   "what": "The key was not used, and its line stayed on the other machine, where it opens everything",
+   "fix": "The sheet says which line to delete, and Only up or down is the main button"
+  },
+  {
+   "walk": "no-place-yet",
+   "board": "AddCopied",
+   "round": 6,
+   "what": "Copy the request changed nothing on the screen",
+   "fix": "The row says that the text is on the clipboard, and that there is no public place for it yet"
+  }
+ ]
+}

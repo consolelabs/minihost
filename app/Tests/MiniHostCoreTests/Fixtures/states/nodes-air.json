@@ -1,0 +1,7 @@
+{
+ "board": "NodesJobsAir",
+ "section": "jobs",
+ "fleet": {},
+ "node": "air",
+ "pick": "air/user:com.noa.host.upkeep"
+}

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "ssh_options": [
+    "BatchMode=yes",
+    "ClearAllForwardings=yes",
+    "ConnectTimeout=3",
+    "ConnectionAttempts=1",
+    "ControlMaster=no",
+    "ControlPath=none",
+    "ForwardAgent=no",
+    "ForwardX11=no",
+    "GlobalKnownHostsFile=/dev/null",
+    "IdentitiesOnly=yes",
+    "PermitLocalCommand=no",
+    "PreferredAuthentications=publickey",
+    "ProxyCommand=none",
+    "ServerAliveCountMax=1",
+    "ServerAliveInterval=2",
+    "StrictHostKeyChecking=yes",
+    "UpdateHostKeys=no"
+  ],
+  "push_script": "set -eu\nbin_dir=\"$HOME/.local/bin\"; ver_dir=\"$HOME/.local/lib/minihost/versions\"\nmkdir -p \"$bin_dir\" \"$ver_dir\"\nstage=\"$ver_dir/.minihost.stage.$$\"\ntrap 'rm -f \"$stage\" \"$bin_dir/.minihost.new.$$\" \"$bin_dir/.minihost.prev.new.$$\"' EXIT\ncat > \"$stage\"; chmod 0755 \"$stage\"\nif command -v shasum >/dev/null 2>&1; then got=\"$(shasum -a 256 \"$stage\" | awk '{print $1}')\"; else got=\"$(sha256sum \"$stage\" | awk '{print $1}')\"; fi\n[ \"$got\" = \"{first12sha}{rest52sha}\" ] || { echo \"hash_mismatch\" >&2; exit 11; }\n\"{codesign}\" --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = \"{team}\"' \"$stage\" >/dev/null 2>&1 || { echo \"codesign_verify_failed\" >&2; exit 12; }\ndest=\"$ver_dir/minihost-{first12sha}\"; mv -f \"$stage\" \"$dest\"\nlink=\"$bin_dir/minihost\"; prev=\"\"\nif [ -L \"$link\" ]; then\n  cur=\"$(readlink \"$link\")\"\n  if [ \"$cur\" != \"$dest\" ]; then\n    ln -sfn \"$cur\" \"$bin_dir/.minihost.prev.new.$$\"\n    mv -f \"$bin_dir/.minihost.prev.new.$$\" \"$link.prev\"\n    prev=\"$cur\"\n  elif [ -L \"$link.prev\" ]; then\n    prev=\"$(readlink \"$link.prev\")\"\n  elif [ -f \"$link.prev\" ]; then\n    prev=\"$link.prev\"\n  fi\nelif [ -f \"$link\" ]; then\n  rm -f \"$link.prev\"\n  cp -p \"$link\" \"$bin_dir/.minihost.prev.new.$$\"\n  mv -f \"$bin_dir/.minihost.prev.new.$$\" \"$link.prev\"\n  prev=\"$link.prev\"\nfi\nln -sfn \"$dest\" \"$bin_dir/.minihost.new.$$\"; mv -f \"$bin_dir/.minihost.new.$$\" \"$link\"\nprintf 'OK %s\\nPREV %s\\n' \"$dest\" \"$prev\"\n"
+}

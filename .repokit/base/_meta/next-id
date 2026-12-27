@@ -1,0 +1,142 @@
+#!/bin/bash
+# next-id - print the next free board ID, for example ID-216 (PLAN-03).
+#
+#   _meta/next-id           the highest ID in _meta/BACKLOG.md and in the
+#                           _meta/BACKLOG.md of every open PR, plus one
+#   _meta/next-id --local   this checkout's file only, no gh call
+#
+# The prefix comes from board_id_prefix in kit.toml ([repo], or top-level when
+# no [repo] table exists), falling back to repokit.toml, and defaults to ID.
+# The PR heads matter: two open PRs that each take "the next number" mint the
+# same ID. Needs gh, logged in, for the PR part; without it the answer comes
+# from the local file and a note on stderr says so. IDs are never reused, and
+# the second PR to merge renumbers on a conflict.
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+repo_root="$(cd "$here/.." && pwd)"
+backlog="$here/BACKLOG.md"
+
+local_only=0
+case "${1-}" in
+--local) local_only=1 ;;
+-h | --help)
+    sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+"") ;;
+*)
+    echo "next-id: unknown option $1 (use --local or --help)" >&2
+    exit 2
+    ;;
+esac
+
+# read_board_prefix <file>: prints the board_id_prefix value from [repo] (or
+# top level when there is no [repo] table), or empty when omitted. Exits 1 on
+# an unreadable/unsupported value.
+read_board_prefix() {
+    awk '
+        {
+            raw = $0
+            sub(/\r$/, "", raw)
+            if (raw ~ /^[ \t]*(#|$)/) next
+            if (raw ~ /^[ \t]*\[/) {
+                sub(/^[ \t]*\[\[?[ \t]*/, "", raw)
+                sub(/[ \t]*\]\]?[ \t]*(#.*)?$/, "", raw)
+                gsub(/["\047]/, "", raw)
+                tbl = raw
+                if (tbl == "repo" || tbl ~ /^repo\./) repo_sec = 1
+                next
+            }
+            if (raw ~ /^[ \t]*board_id_prefix[ \t]*=/) {
+                if (tbl != "" && tbl != "repo") next
+                scope = (tbl == "" ? "top" : "repo")
+                rhs = raw
+                sub(/^[ \t]*board_id_prefix[ \t]*=[ \t]*/, "", rhs)
+                if (rhs !~ /^"[^"\\]*"([ \t]*(#.*)?)?$/) { bad = 1; next }
+                sub(/^"/, "", rhs)
+                sub(/".*$/, "", rhs)
+                val[scope] = rhs
+            }
+        }
+        END {
+            if (bad) exit 1
+            if (repo_sec) {
+                if ("repo" in val) print val["repo"]
+            } else if ("top" in val) {
+                print val["top"]
+            }
+        }' "$1"
+}
+
+has_repo_section() {
+    awk '
+        /^[ \t]*\[[ \t]*"?repo"?[ \t]*\]([ \t]*(#.*)?)?$/ { found = 1 }
+        /^[ \t]*board_id_prefix[ \t]*=/ && !in_tbl { found = 1 }
+        /^[ \t]*\[/ { in_tbl = 1 }
+        END { exit !found }' "$1"
+}
+
+prefix="ID"
+cfg_file=""
+if [ -f "$repo_root/kit.toml" ] && has_repo_section "$repo_root/kit.toml"; then
+    cfg_file="$repo_root/kit.toml"
+elif [ -f "$repo_root/repokit.toml" ]; then
+    cfg_file="$repo_root/repokit.toml"
+elif [ -f "$repo_root/kit.toml" ]; then
+    cfg_file="$repo_root/kit.toml"
+fi
+
+if [ -n "$cfg_file" ]; then
+    if ! raw_prefix="$(read_board_prefix "$cfg_file")"; then
+        echo "next-id: invalid board_id_prefix in $(basename "$cfg_file")" >&2
+        exit 2
+    fi
+    if [ -n "$raw_prefix" ]; then
+        if ! printf '%s\n' "$raw_prefix" | grep -Eq '^[A-Z][A-Z0-9]{0,15}$'; then
+            echo "next-id: invalid board_id_prefix \"$raw_prefix\" in $(basename "$cfg_file") (want ^[A-Z][A-Z0-9]{0,15}$)" >&2
+            exit 2
+        fi
+        prefix="$raw_prefix"
+    fi
+fi
+
+# max_id: highest <PREFIX>-NNN that starts a table row, read from stdin; 0 when none.
+max_id() {
+    grep -oE "^\\| ${prefix}-[0-9]+" | sed "s/^| ${prefix}-//" | sort -n | tail -n 1
+}
+
+max=0
+if [ -f "$backlog" ]; then
+    max="$(max_id <"$backlog")"
+    max="${max:-0}"
+else
+    echo "next-id: $backlog is missing, counting from ${prefix}-001 (open PRs are still read)" >&2
+fi
+
+if [ "$local_only" -eq 0 ]; then
+    if ! command -v gh >/dev/null 2>&1 || ! gh auth status >/dev/null 2>&1; then
+        echo "next-id: gh is missing or not logged in, so open PRs were not read (local file only)" >&2
+    elif ! prs="$(gh pr list --state open --limit 100 --json number,headRefOid,files \
+        --jq '.[] | select([.files[]?.path] | index("_meta/BACKLOG.md")) | "\(.number) \(.headRefOid)"' 2>/dev/null)"; then
+        echo "next-id: gh could not list open PRs (local file only)" >&2
+    else
+        while read -r number oid; do
+            [ -n "$number" ] || continue
+            if ! theirs="$(gh api "repos/{owner}/{repo}/contents/_meta/BACKLOG.md?ref=$oid" \
+                -H 'Accept: application/vnd.github.raw' 2>/dev/null)"; then
+                echo "next-id: could not read the backlog of PR #$number, skipped" >&2
+                continue
+            fi
+            pr_max="$(printf '%s\n' "$theirs" | max_id)"
+            pr_max="${pr_max:-0}"
+            if [ "$((10#$pr_max))" -gt "$((10#$max))" ]; then
+                echo "next-id: PR #$number already uses ${prefix}-$pr_max" >&2
+                max="$pr_max"
+            fi
+        done <<EOF
+$prs
+EOF
+    fi
+fi
+
+printf '%s-%03d\n' "$prefix" "$((10#$max + 1))"

@@ -1,0 +1,6 @@
+# memory: "1GiB"
+vmType: vz
+cpus: 4
+memory: "2GiB" # canary-secret
+env:
+  TOKEN: canary-secret

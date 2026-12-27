@@ -1,0 +1,16 @@
+{
+  "board": "WideCopyMake",
+  "section": "copy",
+  "things": "calm",
+  "page": "make",
+  "made": {
+    "parts": [
+      {"part": "tools", "is_taken": true, "count": 42, "left_out": 0},
+      {"part": "services", "is_taken": true, "count": 9, "left_out": 0},
+      {"part": "jobs", "is_taken": true, "count": 28, "left_out": 7},
+      {"part": "macos", "is_taken": true, "count": 5, "left_out": 0},
+      {"part": "names", "is_taken": true, "count": 1, "left_out": 0},
+      {"part": "web", "is_taken": false, "count": 0, "left_out": 14}
+    ]
+  }
+}

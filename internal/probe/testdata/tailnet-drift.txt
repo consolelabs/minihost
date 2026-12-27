@@ -1,0 +1,10 @@
+== Nodes ==
+  ✓ Homebrew tailscaled up (node noa-mini)
+  ✓ Tailscale.app node up (noa-mini-app)
+  ✗ Tailscale.app accept-routes=true (it will steal the default route)
+
+== Addresses ==
+  ✓ 198.51.100.10 on utun0
+  ✓ 198.51.100.11 on utun5
+
+2 pass, 0 warn, 1 fail

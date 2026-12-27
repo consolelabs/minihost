@@ -1,0 +1,10 @@
+{
+  "board": "MenuBarLight",
+  "section": "menu",
+  "things": "certificate",
+  "status": {"status": "green", "checked_at": "2026-12-23T07:50:00Z", "groups": [], "tailnet": [], "pending_scripts": [], "errors": [], "checks": {"passes": ["Mini Host.app signature"], "failures": []}},
+  "topology": {"generated_at": "2026-12-23T07:50:00Z", "disks": [], "isolation_rules": [], "errors": []},
+  "devices": {"checked_at": "2026-12-23T07:50:00Z", "devices": [], "isolation_rules": [], "errors": []},
+  "plan": {"generated_at": "2026-12-23T07:50:00Z", "steps": []},
+  "applyDryRun": {"steps": [], "human_gate": null}
+}

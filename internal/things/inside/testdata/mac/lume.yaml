@@ -1,0 +1,16 @@
+# Lume Configuration
+
+defaultLocationName: "home"
+telemetryEnabled: true
+
+# VM Locations
+vmLocations:
+  - name: "home"
+    path: "~/.lume"
+  - name: "t7"
+    path: "/Volumes/T 7/lume"
+
+registry:
+  type: "gcs"
+  gcs:
+    apiKey: "canary-secret"

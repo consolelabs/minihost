@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Write canvas/canvas.json from canvas/plan.json: every page, every row, the place and size of every board.
+
+  layout           write canvas.json
+  layout --check   change nothing, exit 1 when canvas.json differs from the plan
+
+plan.json is [{"id", "name", "rows": [{"name", "note", "boards": ["Name", "|", ...]}]}]. The name of a row, and its note,
+stand above it. The boards of a row run from left to right and wrap; "|" starts a new line. A row with no board keeps its
+place. Title and size of a board come from its own file. A board taller than TALLEST is refused: cut it in two.
+So is a page with more than MOST boards, and a plan with more than FULL: the canvas takes 512 files.
+retired.json names the boards that left the plan, with the reason. The file of such a board may stay or be missing.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+CANVAS = Path(__file__).resolve().parent / "canvas"
+GAP, WIDE, ROW_GAP, TALLEST, MOST, FULL = 120, 5400, 320, 1480, 20, 505
+
+
+def read(name):
+    text = (CANVAS / f"{name}.dc.html").read_text()
+    size = json.loads(re.search(r"data-props='([^']+)'", text).group(1))["$preview"]
+    title = re.search(r"<title>(.*?)</title>", text).group(1).replace("&amp;", "&")
+    return title, size["width"], size["height"]
+
+
+def misplaced(placed, files, retired):
+    """The boards that stand twice, have no place or have no file. A retired board needs neither, and must not have a place."""
+    return sorted({b for b in placed if placed.count(b) > 1}) + sorted((files - retired) ^ set(placed))
+
+
+def self_test():
+    """Runs before each layout: a wrong rule would hide a lost board."""
+    for placed, files, want in (
+        (["A"], {"A", "Old"}, []), (["A"], {"A"}, []),                                       # the retired board is there, and it is not
+        (["A"], {"A", "B"}, ["B"]), (["A", "B"], {"A"}, ["B"]), (["A", "A"], {"A"}, ["A"]),  # any other board still counts
+        (["A", "Old"], {"A", "Old"}, ["Old"]), (["A", "Old"], {"A"}, ["Old"]),               # a retired board in the plan
+    ):
+        if sorted(set(misplaced(placed, files, {"Old"}))) != want:
+            sys.exit(f"layout: self-test: placed {placed}, files {sorted(files)}: want {want}, got {misplaced(placed, files, {'Old'})}")
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit(__doc__)
+    self_test()
+    check = bool(sys.argv[1:])
+    plan = json.loads((CANVAS / "plan.json").read_text())
+    placed = [b for page in plan for row in page["rows"] for b in row["boards"] if b != "|"]
+    files = {p.name.removesuffix(".dc.html") for p in CANVAS.glob("*.dc.html")}
+    bad = misplaced(placed, files, set(json.loads((CANVAS / "retired.json").read_text())))
+    if bad:
+        sys.exit(f"layout: placed twice, not in plan.json, or without a file: {', '.join(bad)}")
+    if len(placed) > FULL:
+        sys.exit(f"layout: {len(placed)} boards, the canvas takes 512 files, so stop at {FULL}: retire a page, see canvas/README.md")
+    sizes = {b: read(b) for b in placed}
+    tall = [f"{b} ({h})" for b, (_, _, h) in sizes.items() if h > TALLEST]
+    if tall:
+        sys.exit(f"layout: taller than {TALLEST}, cut it in two: {', '.join(tall)}")
+    full = [f"{p['name']} ({n})" for p in plan if (n := sum(b != "|" for r in p["rows"] for b in r["boards"])) > MOST]
+    if full:
+        sys.exit(f"layout: more than {MOST} boards on a page, cut it in two: {', '.join(full)}")
+    boards, notes = {}, {}
+    for page in plan:
+        y = 0
+        for n, row in enumerate(page["rows"]):
+            x, line = 0, 0
+            label = row["name"] + (f"\n{row['note']}" if row.get("note") else "")
+            notes[f"row-{page['id']}-{n}"] = {"x": 0, "y": y - 130 - 24 * (len(row.get("note", "")) // 110), "text": label, "page": page["id"], "kind": "note", "maxW": 900}
+            for name in row["boards"]:
+                title, w, h = sizes.get(name, ("", 0, 0))
+                if x and (name == "|" or x + w > WIDE):
+                    x, y, line = 0, y + line + GAP, 0
+                if name == "|":
+                    continue
+                boards[f"{name}.dc.html"] = {"x": x, "y": y, "w": w, "h": h, "title": title, "page": page["id"]}
+                x, line = x + w + GAP, max(line, h)
+            y += line + ROW_GAP
+    index = {
+        "v": 3, "createdOnFiles": {"v": 1, "at": "2026-12-22T01:28:29Z"}, "title": "Mini Host", "designSystems": [],
+        "pages": [{"id": p["id"], "name": p["name"]} for p in plan], "boards": boards, "order": list(boards),
+        "notes": notes, "annotations": [], "launch": {"view": "canvas", "page": plan[0]["id"]},
+    }
+    text = json.dumps(index, ensure_ascii=False, indent=2) + "\n"
+    target = CANVAS / "canvas.json"
+    same = target.exists() and target.read_text() == text
+    if not check:
+        target.write_text(text)
+    print(f"layout: {len(plan)} pages, {len(boards)} boards, " + ("canvas.json is current" if same else "canvas.json differs from the plan" if check else "canvas.json written"))
+    sys.exit(1 if check and not same else 0)
+
+
+if __name__ == "__main__":
+    main()

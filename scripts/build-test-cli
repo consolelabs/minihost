@@ -1,0 +1,23 @@
+#!/bin/bash
+# Build the CLI for a test run and sign it with one fixed identity, so Little Snitch
+# sees every rebuild as the same program. The app has its own build: app/scripts/build.sh.
+set -euo pipefail
+
+case "${1:-}" in
+  ""|-*) echo "usage: build-test-cli OUT [go build flags]" >&2; exit 2 ;;
+  /*) out="$1" ;;
+  *) out="$PWD/$1" ;;
+esac
+shift
+if [ -d "$out" ]; then echo "build-test-cli: $out is a folder, name a file" >&2; exit 2; fi
+
+go build -C "$(cd "$(dirname "$0")/.." && pwd)" "$@" -o "$out" ./cmd/minihost
+if [ "$(uname -s)" != Darwin ] || [ "$(go env GOOS)" != darwin ]; then exit 0; fi
+
+identity="$(security find-identity -v -p codesigning | awk '/"Apple Development:/ && !id {id=$2} END {print id}')"
+if [ -z "$identity" ]; then
+  echo "build-test-cli: no Apple Development certificate, so $out is not signed and Little Snitch may ask about it" >&2
+  exit 0
+fi
+codesign --force --sign "$identity" --identifier minihost-test-cli --options runtime --timestamp=none "$out"
+codesign --verify --strict "$out"

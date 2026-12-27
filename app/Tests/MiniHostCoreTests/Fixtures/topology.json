@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-21T13:58:24Z",
+  "host": "mini-noa",
+  "machines": [
+    {"id": "mini","hostname": "mini-noa","lan_ip": "192.0.2.10","tailnet_ips": ["198.51.100.10","198.51.100.11"],"roles": ["substrate","assistant","runnerpool-hub"],"users": ["noa","server","consolelabs"],"reachable": true},
+    {"id": "air","hostname": "noa-air","tailnet_ips": ["198.51.100.12"],"roles": ["workstation","work-client"],"users": ["noa"],"reachable": true},
+    {"id": "build-mini","hostname": "build-mini","tailnet_ips": ["198.51.100.20"],"roles": ["runnerpool-node","runnerpool-build-hub"],"users": ["admin"],"reachable": true},
+    {"id": "hub-console","hostname": "mini-noa","tailnet_ips": ["127.0.0.1"],"roles": ["runnerpool-hub"],"users": ["noa"],"reachable": true},
+    {"id": "hub-build","hostname": "build-mini","tailnet_ips": ["198.51.100.20"],"roles": ["runnerpool-build-hub"],"users": ["admin"],"reachable": true},
+    {"id": "work-gateway","hostname": "work-gateway","tailnet_ips": ["203.0.113.1"],"roles": ["work-gateway"],"users": ["watchkeeper"],"reachable": false}
+  ],
+  "tailnets": [
+    {"id": "noa-home.ts.net","scope": "personal","nodes": ["noa-mini","mac-mini","noa-air","noa-phone"]},
+    {"id": "work-team.ts.net","scope": "client-org","nodes": ["build-mini"]},
+    {"id": "192.0.2.0/24","scope": "home-lan","nodes": ["example-ont","router-cellar","mini-noa"]},
+    {"id": "203.0.113.0/24","scope": "work-wireguard","nodes": ["noa-air","work-gateway"]}
+  ],
+  "disks": [
+    {"id": "internal","volume": "/","mount": "/","tier": "hot","bus": "NVMe","link": "internal","owners_enabled": true,"used_pct": 88,"ok": false},
+    {"id": "projects","volume": "Projects","mount": "/Volumes/Projects","tier": "ci-warm","bus": "Thunderbolt","link": "Thunderbolt 3, 40 Gb/s (Fast SSD)","owners_enabled": true,"used_pct": 57,"ok": true},
+    {"id": "timemachine","volume": "TimeMachine","mount": "/Volumes/TimeMachine","tier": "backup","bus": "USB","link": "10 Gb/s","owners_enabled": true,"used_pct": 88,"ok": true},
+    {"id": "backup","volume": "Backup","mount": "/Volumes/Backup","tier": "backup","bus": "USB","link": "10 Gb/s","owners_enabled": true,"used_pct": 58,"ok": true},
+    {"id": "archive","volume": "Archive","mount": "/Volumes/Archive","tier": "archive","bus": "USB","link": "10 Gb/s","owners_enabled": true,"used_pct": 12,"ok": true}
+  ],
+  "services": [
+    {"name": "caddy","bind": "127.0.0.1","port": 443,"owner_job": "com.noa.host.caddy","healthy": true,"evidence": {"app": "so.console.minihost", "programs": ["caddy"]}},
+    {"name": "1p-connect","bind": "127.0.0.1","port": 8090,"owner_job": "com.noa.host.1password-connect","healthy": true,"evidence": {"app": "so.console.minihost", "programs": ["connect-api"]}},
+    {"name": "1p-connect-tailnet","bind": "198.51.100.11","port": 8090,"owner_job": "com.noa.host.1password-connect-tailnet","healthy": true,"evidence": {"app": "so.console.minihost", "programs": ["connect-api"]}},
+    {"name": "models","bind": "127.0.0.1","port": 11436,"owner_job": "com.noa.models","healthy": true,"evidence": {"programs": ["ollama"]}},
+    {"name": "solar-api","bind": "198.51.100.11","port": 8820,"owner_job": "com.noa.solar","healthy": true,"evidence": {"programs": ["solar_api"]}},
+    {"name": "assistant-personal-dash","bind": "127.0.0.1","port": 9120,"owner_job": "com.noa.assistant","healthy": true,"evidence": {"programs": ["assistant_cli"]}},
+    {"name": "assistant-family-dash","bind": "127.0.0.1","port": 9121,"owner_job": "com.noa.family.assistant","healthy": true,"evidence": {"programs": ["assistant_cli"]}},
+    {"name": "orca","bind": "127.0.0.1","port": 6768,"owner_job": "com.noa.orca","healthy": true,"evidence": {"app": "com.example.orca", "app_name": "Orca", "programs": ["Orca"]}},
+    {"name": "runnerpool-hub","bind": "127.0.0.1","port": 9443,"owner_job": "so.console.runnerpool","healthy": true,"evidence": {"app": "so.console.runnerpool", "app_name": "Runnerpool", "programs": ["runnerpool"]}},
+    {"name": "sshd","bind": "198.51.100.10","port": 22,"owner_job": "sshd","healthy": true}
+  ],
+  "systems": [
+    {"id": "energy","kind": "work","label": "Home energy","jobs": [{"label": "com.noa.solar","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","state": "running","last_exit_code": 0,"heartbeat_present": false}]},
+    {"id": "family","kind": "work","label": "Home backup","jobs": [{"label": "com.noa.backup","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","state": "loaded","last_exit_code": 0,"heartbeat_present": false}]},
+    {"id": "books","kind": "work","label": "Example finance and payroll","jobs": [{"label": "com.example.finance","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","state": "loaded","last_exit_code": 0,"heartbeat_present": false},{"label": "so.console.spacedown","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","associated_bundle_id": "com.example.spacedown","state": "loaded","last_exit_code": 0,"heartbeat_present": false}]},
+    {"id": "upkeep","kind": "work","label": "Kit and workspace upkeep","jobs": [{"label": "com.noa.dotfiles","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","state": "running","last_exit_code": 0,"heartbeat_present": false},{"label": "com.noa.host.upkeep","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","state": "loaded","last_exit_code": 0,"heartbeat_present": false}]},
+    {"id": "net","kind": "plat","label": "Network and remote access","jobs": [{"label": "so.console.runnerpool.tunnel","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","associated_bundle_id": "so.console.runnerpool","state": "running","last_exit_code": 0,"heartbeat_present": false}]},
+    {"id": "ci","kind": "plat","label": "CI runners","jobs": [{"label": "so.console.runnerpool","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","associated_bundle_id": "so.console.runnerpool","state": "running","last_exit_code": 0,"heartbeat_present": false}]},
+    {"id": "monitoring","kind": "mon","label": "Estate monitor (Watchkeeper)","jobs": [{"label": "com.noa.host.watchkeeper-checks","domain": "gui/501","user": "noa","owner": "noa","packaging": "app-starter","associated_bundle_id": "so.console.watchkeeper","state": "loaded","last_exit_code": 0,"heartbeat_present": false},{"label": "so.console.watchkeeper","domain": "system","user": "root","owner": "noa","packaging": "app-starter","associated_bundle_id": "so.console.watchkeeper","state": "stopped","last_exit_code": 0,"heartbeat_present": false}]}
+  ],
+  "endpoints": [
+    {"id": "mini-ingress-talk","kind": "cf-tunnel","url": "https://talk.example.org","owner_scope": "personal"},
+    {"id": "mini-ingress-ssh","kind": "cf-tunnel","url": "https://mini-ssh.noa.example","owner_scope": "personal"},
+    {"id": "mini-ingress-mcp","kind": "cf-tunnel","url": "https://mini-mcp.noa.example","owner_scope": "personal"},
+    {"id": "example-assistant","kind": "cf-tunnel","url": "https://chat.example.com","owner_scope": "work"},
+    {"id": "watchkeeper-work","kind": "worker","url": "https://monitor.example.com","owner_scope": "work"},
+    {"id": "watchkeeper-personal","kind": "worker","url": "https://status.noa.example","owner_scope": "personal"}
+  ],
+  "links": [
+    {"from": "mini","to": "air","kind": "tailscale+lan","status": "ok"},
+    {"from": "mini","to": "build-mini","kind": "tailscale-1way-share","status": "ok"},
+    {"from": "mini","to": "hub-console","kind": "loopback-tunnel","status": "ok"},
+    {"from": "build-mini","to": "hub-build","kind": "local-hub","status": "ok"}
+  ],
+  "isolation_rules": [
+    {"from": "mini","to": "work-gateway","expected": "absent","status": "ok"}
+  ],
+  "network": {
+    "collected_at": "2026-12-21T13:58:24Z",
+    "cache_age_sec": 0,
+    "wan": {"state": "up","public_ip": "203.0.113.42","isp": "Noa Fiber","double_nat": true,"ont_model": "Example ONT","router_wan_ip": "203.0.113.2","router_wan_proto": "dhcp","link_internet": 2,"lan_interface": "en1","lan_ip": "192.0.2.10","forwarded_udp_ports": [41641,51811],"udp_direct": true,"preferred_derp": "sin","source": "tailscale_netcheck+asus_nvram+ipconfig","mode": "live"},
+    "speed": {"stale": true,"download_mbps": null,"upload_mbps": null,"dl_responsiveness_rpm": null,"ul_responsiveness_rpm": null,"base_rtt_ms": null,"source": "networkQuality -c","mode": "cached_6h"},
+    "latency": {"gateway_ms": 9.1,"cloudflare_1_1_1_1_ms": 54.1,"preferred_derp_ms": 74.7,"source": "ping+tailscale_netcheck","mode": "live_5m"},
+    "dns": {"verdict": "ok","router_ip": "192.0.2.1","dot_enabled": true,"dnssec_enabled": false,"dot_servers": ["1.1.1.1 (cloudflare-dns.com)","1.0.0.1 (cloudflare-dns.com)","2606:4700:4700::1111 (cloudflare-dns.com)","2606:4700:4700::1001 (cloudflare-dns.com)","8.8.8.8 (dns.google)","8.8.4.4 (dns.google)"],"local_resolvers": ["198.51.100.100","1.0.0.1","1.1.1.1","127.0.0.1"],"source": "asus_mesh_dns+scutil","mode": "live_5m"},
+    "mesh": {"state": "ok","main_router": "Cellar","cpu_pct": 7.1,"ram_used_mb": 198,"ram_total_mb": 512,"uptime_sec": 2012400,"online_clients_total": 28,"offline_clients_known": 12,"nodes": [{"alias": "Cellar","role": "root","online": true,"backhaul": "root","rssi_dbm": null,"firmware": "388_10001","update_pending": false,"online_clients": 9},{"alias": "Upstairs","role": "node","online": true,"backhaul": "5G wireless","rssi_dbm": -42,"signal_grade": "excellent","firmware": "388_10002","update_pending": false,"online_clients": 6},{"alias": "Garage","role": "node","online": true,"backhaul": "5G wireless","rssi_dbm": -67,"signal_grade": "fair","firmware": "388_10002","update_pending": false,"online_clients": 2},{"alias": "Attic","role": "node","online": true,"backhaul": "5G wireless","rssi_dbm": -46,"signal_grade": "excellent","firmware": "388_10002","update_pending": false,"online_clients": 4},{"alias": "Bedroom","role": "node","online": true,"backhaul": "5G wireless","rssi_dbm": -66,"signal_grade": "fair","firmware": "386_10001","update_pending": false,"online_clients": 7}],"source": "asus_mesh_status+clients","mode": "live_5m","note": "per-node CPU/RAM/temp not exposed by AiMesh API; counts only, zero client MACs or names"},
+    "tailscale_peers": [
+      {"node": "noa-headset","ip": "198.51.100.15","via_local": "mac-mini","online": false,"path": "offline","relay": "sin","rtt_ms": null,"last_seen": "2026-11-24T05:51:16.1Z","source": "tailscale_status+ping","mode": "live_5m"},
+      {"node": "noa-air","ip": "198.51.100.12","via_local": "mac-mini","online": true,"path": "direct","relay": "sin","rtt_ms": 11,"last_seen": "0001-01-01T00:00:00Z","source": "tailscale_status+ping","mode": "live_5m"},
+      {"node": "noa-ipad-mini","ip": "198.51.100.14","via_local": "mac-mini","online": true,"path": "direct","relay": "sin","rtt_ms": 698,"last_seen": "0001-01-01T00:00:00Z","source": "tailscale_status+ping","mode": "live_5m"},
+      {"node": "noa-phone","ip": "198.51.100.13","via_local": "mac-mini","online": true,"path": "direct","relay": "sin","rtt_ms": 11,"last_seen": "0001-01-01T00:00:00Z","source": "tailscale_status+ping","mode": "live_5m"},
+      {"node": "build-mini","ip": "198.51.100.21","via_local": "mac-mini","online": false,"path": "offline","relay": "","rtt_ms": null,"last_seen": "2026-12-05T09:02:41.1Z","source": "tailscale_status+ping","mode": "live_5m"},
+      {"node": "build-mini","ip": "198.51.100.20","via_local": "mac-mini","online": true,"path": "direct","relay": "sin","rtt_ms": 60,"last_seen": "2026-12-21T10:07:49.1Z","source": "tailscale_status+ping","mode": "live_5m"},
+      {"node": "work-gateway","ip": "198.51.100.30","via_local": "mac-mini","online": true,"path": "derp","relay": "tok","rtt_ms": null,"last_seen": "0001-01-01T00:00:00Z","source": "tailscale_status+ping","mode": "live_5m"}
+    ],
+    "tunnels": [
+      {"name": "mini-wiki","job": "com.noa.host.cloudflare-tunnel","subjob": "wiki-tunnel-serve","state": "up","pid": 4201,"restarts": 0,"routes": ["wiki.example.com"],"source": "cloudflare-tunnel-run","mode": "live_60s"},
+      {"name": "mini-ingress","job": "com.noa.host.cloudflare-tunnel","subjob": "ingress-tunnel-serve","state": "up","pid": 4202,"restarts": 0,"routes": ["talk.example.org","mini-ssh.noa.example","mini-mcp.noa.example"],"source": "cloudflare-tunnel-run","mode": "live_60s"},
+      {"name": "example-assistant","job": "com.example.assistant","subjob": "tunnel-serve","state": "up","pid": 4203,"restarts": 0,"routes": ["chat.example.com"],"source": "assistant_supervise","mode": "live_60s"}
+    ]
+  },
+  "errors": []
+}

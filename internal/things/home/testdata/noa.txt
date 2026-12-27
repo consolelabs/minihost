@@ -1,0 +1,643 @@
+The Macs and the network of the made-up home of Noa: what each command prints and what each file holds.
+The Go test TestTheHomeOfNoaIsWhatTheReadersSay gives it to the real readers and gets the samples in app/Tests/MiniHostCoreTests/Fixtures/noa.
+"=== name" starts a part. "base" always counts, the others change it. "$ " starts a command, "< " a file, ~ is the home of Noa.
+The router stands here as 127.0.0.1, because the reader talks only to a home address and the test plays the router. In the samples it is 192.0.2.1.
+=== base
+< settings
+{"caddyfile": "~/Caddyfile", "cloudflared": "~/.cloudflared/config.yml", "ups": "garage-ups", "restic": [{"name": "restic NAS", "place": "home", "log": "~/Library/Logs/restic-nas.log", "test": "~/backup/tests.md"}, {"name": "restic far", "place": "far", "log": "~/Library/Logs/restic-far.log"}]}
+$ route -n get default
+   route to: default
+destination: default
+       mask: default
+    gateway: 127.0.0.1
+  interface: en0
+      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>
+< router.xml
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<device>
+<deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType>
+<friendlyName>Router</friendlyName>
+<manufacturer>TP-Link</manufacturer>
+<modelName>AX3000</modelName>
+</device>
+</root>
+$ arp -an
+? (127.0.0.1) at ec:8:6b:0:0:1 on en0 ifscope [ethernet]
+? (192.0.2.10) at 1c:f6:4c:0:0:10 on en0 ifscope permanent [ethernet]
+? (192.0.2.12) at 90:9:d0:0:0:12 on en0 ifscope [ethernet]
+? (192.0.2.21) at a0:e7:b:0:0:21 on en0 ifscope [ethernet]
+? (192.0.2.31) at f2:0:0:0:0:31 on en0 ifscope [ethernet]
+$ scutil --get LocalHostName
+Studio-mini
+$ dns-sd -B _services._dns-sd._udp local.
+Browsing for _services._dns-sd._udp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _airplay
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _device-info
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _http
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _rfb
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _smb
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _ssh
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _workstation
+$ dns-sd -B _airplay._tcp local.
+Browsing for _airplay._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _airplay._tcp.       Noa's MacBook Air
+$ dns-sd -B _device-info._tcp local.
+Browsing for _device-info._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _device-info._tcp.   Studio mini
+$ dns-sd -B _rfb._tcp local.
+Browsing for _rfb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _rfb._tcp.           Studio mini
+$ dns-sd -B _smb._tcp local.
+Browsing for _smb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _smb._tcp.           Attic NAS
+ 8:50:01.230  Add        3  17 local.               _smb._tcp.           Noa's MacBook Air
+ 8:50:01.230  Add        3  17 local.               _smb._tcp.           Studio mini
+$ dns-sd -B _http._tcp local.
+Browsing for _http._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _http._tcp.          attic-nas
+$ dns-sd -B _ssh._tcp local.
+Browsing for _ssh._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _ssh._tcp.           debian
+$ dns-sd -B _workstation._tcp local.
+Browsing for _workstation._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _workstation._tcp.   debian [a0:e7:0b:00:00:21]
+$ dns-sd -L Studio mini _device-info._tcp local.
+Lookup Studio mini._device-info._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  Studio\032mini._device-info._tcp.local. can be reached at Studio-mini.local.:0 (interface 17) Flags: 1
+ model=Mac16,11
+
+$ dns-sd -L Studio mini _smb._tcp local.
+Lookup Studio mini._smb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  Studio\032mini._smb._tcp.local. can be reached at Studio-mini.local.:445 (interface 17) Flags: 1
+
+$ dns-sd -L Studio mini _rfb._tcp local.
+Lookup Studio mini._rfb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  Studio\032mini._rfb._tcp.local. can be reached at Studio-mini.local.:5900 (interface 17) Flags: 1
+
+$ dns-sd -L Noa's MacBook Air _airplay._tcp local.
+Lookup Noa's MacBook Air._airplay._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  Noa's\032MacBook\032Air._airplay._tcp.local. can be reached at Noas-MacBook-Air.local.:7000 (interface 17) Flags: 1
+ model=Mac16,12 srcvers=870.14.1
+
+$ dns-sd -L Noa's MacBook Air _smb._tcp local.
+Lookup Noa's MacBook Air._smb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  Noa's\032MacBook\032Air._smb._tcp.local. can be reached at Noas-MacBook-Air.local.:445 (interface 17) Flags: 1
+
+$ dns-sd -L Attic NAS _smb._tcp local.
+Lookup Attic NAS._smb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  Attic\032NAS._smb._tcp.local. can be reached at attic-nas.local.:445 (interface 17) Flags: 1
+
+$ dns-sd -L attic-nas _http._tcp local.
+Lookup attic-nas._http._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  attic-nas._http._tcp.local. can be reached at attic-nas.local.:5000 (interface 17) Flags: 1
+ vendor=Synology model=DS923+ version_major=7
+
+$ dns-sd -L debian _ssh._tcp local.
+Lookup debian._ssh._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  debian._ssh._tcp.local. can be reached at debian.local.:22 (interface 17) Flags: 1
+
+$ dns-sd -L debian [a0:e7:0b:00:00:21] _workstation._tcp local.
+Lookup debian [a0:e7:0b:00:00:21]._workstation._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  debian\032[a0:e7:0b:00:00:21]._workstation._tcp.local. can be reached at debian.local.:9 (interface 17) Flags: 1
+
+$ dns-sd -L ubuntu _ssh._tcp local.
+Lookup ubuntu._ssh._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  ubuntu._ssh._tcp.local. can be reached at ubuntu.local.:22 (interface 17) Flags: 1
+
+$ dns-sd -L ubuntu [4c:5f:70:00:00:40] _workstation._tcp local.
+Lookup ubuntu [4c:5f:70:00:00:40]._workstation._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  ubuntu\032[4c:5f:70:00:00:40]._workstation._tcp.local. can be reached at ubuntu.local.:9 (interface 17) Flags: 1
+
+$ dns-sd -G v4 studio-mini.local
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 8:50:01.230  Add  40000002      17  Studio-mini.local.                     192.0.2.10                                   120
+$ dns-sd -G v4 noas-macbook-air.local
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 8:50:01.230  Add  40000002      17  Noas-MacBook-Air.local.                192.0.2.31                                   120
+$ dns-sd -G v4 attic-nas.local
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 8:50:01.230  Add  40000002      17  attic-nas.local.                       192.0.2.12                                   120
+$ dns-sd -G v4 debian.local
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 8:50:01.230  Add  40000002      17  debian.local.                          192.0.2.21                                   120
+$ dns-sd -G v4 ubuntu.local
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 8:50:01.230  Add  40000002      17  ubuntu.local.                          192.0.2.40                                   120
+$ lsof -nP -iTCP -sTCP:LISTEN -FpcLnT
+p1801
+ccaddy
+Lnoa
+f4
+n*:443
+TST=LISTEN
+TQR=0
+TQS=0
+p1902
+cphotos
+Lnoa
+f4
+n127.0.0.1:2342
+TST=LISTEN
+TQR=0
+TQS=0
+p1903
+cpostgres
+Lnoa
+f4
+n127.0.0.1:5432
+TST=LISTEN
+TQR=0
+TQS=0
+f5
+n[::1]:5432
+TST=LISTEN
+TQR=0
+TQS=0
+p1904
+collama
+Lnoa
+f4
+n*:11434
+TST=LISTEN
+TQR=0
+TQS=0
+$ socketfilterfw --getglobalstate
+Firewall is enabled. (State = 1)
+< ~/Caddyfile
+{
+	https_port 443
+}
+
+photos.noa.home {
+	reverse_proxy 127.0.0.1:2342
+}
+
+wiki.noa.home {
+	reverse_proxy 192.0.2.23:3000
+}
+< ~/.cloudflared/config.yml
+tunnel: photos
+ingress:
+  - hostname: photos.noa.home
+    service: https://127.0.0.1:443
+  - service: http_status:404
+< certificates
+photos.noa.home 2027-03-12
+wiki.noa.home 2027-03-05
+$ sysctl -n hw.memsize
+68719476736
+$ memory_pressure -Q
+The system has 68719476736 (4194304 pages with a page size of 16384).
+System-wide memory free percentage: 31%
+$ vm_stat
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                             1100000.
+Pages active:                           900000.
+Pages purgeable:                        40000.
+File-backed pages:                      300000.
+$ ls -1 ~/.lume
+Home server
+Test
+Windows
+< ~/.lume/Home server/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 25769803776}
+< ~/.lume/Home server/sessions.json
+{"pid": 1601}
+< ~/.lume/Windows/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 12884901888}
+< ~/.lume/Windows/sessions.json
+{"pid": 1602}
+< ~/.lume/Test/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+$ ps -axo uid=,pid=,comm=
+    0    1 /sbin/launchd
+  UID 1601 /opt/homebrew/bin/lume
+  UID 1602 /opt/homebrew/bin/lume
+  UID 1801 /opt/homebrew/bin/caddy
+$ ps -xo comm=
+/opt/homebrew/bin/lume
+/opt/homebrew/bin/caddy
+$ pmset -g batt
+Now drawing from 'AC Power'
+$ ioreg -r -d 1 -c IOAccelerator
++-o AGXAcceleratorG16X  <class AGXAcceleratorG16X, id 0x100000abc, registered, matched, active, busy 0 (0 ms), retain 100>
+    {
+      "model" = "Apple M4 Pro"
+      "PerformanceStatistics" = {"Tiler Utilization %"=5,"Device Utilization %"=6,"In use system memory"=1226522624,"Alloc system memory"=6213156864}
+    }
+$ ioreg -c AGXDeviceUserClient -r -d 1 -l
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000001, !registered, !matched, active, busy 0, retain 9>
+    {
+      "IOUserClientCreator" = "pid 680, WindowServer"
+      "AppUsage" = ({"API"="Metal","lastSubmittedTime"=60402551083125,"accumulatedGPUTime"=2851578593541})
+    }
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x100000002, !registered, !matched, active, busy 0, retain 9>
+    {
+      "IOUserClientCreator" = "pid 1904, ollama"
+      "AppUsage" = ({"API"="Metal","lastSubmittedTime"=60402551083125,"accumulatedGPUTime"=7204250000000})
+    }
+$ tmutil destinationinfo
+=====================================================
+Name          : Backup of Studio mini
+Kind          : Local
+Mount Point   : /Volumes/Backup of Studio mini
+ID            : 00000000-0000-0000-0000-000000000001
+$ tmutil latestbackup
+/Volumes/.timemachine/00000000-0000-0000-0000-000000000002/2026-12-23-055012.backup/2026-12-23-055012.backup
+< ~/Library/Logs/restic-nas.log
+[2026-12-22T07:31:05+0000] starting restic backup of 4 paths
+Added to the repository: 322.711 MiB (134.664 MiB stored)
+[2026-12-22T07:31:05+0000] OK snapshot=1a2b3c4d added=322.711 MiB duration=219s backup_rc=0 pre_failed=0
+< ~/Library/Logs/restic-far.log
+[2026-12-22T02:11:40+0000] starting restic backup of 4 paths
+Added to the repository: 322.711 MiB (134.664 MiB stored)
+[2026-12-22T02:11:40+0000] OK snapshot=5e6f7a8b added=322.711 MiB duration=219s backup_rc=0 pre_failed=0
+< ~/backup/tests.md
+| Date | Scenario | Result |
+|------|----------|--------|
+| 2026-12-15 | One photo album | PASS |
+$ brew outdated --json=v2
+{"formulae": [{"name": "caddy", "installed_versions": ["2.10.0"], "current_version": "2.10.2", "pinned": false}, {"name": "ollama", "installed_versions": ["0.13.5"], "current_version": "0.14.0", "pinned": false}, {"name": "restic", "installed_versions": ["0.18.0"], "current_version": "0.18.1", "pinned": false}], "casks": [{"name": "docker-desktop", "installed_versions": ["4.54.0"], "current_version": "4.55.0"}]}
+$ softwareupdate -l --no-scan
+Software Update Tool
+
+Finding available software
+Software Update found the following new or updated software:
+* Label: macOS 27.4-27E241
+	Title: macOS 27.4, Version: 27.4, Size: 3141592KiB, Recommended: YES, Action: restart, 
+$ sw_vers -productVersion
+27.3
+$ df -kl
+Filesystem       1024-blocks      Used Available Capacity iused      ifree %iused  Mounted on
+/dev/disk3s5       976562500 597656250 378906250    62%  800000 3789062500    0%   /System/Volumes/Data
+$ mount
+/dev/disk3s5 on /System/Volumes/Data (apfs, local, journaled, nobrowse, protect, root data)
+< programs
+name     pid  from to cpu  in        out       gpu
+photos   1902 0    24 612  31457280  6291456   0
+photos   1902 20   22 2100 577060864 134217728 0
+hass     1905 0    24 41   10485760  2097152   0
+restic   1906 2    3  2280 12582912  429916160 0
+ollama   1904 0    24 12   6268928   732160    95
+ollama   1904 19   22 60   262144000 16777216  2700
+$ tailscale --socket /var/run/tailscaled.socket status --json
+{"BackendState":"Running","Self":{"DNSName":"studio-mini.example.ts.net."}}
+$ ssh -G -- air
+hostname noas-macbook-air
+< ~/.local/state/minihost/fleet/air.json
+{"schema_version":1,"id":"air","state":"up","reason":"","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T07:49:00Z","answer":{"load":{"load1":1.9,"cores":10},"disks":[{"mount":"/","used_pct":74}],"last_backup":{"value":"2026-12-21T22:00:00Z"},"memory_free_percent":{"value":41},"virtual_machines":{"value":["dev"]}}}
+< ~/.local/state/minihost/fleet/build.json
+{"schema_version":1,"id":"build","state":"up","reason":"","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T07:49:00Z","answer":{"runner":{"state":"busy","connected":true,"last_contact":"2026-12-23T07:48:00Z","disk":"normal","running_jobs":2}}}
+< ~/.local/state/minihost/fleet/noa-osaka.json
+{"schema_version":1,"id":"noa-osaka","state":"isolated","reason":"","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T07:48:00Z","alive":true}
+< asleep
+3 4
+=== gap
+< asleep
+8 20
+=== none
+< asleep
+0 24
+=== no-copy
+< settings
+{"caddyfile": "~/Caddyfile", "cloudflared": "~/.cloudflared/config.yml", "ups": "garage-ups", "restic": []}
+$ tmutil destinationinfo
+tmutil: No destinations configured.
+=== ups
+$ upsc -c garage-ups
+127.0.0.1
+$ upsc garage-ups
+battery.charge: 86
+battery.runtime: 2310
+ups.load: 41
+ups.status: OL CHRG
+=== certificate
+< certificates
+photos.noa.home 2027-01-07
+wiki.noa.home 2027-03-05
+=== evening
+$ arp -an
+? (127.0.0.1) at ec:8:6b:0:0:1 on en0 ifscope [ethernet]
+? (192.0.2.10) at 1c:f6:4c:0:0:10 on en0 ifscope permanent [ethernet]
+? (192.0.2.12) at 90:9:d0:0:0:12 on en0 ifscope [ethernet]
+? (192.0.2.21) at a0:e7:b:0:0:21 on en0 ifscope [ethernet]
+$ dns-sd -B _airplay._tcp local.
+Browsing for _airplay._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+$ dns-sd -B _smb._tcp local.
+Browsing for _smb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _smb._tcp.           Attic NAS
+ 8:50:01.230  Add        3  17 local.               _smb._tcp.           Studio mini
+< ~/.lume/Home server/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 17179869184}
+< ~/.lume/Home server/sessions.json
+{"pid": 1601}
+< ~/.lume/Windows/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 42949672960}
+< ~/.lume/Windows/sessions.json
+{"pid": 1602}
+< ~/.lume/Test/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Test/sessions.json
+{"pid": 1603}
+$ ps -axo uid=,pid=,comm=
+    0    1 /sbin/launchd
+  UID 1601 /opt/homebrew/bin/lume
+  UID 1602 /opt/homebrew/bin/lume
+  UID 1603 /opt/homebrew/bin/lume
+  UID 1801 /opt/homebrew/bin/caddy
+$ memory_pressure -Q
+The system has 68719476736 (4194304 pages with a page size of 16384).
+System-wide memory free percentage: 6%
+$ vm_stat
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                             20000.
+Pages active:                           900000.
+Pages purgeable:                        40000.
+File-backed pages:                      300000.
+< settings
+{"caddyfile": "~/Caddyfile", "cloudflared": "~/.cloudflared/config.yml", "ups": "garage-ups", "restic": [{"name": "restic NAS", "place": "home", "log": "~/Library/Logs/restic-nas.log"}]}
+$ tmutil destinationinfo
+tmutil: No destinations configured.
+< ~/Library/Logs/restic-nas.log
+[2026-12-14T02:00:31+0000] starting restic backup of 4 paths
+Added to the repository: 322.711 MiB (134.664 MiB stored)
+[2026-12-14T02:00:31+0000] OK snapshot=9c0d1e2f added=322.711 MiB duration=219s backup_rc=0 pre_failed=0
+< ~/.local/state/minihost/fleet/air.json
+{"schema_version":1,"id":"air","state":"away","reason":"hub_not_connected","read_at":"2026-12-23T21:39:00Z","as_of":"2026-12-23T18:52:00Z","answer":{"load":{"load1":1.9,"cores":10},"disks":[{"mount":"/","used_pct":74}]}}
+< ~/.local/state/minihost/fleet/build.json
+{"schema_version":1,"id":"build","state":"up","reason":"","read_at":"2026-12-23T21:39:00Z","as_of":"2026-12-23T21:39:00Z","answer":{"runner":{"state":"ready","connected":true,"last_contact":"2026-12-23T21:38:00Z","disk":"normal","running_jobs":0}}}
+< ~/.local/state/minihost/fleet/noa-osaka.json
+{"schema_version":1,"id":"noa-osaka","state":"isolated","reason":"","read_at":"2026-12-23T21:39:00Z","as_of":"2026-12-23T21:28:00Z","alive":false}
+=== new
+$ arp -an
+? (127.0.0.1) at ec:8:6b:0:0:1 on en0 ifscope [ethernet]
+? (192.0.2.10) at 1c:f6:4c:0:0:10 on en0 ifscope permanent [ethernet]
+? (192.0.2.12) at 90:9:d0:0:0:12 on en0 ifscope [ethernet]
+? (192.0.2.21) at a0:e7:b:0:0:21 on en0 ifscope [ethernet]
+? (192.0.2.40) at 4c:5f:70:0:0:40 on en0 ifscope [ethernet]
+$ dns-sd -B _ssh._tcp local.
+Browsing for _ssh._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _ssh._tcp.           debian
+ 8:50:01.230  Add        3  17 local.               _ssh._tcp.           ubuntu
+$ dns-sd -B _workstation._tcp local.
+Browsing for _workstation._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _workstation._tcp.   debian [a0:e7:0b:00:00:21]
+ 8:50:01.230  Add        3  17 local.               _workstation._tcp.   ubuntu [4c:5f:70:00:00:40]
+=== power
+$ arp -an
+? (127.0.0.1) at ec:8:6b:0:0:1 on en0 ifscope [ethernet]
+? (192.0.2.10) at 1c:f6:4c:0:0:10 on en0 ifscope permanent [ethernet]
+? (192.0.2.12) at 90:9:d0:0:0:12 on en0 ifscope [ethernet]
+$ dns-sd -B _airplay._tcp local.
+Browsing for _airplay._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+$ dns-sd -B _smb._tcp local.
+Browsing for _smb._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _smb._tcp.           Attic NAS
+ 8:50:01.230  Add        3  17 local.               _smb._tcp.           Studio mini
+$ dns-sd -B _ssh._tcp local.
+Browsing for _ssh._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+$ dns-sd -B _workstation._tcp local.
+Browsing for _workstation._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+$ upsc -c garage-ups
+127.0.0.1
+$ upsc garage-ups
+battery.charge: 22
+battery.runtime: 690
+ups.load: 28
+ups.status: OB DISCHRG
+=== hub
+$ dns-sd -B _services._dns-sd._udp local.
+Browsing for _services._dns-sd._udp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _airplay
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _device-info
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _hap
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _http
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _rfb
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _smb
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _ssh
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _workstation
+$ dns-sd -B _hap._tcp local.
+Browsing for _hap._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+ 8:50:01.230  Add        3  17 local.               _hap._tcp.           Smart home hub
+$ dns-sd -L Smart home hub _hap._tcp local.
+Lookup Smart home hub._hap._tcp.local.
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+ 8:50:01.400  Smart\032home\032hub._hap._tcp.local. can be reached at home-hub.local.:21063 (interface 17) Flags: 1
+ md=HomeAssistant ci=2 sf=0
+
+$ dns-sd -G v4 home-hub.local
+DATE: ---Wed 23 Dec 2026---
+ 8:50:01.229  ...STARTING...
+Timestamp     A/R  Flags         IF  Hostname                               Address                                      TTL
+ 8:50:01.230  Add  40000002      17  home-hub.local.                        192.0.2.14                                   120
+=== real
+< settings
+{"ups": "garage-ups"}
+$ dns-sd -B _services._dns-sd._udp local.
+ 8:50:01.229  ...STARTING...
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _airplay
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _device-info
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _googlecast
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _hap
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _http
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _rfb
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _smb
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _ssh
+ 8:50:01.230  Add        3  17 .                    _tcp.local.          _workstation
+$ dns-sd -B _airplay._tcp local.
+ 8:50:01.229  ...STARTING...
+ 8:50:01.230  Add        3  17 local.               _airplay._tcp.       Kitchen
+ 8:50:01.230  Add        3  17 local.               _airplay._tcp.       Living room TV
+ 8:50:01.230  Add        3  17 local.               _airplay._tcp.       Noa's MacBook Air
+$ dns-sd -B _googlecast._tcp local.
+ 8:50:01.229  ...STARTING...
+ 8:50:01.230  Add        3  17 local.               _googlecast._tcp.    cast-1f
+$ dns-sd -L Kitchen _airplay._tcp local.
+ 8:50:01.400  Kitchen._airplay._tcp.local. can be reached at Kitchen.local.:7000 (interface 17) Flags: 1
+ model=Mac14,2
+
+$ dns-sd -L Living room TV _airplay._tcp local.
+ 8:50:01.400  Living\032room\032TV._airplay._tcp.local. can be reached at tv-airplay.local.:7000 (interface 17) Flags: 1
+ model=X90 manufacturer=Sony
+
+$ dns-sd -L cast-1f _googlecast._tcp local.
+ 8:50:01.400  cast-1f._googlecast._tcp.local. can be reached at cast-1f.local.:8009 (interface 17) Flags: 1
+ md=BRAVIA\ TV fn=Living\ room\ TV ca=465413
+
+$ dns-sd -G v4 kitchen.local
+ 8:50:01.230  Add  40000002      17  Kitchen.local.                         192.0.2.32                                   120
+$ dns-sd -G v4 tv-airplay.local
+ 8:50:01.230  Add  40000002      17  tv-airplay.local.                      192.0.2.41                                   120
+$ dns-sd -G v4 cast-1f.local
+ 8:50:01.230  Add  40000002      17  cast-1f.local.                         192.0.2.41                                   120
+$ ls -1 ~/.lume
+Old test 1
+Old test 2
+Old test 3
+Old test 4
+Old test 5
+Old test 6
+Old test 7
+Old test 8
+Old test 9
+Old test 10
+Old test 11
+Old test 12
+Old test 13
+Old test 14
+Old test 15
+< ~/.lume/Old test 1/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 2/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 3/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 4/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 5/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 6/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 7/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 8/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 9/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 10/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 11/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 12/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 13/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 14/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+< ~/.lume/Old test 15/config.json
+{"os": "linux", "cpuCount": 4, "memorySize": 8589934592}
+=== first-week
+< first sample
+2026-12-22T09:12:00Z
+< asleep
+0 0
+< programs
+name     pid  from to cpu  in         out        gpu
+photos   1902 0    24 612  1018000000 46000000   0
+photos   1902 22   24 2100 6460000000 0          0
+restic   1906 2    3  2280 0          6000000000 0
+restic   1906 23   24 2280 0          8320000000 0
+=== month
+< days
+program  in    out  before
+photos   10.4  1.2  7.0
+restic   0.1   6.3  7.4
+jellyfin 2.4   0.5  8.0
+ollama   8.0   0.2  8.1
+hass     0.3   0.1  0.4
+< odd
+2026-12-22 restic 35.7
+< off
+2026-12-19 2026-12-19
+=== month-off
+< odd
+none
+< off
+2026-12-01 2026-12-14
+=== cluster
+< cluster
+{"cluster": [{"name": "Lab cluster", "machines": ["node-1", "node-2", "node-3", "node-4", "node-5", "node-6", "node-7", "node-8", "node-9", "node-10", "node-11", "node-12", "node-13", "node-14", "node-15", "node-16", "node-17", "node-18", "node-19", "node-20"], "agree": 11}]}
+< ~/.local/state/minihost/fleet/node-3.json
+{"schema_version":1,"id":"node-3","state":"up","reason":"","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T07:49:00Z","answer":{"runner":{"state":"busy","connected":true,"last_contact":"2026-12-23T07:48:00Z","disk":"normal","running_jobs":1}}}
+< ~/.local/state/minihost/fleet/node-7.json
+{"schema_version":1,"id":"node-7","state":"up","reason":"","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T07:49:00Z","answer":{"runner":{"state":"busy","connected":true,"last_contact":"2026-12-23T07:48:00Z","disk":"normal","running_jobs":1}}}
+< ~/.local/state/minihost/fleet/node-14.json
+{"schema_version":1,"id":"node-14","state":"away","reason":"hub_not_connected","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T06:12:00Z","answer":{"runner":{"state":"ready","connected":false,"last_contact":"2026-12-23T06:12:00Z","disk":"normal","running_jobs":0}}}
+< ~/.local/state/minihost/fleet/node-18.json
+{"schema_version":1,"id":"node-18","state":"up","reason":"","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T07:49:00Z","answer":{"runner":{"state":"busy","connected":true,"last_contact":"2026-12-23T07:48:00Z","disk":"normal","running_jobs":1}}}
+< node
+{"schema_version":1,"id":"NODE","state":"up","reason":"","read_at":"2026-12-23T07:49:00Z","as_of":"2026-12-23T07:49:00Z","answer":{"runner":{"state":"ready","connected":true,"last_contact":"2026-12-23T07:48:00Z","disk":"normal","running_jobs":0}}}

@@ -1,0 +1,12 @@
+{
+  "board": "WideAgentCommand",
+  "section": "agent",
+  "things": "calm",
+  "connection": {
+    "state": "not_added",
+    "command": "claude mcp add --scope user mini-host -- '/Applications/Mini Host.app/Contents/Helpers/minihost-cli' agent serve",
+    "settings": "{}",
+    "ran": false
+  },
+  "showsCommand": true
+}

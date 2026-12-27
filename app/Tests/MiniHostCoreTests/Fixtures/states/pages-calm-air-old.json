@@ -1,0 +1,558 @@
+{
+ "board": "OverviewLight",
+ "section": "overview",
+ "status": {
+  "status": "green",
+  "groups": [
+   {
+    "id": "energy",
+    "title": "Workload clusters / Home energy",
+    "rows": [
+     {
+      "id": "user:com.noa.solar",
+      "name": "com.noa.solar",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": true,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "log_path": "/Users/noa/Library/Logs/solar-run.log",
+      "can_kickstart": true,
+      "packaging": "app-starter"
+     }
+    ]
+   },
+   {
+    "id": "family",
+    "title": "Workload clusters / Home backup",
+    "rows": [
+     {
+      "id": "user:com.noa.backup",
+      "name": "com.noa.backup",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "log_path": "/Users/noa/Library/Logs/home-backup/launchd.log",
+      "can_kickstart": true,
+      "packaging": "app-starter",
+      "next_run": "2026-12-21T14:03:00Z"
+     },
+     {
+      "id": "stage:com.noa.backup/photo-check",
+      "name": "com.noa.backup/photo-check",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage",
+      "last_duration_sec": 8,
+      "next_run": "2026-12-22T00:30:00Z",
+      "last_runs": [
+       {
+        "start": "2026-12-17T00:30:00Z",
+        "status": "ok",
+        "exit_code": null,
+        "duration_sec": 5,
+        "source": "homelab-runs"
+       },
+       {
+        "start": "2026-12-18T00:30:00Z",
+        "status": "ok",
+        "exit_code": 0,
+        "duration_sec": 6,
+        "source": "homelab-runs"
+       },
+       {
+        "start": "2026-12-19T00:30:00Z",
+        "status": "ok",
+        "exit_code": null,
+        "duration_sec": 6,
+        "source": "homelab-runs"
+       },
+       {
+        "start": "2026-12-20T00:30:00Z",
+        "status": "ok",
+        "exit_code": 0,
+        "duration_sec": 7,
+        "source": "runner-log"
+       },
+       {
+        "start": "2026-12-21T00:34:39Z",
+        "end": "2026-12-21T00:34:47Z",
+        "status": "ok",
+        "exit_code": 0,
+        "duration_sec": 8,
+        "source": "mini-jobs"
+       }
+      ]
+     },
+     {
+      "id": "stage:com.noa.backup/contacts-copy",
+      "name": "com.noa.backup/contacts-copy",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage",
+      "last_duration_sec": 14,
+      "next_run": "2026-12-21T23:30:00Z",
+      "last_runs": [
+       {
+        "start": "2026-12-19T23:32:00Z",
+        "status": "ok",
+        "exit_code": null,
+        "duration_sec": 12,
+        "source": "homelab-runs"
+       },
+       {
+        "start": "2026-12-20T23:32:00Z",
+        "status": "ok",
+        "exit_code": 0,
+        "duration_sec": 14,
+        "source": "mini-jobs"
+       }
+      ]
+     },
+     {
+      "id": "stage:com.noa.backup/photo-pull",
+      "name": "com.noa.backup/photo-pull",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage",
+      "last_duration_sec": 221,
+      "next_run": "2026-12-21T18:30:00Z"
+     },
+     {
+      "id": "stage:com.noa.backup/photo-report",
+      "name": "com.noa.backup/photo-report",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage"
+     },
+     {
+      "id": "stage:com.noa.backup/calendar-pull",
+      "name": "com.noa.backup/calendar-pull",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage"
+     },
+     {
+      "id": "stage:com.noa.backup/mail-pull",
+      "name": "com.noa.backup/mail-pull",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage"
+     }
+    ]
+   },
+   {
+    "id": "books",
+    "title": "Workload clusters / Example finance and payroll",
+    "rows": [
+     {
+      "id": "user:so.console.spacedown",
+      "name": "so.console.spacedown",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": true,
+      "packaging": "app-starter",
+      "associated_bundle_id": "com.example.spacedown"
+     },
+     {
+      "id": "user:com.example.finance",
+      "name": "com.example.finance",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "log_path": "/Users/noa/Library/Logs/watchkeeper/example-finance.err",
+      "can_kickstart": true,
+      "packaging": "app-starter"
+     },
+     {
+      "id": "stage:com.example.finance/payroll-01-report",
+      "name": "com.example.finance/payroll-01-report",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage"
+     },
+     {
+      "id": "stage:com.example.finance/payroll-15-report",
+      "name": "com.example.finance/payroll-15-report",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage"
+     }
+    ]
+   },
+   {
+    "id": "upkeep",
+    "title": "Workload clusters / Kit and workspace upkeep",
+    "rows": [
+     {
+      "id": "user:com.noa.dotfiles",
+      "name": "com.noa.dotfiles",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": true,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "log_path": "/Users/noa/Library/Logs/dotfiles-watcher-fswatch.log",
+      "can_kickstart": true,
+      "packaging": "app-starter"
+     },
+     {
+      "id": "user:com.noa.host.upkeep",
+      "name": "com.noa.host.upkeep",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "log_path": "/Users/noa/Library/Logs/com.noa.host.upkeep.err.log",
+      "can_kickstart": true,
+      "packaging": "app-starter"
+     },
+     {
+      "id": "stage:com.noa.host.upkeep/checkout-sync",
+      "name": "com.noa.host.upkeep/checkout-sync",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage"
+     },
+     {
+      "id": "stage:com.noa.host.upkeep/state-drift-check",
+      "name": "com.noa.host.upkeep/state-drift-check",
+      "domain": "stage",
+      "is_stage": true,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "stage"
+     }
+    ]
+   },
+   {
+    "id": "ci",
+    "title": "Platform clusters / CI runners",
+    "rows": [
+     {
+      "id": "user:so.console.runnerpool",
+      "name": "so.console.runnerpool",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": true,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "log_path": "/Users/noa/Library/Logs/so.console.runnerpool.err.log",
+      "can_kickstart": true,
+      "packaging": "app-starter",
+      "associated_bundle_id": "so.console.runnerpool"
+     }
+    ]
+   },
+   {
+    "id": "monitoring",
+    "title": "Monitoring, by what it watches / Estate monitor (Watchkeeper)",
+    "rows": [
+     {
+      "id": "user:com.noa.host.watchkeeper-checks",
+      "name": "com.noa.host.watchkeeper-checks",
+      "domain": "gui/501",
+      "is_stage": false,
+      "is_root": false,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "log_path": "/Users/noa/Library/Logs/watchkeeper/watchkeeper-checks.err",
+      "can_kickstart": true,
+      "packaging": "app-starter",
+      "associated_bundle_id": "so.console.watchkeeper"
+     },
+     {
+      "id": "root:so.console.watchkeeper",
+      "name": "so.console.watchkeeper",
+      "domain": "system",
+      "is_stage": false,
+      "is_root": true,
+      "running": false,
+      "last_exit_code": 0,
+      "last_exit_text": "0",
+      "can_kickstart": false,
+      "packaging": "app-starter",
+      "associated_bundle_id": "so.console.watchkeeper"
+     }
+    ]
+   }
+  ],
+  "metrics": {
+   "load1": 6.1,
+   "load5": 5.8,
+   "load15": 5.2,
+   "swap_used_mb": 3339.75,
+   "swap_total_mb": 4096
+  },
+  "disks": [
+   {
+    "id": "internal",
+    "volume": "/",
+    "bus": "Internal",
+    "link": "61% used",
+    "owners_enabled": true,
+    "mounted": true,
+    "ok": true
+   },
+   {
+    "id": "projects",
+    "volume": "Projects",
+    "bus": "Thunderbolt",
+    "link": "Thunderbolt 3, 40 Gb/s (Fast SSD)",
+    "owners_enabled": true,
+    "mounted": true,
+    "ok": true
+   },
+   {
+    "id": "timemachine",
+    "volume": "TimeMachine",
+    "bus": "USB",
+    "link": "10 Gb/s",
+    "owners_enabled": true,
+    "mounted": true,
+    "ok": true
+   },
+   {
+    "id": "backup",
+    "volume": "Backup",
+    "bus": "USB",
+    "link": "10 Gb/s",
+    "owners_enabled": true,
+    "mounted": true,
+    "ok": true
+   },
+   {
+    "id": "archive",
+    "volume": "Archive",
+    "bus": "USB",
+    "link": "10 Gb/s",
+    "owners_enabled": true,
+    "mounted": true,
+    "ok": true
+   }
+  ],
+  "pending_scripts": [],
+  "checks": {
+   "passes": [
+    "com.noa.models loaded, last exit 0",
+    "com.noa.host.1password-connect-tailnet loaded, last exit 0",
+    "com.noa.host.watchkeeper-checks loaded, last exit 0",
+    "so.console.circle loaded, last exit 0",
+    "com.noa.host.runnerpool-tunnel-serve loaded, last exit 0",
+    "models answers",
+    "1Password Connect answers on the tailnet",
+    "Runnerpool pools admitting",
+    "Circle.app signature",
+    "Watchkeeper.app signature",
+    "Runnerpool.app signature",
+    "Mini Host.app signature"
+   ],
+   "failures": []
+  }
+ },
+ "topology": {
+  "disks": [
+   {
+    "id": "internal",
+    "volume": "/",
+    "mount": "/",
+    "tier": "hot",
+    "bus": "NVMe",
+    "link": "internal",
+    "owners_enabled": true,
+    "used_pct": 61,
+    "ok": true
+   },
+   {
+    "id": "projects",
+    "volume": "Projects",
+    "mount": "/Volumes/Projects",
+    "tier": "ci-warm",
+    "bus": "Thunderbolt",
+    "link": "Thunderbolt 3, 40 Gb/s (Fast SSD)",
+    "owners_enabled": true,
+    "used_pct": 57,
+    "ok": true
+   },
+   {
+    "id": "timemachine",
+    "volume": "TimeMachine",
+    "mount": "/Volumes/TimeMachine",
+    "tier": "backup",
+    "bus": "USB",
+    "link": "10 Gb/s",
+    "owners_enabled": true,
+    "used_pct": 58,
+    "ok": true
+   },
+   {
+    "id": "backup",
+    "volume": "Backup",
+    "mount": "/Volumes/Backup",
+    "tier": "backup",
+    "bus": "USB",
+    "link": "10 Gb/s",
+    "owners_enabled": true,
+    "used_pct": 58,
+    "ok": true
+   },
+   {
+    "id": "archive",
+    "volume": "Archive",
+    "mount": "/Volumes/Archive",
+    "tier": "archive",
+    "bus": "USB",
+    "link": "10 Gb/s",
+    "owners_enabled": true,
+    "used_pct": 12,
+    "ok": true
+   }
+  ]
+ },
+ "plan": {
+  "steps": [],
+  "diff_empty": true
+ },
+ "applyDryRun": {
+  "steps": [],
+  "human_gate": null
+ },
+ "fleet": {
+  "nodes": [
+   {
+    "id": "mini",
+    "name": "Mini",
+    "access": "full",
+    "state": "up",
+    "reason": null,
+    "source": "local",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:58:05Z",
+    "cli_version": "1.4.0",
+    "load": {
+     "load1": 6.1,
+     "cores": 14
+    },
+    "disks": [
+     {
+      "mount": "/",
+      "used_pct": 61
+     }
+    ]
+   },
+   {
+    "id": "air",
+    "name": "Air",
+    "access": "jobs",
+    "state": "old",
+    "reason": "awake_no_answer",
+    "source": "ssh",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:20:00Z",
+    "cli_version": "1.4.0",
+    "load": {
+     "load1": 1.9,
+     "cores": 10
+    },
+    "disks": [
+     {
+      "mount": "/",
+      "used_pct": 74
+     }
+    ]
+   },
+   {
+    "id": "build-mini",
+    "name": "build-mini",
+    "access": "runnerpool",
+    "state": "up",
+    "reason": null,
+    "source": "runnerpool_hub",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:58:05Z",
+    "runner": {
+     "state": "ready",
+     "connected": true,
+     "last_contact": "2026-12-21T13:57:57Z",
+     "disk": "normal",
+     "running_jobs": 1
+    }
+   },
+   {
+    "id": "work-gateway",
+    "name": "Work gateway",
+    "access": "liveness",
+    "state": "isolated",
+    "reason": null,
+    "source": "watchkeeper",
+    "read_at": "2026-12-21T13:58:05Z",
+    "as_of": "2026-12-21T13:57:51Z",
+    "alive": true
+   }
+  ]
+ }
+}

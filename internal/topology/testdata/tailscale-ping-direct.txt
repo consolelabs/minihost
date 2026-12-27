@@ -1,0 +1,1 @@
+pong from noa-air (198.51.100.12) via 192.0.2.12:41641 in 41ms

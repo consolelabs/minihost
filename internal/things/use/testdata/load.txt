@@ -1,0 +1,4 @@
++-o AGXAcceleratorG16G  <class AGXAcceleratorG16G, id 0x1000004ab, registered, matched, active, busy 0, retain 60>
+    {
+      "PerformanceStatistics" = {"In use system memory (driver)"=0,"Device Utilization %"=6,"Renderer Utilization %"=5,"In use system memory"=1226522624,"Alloc system memory"=6213156864}
+    }

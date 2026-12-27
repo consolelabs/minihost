@@ -1,0 +1,3 @@
+user noa
+hostname home-mini
+port 22

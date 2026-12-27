@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Test matrix: hand to agent, part 4 of 4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+*{box-sizing:border-box;margin:0}
+body{margin:0}
+.mh{--win:#FFFFFF;--can:#FFFFFF;--sur:#F7F7F7;--sur2:#FBFBFB;--side:#FAFAF9;--sub:rgba(0,0,0,.055);--sel:rgba(10,108,240,.12);--hov:rgba(0,0,0,.03);--hl:rgba(0,0,0,.07);--cb:rgba(0,0,0,.09);--i1:#262626;--i2:#3C3C3E;--i3:#67676C;--i4:#8A8A8E;--acc:#0A6CF0;--aci:#0058CC;--acs:rgba(10,108,240,.09);--okd:#2DB56B;--ok:#0F6B3A;--oks:rgba(20,138,76,.12);--wad:#D97706;--wa:#92400E;--was:rgba(217,119,6,.12);--atb:rgba(217,119,6,.055);--erd:#D93036;--er:#A81D22;--ers:rgba(217,48,54,.12);--teal:#0D9488;--tealink:#0F625C;--pur:#7C4DFF;--tbg:#11151D;--tin:#E6EDF3;--tdi:#9AA5B5;--tok:#5EF2B6;--twa:#FBBF24;--ter:#FF8085;--soft:rgba(0,0,0,.045);--ln:rgba(0,0,0,.065);--men:#FDFDFD;--fil:#0A6CF0;--pik:#FFFFFF;--dvb:#D6D6D9;--dim:rgba(0,0,0,.28)}
+.mh.dark{--win:#1B1B1D;--can:#1B1B1D;--sur:#262628;--sur2:#202022;--side:#232325;--sub:rgba(255,255,255,.08);--sel:rgba(64,146,255,.20);--hov:rgba(255,255,255,.05);--hl:rgba(255,255,255,.08);--cb:rgba(255,255,255,.10);--i1:#F2F2F4;--i2:#D0D0D4;--i3:#A1A1A7;--i4:#87878D;--acc:#2F86FF;--aci:#7DB7FF;--acs:rgba(64,146,255,.17);--okd:#3FCB82;--ok:#5EF2B6;--oks:rgba(69,241,166,.13);--wad:#F59E0B;--wa:#FBBF24;--was:rgba(245,158,11,.15);--atb:rgba(245,158,11,.08);--erd:#FF6B6B;--er:#FF8E8E;--ers:rgba(255,99,105,.15);--teal:#2DD4BF;--tealink:#5EEAD4;--pur:#A78BFA;--soft:rgba(255,255,255,.07);--ln:rgba(255,255,255,.075);--men:#2C2C2F;--fil:#1C6FE0;--pik:#48484C;--dvb:#5C5C61;--dim:rgba(0,0,0,.5)}
+.mh{--s-overview:linear-gradient(#0EA770,#098351);--s-jobs:linear-gradient(#1493FE,#0D6CFF);--s-network:linear-gradient(#7480F5,#545FE0);--s-home:linear-gradient(#5ECADE,#44B8D0);--s-setup:linear-gradient(#858585,#616161);--s-needsYou:linear-gradient(#F29720,#ED7017);--fs-title:20px;--fs-pane:16px;--fs-verdict:14.5px;--fs-row:13px;--fs-cell:12px;--fs-detail:11.5px;--fs-pill:11px;--fs-small:10.5px;--r-icon:6px;--r-button:8px;--r-item:8px;--r-card:11px;--r-pane:13px;--r-panel:14px;--r-window:12px;--sp-xs:4px;--sp-s:8px;--sp-m:12px;--sp-l:16px;--sp-page:20px}
+.mh{position:relative;overflow:hidden;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--i1);background:var(--can);-webkit-font-smoothing:antialiased;padding:30px 34px}
+.mh h1{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.lvl{font-size:13px;font-weight:600;color:var(--aci);margin-bottom:2px}
+.lead{color:var(--i3);margin:4px 0 20px}
+.fig{margin-bottom:20px}.fig h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.cap{color:var(--i3);font-size:13px;margin-top:8px}
+.src{color:var(--i3);font-size:12px}
+.mh svg{display:block}
+.tb{border-collapse:separate;border-spacing:0;table-layout:fixed;background:var(--sur);border:1px solid var(--cb);border-radius:10px;overflow:hidden;font-size:13px;line-height:18px;margin-bottom:20px}
+.tb th{text-align:left;font-size:12px;font-weight:600;color:var(--i3);background:var(--sur2);padding:8px 10px}
+.tb td{vertical-align:top;padding:7px 10px;border-top:1px solid var(--hl);overflow-wrap:anywhere}
+.tb td+td,.tb th+th{border-left:1px solid var(--hl)}
+.tb code{font:12px/1 ui-monospace,"SF Mono",Menlo,monospace}
+.tb .st{font-weight:600}.tb .same td{color:var(--i3);background:var(--sur2)}.tb .same td[rowspan]{color:var(--i1);background:var(--sur)}
+.tag{display:inline-block;vertical-align:top;border-radius:20px;padding:0 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag.g{color:var(--er);background:var(--ers)}.tag.p{color:var(--ok);background:var(--oks)}.tag.m{color:var(--wa);background:var(--was)}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;}
+.map section{margin-bottom:20px;background:var(--sur);border:1px solid var(--cb);border-radius:10px;padding:14px 16px}
+.map h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.map p{font-size:13px;line-height:18px;padding:5px 0;border-top:1px solid var(--hl);display:grid;grid-template-columns:200px 1fr;gap:12px}.map b{font-weight:600}.map span{color:var(--i3)}
+
+</style></helmet>
+<div class="mh light" style="width:1399px;height:534px">
+<div class="lvl">Verification · Table</div><h1>Test matrix: hand to agent, part 4 of 4</h1><p class="lead">Which test proves each move?</p>
+<table class="tb" style="width:1331px"><colgroup><col style="width:56px"><col style="width:117px"><col style="width:132px"><col style="width:117px"><col style="width:484px"><col style="width:73px"><col style="width:253px"><col style="width:99px"></colgroup><tr><th>ID</th><th>From</th><th>Event</th><th>To</th><th>Simulator case</th><th>Go test</th><th>Swift test</th><th>Verdict</th></tr><tr><td><code>W65b</code></td><td><code>failed_again</code></td><td><code>dismiss</code></td><td><code>none</code></td><td>TC-HAND-83</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W55</code></td><td><code>fixed</code></td><td><code>packet_taken</code></td><td><code>fixed</code></td><td>TC-HAND-60</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W56</code></td><td><code>fixed</code></td><td><code>run_ok</code></td><td><code>fixed</code></td><td>TC-HAND-60</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W57</code></td><td><code>fixed</code></td><td><code>run_failed</code></td><td><code>failed_again</code></td><td>TC-HAND-61</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W58</code></td><td><code>fixed</code></td><td><code>ok_without_run</code></td><td><code>fixed</code></td><td>TC-HAND-62</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W59a</code></td><td><code>fixed</code></td><td><code>time_up</code></td><td><code>fixed</code></td><td>TC-HAND-63</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W59b</code></td><td><code>fixed</code></td><td><code>time_up</code></td><td><code>none</code></td><td>TC-HAND-60, TC-VERB-20</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W60a</code></td><td><code>fixed</code></td><td><code>job_gone</code></td><td><code>fixed</code></td><td>TC-HAND-65</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr><tr><td><code>W60b</code></td><td><code>fixed</code></td><td><code>job_gone</code></td><td><code>none</code></td><td>TC-HAND-64</td><td>none</td><td><code>testEveryMoveIsTheOneOfTheDocs</code></td><td><span class="tag p">proved</span></td></tr></table>
+<p class="src">Source: sim/trace.py, STATE-MACHINES.md and the test files</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1399,"height":534}}'>
+class Component extends DCLogic { renderVals() { return {} } }
+</script>
+</body>
+</html>

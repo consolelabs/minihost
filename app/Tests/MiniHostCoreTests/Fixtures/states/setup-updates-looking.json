@@ -1,0 +1,1 @@
+{"board": "WideScan", "section": "setup", "things": "first", "press": "lookAround", "status": {"checked_at": "2026-12-23T07:50:00Z"}, "topology": {"generated_at": "2026-12-23T07:50:00Z"}, "plan": {"generated_at": "2026-12-23T07:50:00Z"}, "doctor": {"checked_at": "2026-12-23T07:50:00Z", "findings": [], "summary": {"pass": 19, "warn": 0, "fail": 0, "skip": 0}}}

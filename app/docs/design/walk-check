@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Walk the flows of the pages "8 For someone else" on the boards, as canvas/walks.json writes them down.
+
+  walk-check              play every walk, exit 1 when one stops
+  walk-check --self-test  break a walk in memory in each way, and see each one fail
+
+A step stands on a board, sees words there, and goes on: "click" names a thing that can be clicked on that board, "wait" says
+what the person waits for, "end" says what is reached. "not" are words that must not stand there. "moves" are moves of
+sm-setup and of sm-add, the sheet for another machine: the moves of one machine have to follow each other, and the board
+after a move has to show the state it ends in, or lie in it.
+While a sheet is open, only the sheet can be clicked.
+
+One step is one click on one board, and at most one move. CAUSES says which click sets off which move: a move on another click is
+refused, and so is such a click without its move. LEADS says what each control opens: the next board has to be that page, that
+sheet or that job. A walk cannot wait itself to another page, and it cannot stand on a sheet of parts.
+"""
+import copy
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+CANVAS = HERE / "canvas"
+SIM = HERE.parents[2] / "sim"
+VOID = {"br", "hr", "img", "input", "meta", "link", "rect", "circle", "path"}
+PAGES = ("p-other", "p-other-day", "p-other-fails", "p-other-later", "p-other-machines", "p-other-machines-day", "p-other-machines-fail", "p-other-move", "p-other-edge")
+PLAYED = ("sm-setup", "sm-add")
+SHARED = ("watching", "managing")   # the daily pages look the same in both
+
+# event of sm-setup -> the controls that set it off, or what the person waits for
+CAUSES = {
+    "look": "Look at this Mac|Try again", "show_sample": "Show sample data", "leave_sample": "Back to the start", "leave_machine_row": "Not now", "bring_profile": "Use it", "show_groups": "Show|Propose groups...", "take_groups": "Keep", "leave_groups": "Not now", "rename": "Save name",
+    "save_profile_file": "Save", "allow_changes": "Allow these 2|Allow these 3", "only_look": "Only look again", "leave": "Remove...",
+    "open": "Add a machine...", "ask": "Next", "check": "Check now", "up_or_down": "Only up or down", "repair": "Set up again...", "add": "Add|Add, up or down", "back": "Back", "cancel": "Cancel",
+    "leave_ok": "Remove|Try again", "leave_there": "Leave it there", "login_on": "Open at login", "login_off": "Open at login", "leave_fail": "Remove|Try again", "stop": "Back|Cancel|Start again",
+}
+CAUSES = {event: set(labels.split("|")) for event, labels in CAUSES.items()}
+WAITS = ("resume", "scan_ok", "scan_slow", "scan_fail", "bring_profile", "known_kind", "other_kind", "no_name", "no_answer", "check_ok", "denied", "script_wrong", "not_held")   # nobody clicks these. A profile is also opened with a double click in the Finder
+
+# control -> what it opens. "page: X" the page or the first words of its title, "sheet: X" a sheet over the same page, "job: X" the job in the pane,
+# "close" the sheet goes and the page stays, "stay" nothing opens, "back" where it was opened from. A second one behind "or" is for a control
+# that has no page to go back to.
+START = "page: See every job on your Mac"
+ENDS = {"scan_ok": "Overview", "scan_slow": "Overview", "scan_fail": START[6:], "resume": "Overview|" + START[6:], "bring_profile": START[6:]}   # sm-setup: a wait -> the page after it
+SHEETS = {"known_kind": r"is a (Linux machine|Mac|Synology|TrueNAS)$|^Add a machine$", "other_kind": r"^This is a ", "no_name": "^Add a machine$", "no_answer": r"^Add a machine$| is a ", "check_ok": "can be read$|^$", "denied": " is a |again$", "script_wrong": " is a |again$", "not_held": " is a "}   # sm-add: a wait -> the sheet after it
+PLACES = ("Overview", "Home", "Machines", "Network", "Jobs", "Reports", "Setup", "Needs You", "Settings", "About")
+LEADS = {
+    "What it reads": "sheet: What it reads", "Look at this Mac": "page: Overview", "Show sample data": "page: Overview", "Back to the start": START, "Overview/Not now": "stay", "Overview/Add a machine...": "sheet: Add a machine on Settings", "Try again": "page: Overview", "Start again": START, "Open Needs You": "page: Needs You", "Open Jobs": "page: Jobs", "Open System Settings": "stay",
+    "Show": "stay", "Jobs/Not now": "stay", "Keep": "stay", "Propose groups...": "page: Jobs", "Back": "back", "photos.import": "job: photos.import", "Rename": "stay", "Save name": "job: Photo import", "Open profile...": "sheet: Use this profile?", "Use it": "close",
+    "Disk 3 failed/Inspect": "page: Overview", "Inspect": "job: Photo import|photos.import|backup-photos", "All Jobs": "page: Jobs", "Copy the problem": "stay", "Hand to my agent": "stay", "Send it somewhere...": "page: Settings, Problems", "Settings/Change...": "page: Settings, Problems", "Settings, Problems/Done": "back", "Done": "close",
+    "Let it run jobs...": "sheet: Let Mini Host change things? on Setup", "Setup/Allow...": "sheet: Let Mini Host change things?", "Setup/Change...": "sheet: What may Mini Host change?", "Change jobs of the whole Mac": "stay",
+    "Allow these 2": "back", "Allow these 3": "back", "Not now": "back", "Only look again": "stay", "Open Setup": "page: Setup",
+    "Run Again": "sheet: Run Photo import again?", "Run": "close", "Change the time...": "sheet: Change when Photo import runs", "Change it": "close", "Take back...": "sheet: Take the change of 07:58 back?", "Take it back": "close",
+    "Syncthing": "job: Syncthing", "Restart...": "sheet: Restart Syncthing", "Restart": "stay", "OK": "close",
+    "Add a machine...": "sheet: Add a machine", "Next": "sheet: Add a machine", "Open in Terminal": "stay", "Check now": "checking", "Only up or down": "sheet: Garage box without a key", "Add": "page: Settings, Machines", "Add, up or down": "page: Settings, Machines", "Copy the request": "stay", "Open the script": "sheet: look.sh, version 1", "Settings/Done": "sheet: Garage box is a Linux machine", "Set up again...": "sheet: Set up Garage box again", "Settings/Back": "sheet: Add a machine", "Cancel": "close", "Overview/Garage box": "page: Overview", "Attic NAS": "page: Overview", "Shop server": "page: Overview",
+    "Machines...": "page: Settings, Machines", "Settings, Machines/Done": "back or page: Settings", "Garage box": "sheet: Garage box", "Noa's MacBook Air": "sheet: Noa's MacBook Air", "Close": "close", "Remove machine...": "sheet: Remove Garage box?", "Remove it": "close",
+    "photo-search": "job: photo-search", "old-wiki": "job: old-wiki", "All machines": "stay", "Open OrbStack": "stay", "Ask again": "stay", "Save profile...": "sheet: Save your profile", "Save": "close",
+    "Remove...": "sheet: Remove Mini Host?", "Remove": "sheet: 1 thing is left", "leave_ok/Remove": "page: Mini Host is removed", "Leave it there": "page: Mini Host is removed", "Open at login": "stay",
+}
+
+
+class Tree(HTMLParser):
+    """A small tree: [classes, children], a child is a tree or a text."""
+    def __init__(self, html):
+        super().__init__()
+        self.top = [set(), []]
+        self.stack = [("", self.top)]
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        node = [set((dict(attrs).get("class") or "").split()) | ({tag} if tag in ("h1", "h2") else set()), []]
+        self.stack[-1][1][1].append(node)
+        if tag not in VOID:
+            self.stack.append((tag, node))
+
+    def handle_startendtag(self, tag, attrs):
+        pass
+
+    def handle_endtag(self, tag):
+        if tag in VOID:
+            return
+        while len(self.stack) > 1 and self.stack.pop()[0] != tag:
+            pass
+
+    def handle_data(self, data):
+        if data.strip():
+            self.stack[-1][1][1].append(data)
+
+
+def text(node):
+    return node if isinstance(node, str) else re.sub(r"\s+", " ", " ".join(text(c) for c in node[1])).strip()
+
+
+def every(node):
+    if not isinstance(node, str):
+        yield node
+        for child in node[1]:
+            yield from every(child)
+
+
+def first_text(node):
+    return next((t for c in node[1] if (t := c.strip() if isinstance(c, str) else first_text(c))), "")
+
+
+def place(top):
+    """page, title of the sheet on it, job in the pane. The page is its name in the sidebar, with the part behind the comma, or the title of a page without a sidebar entry."""
+    has = lambda kind, under=top: next((n for n in every(under) if kind in n[0]), None)
+    if small := has("hello"):   # the first window, before the pages
+        sheet = has("sheet")
+        return text(next(n for n in every(small) if "h1" in n[0])), text(next(n for n in every(sheet) if "h2" in n[0])) if sheet else "", ""
+    if not has("window"):
+        return ("menu bar" if has("desk") else "parts"), "", ""
+    heads = [n for n in every(top) if "h1" in n[0]]
+    title, picked = text(heads[0]) if heads else "", next((n for n in every(top) if {"nav", "on"} <= n[0]), None)
+    page = re.sub(r" \d+$", "", text(picked)) if picked else title
+    sheet, pane = has("sheet"), has("pc")
+    head = lambda n: text(next((h for h in every(n) if "h2" in h[0]), "")) if n else ""
+    return page + title[len(page):] * (picked is not None and title.startswith(page + ", ")), head(sheet), head(pane)
+
+
+def nav_of(top):
+    return {re.sub(r" \d+$", "", text(n)) for n in every(top) if "nav" in n[0]}
+
+
+def read(board):
+    """what the board says, what can be clicked on it, its place, and the pages in its sidebar"""
+    html = (CANVAS / f"{board}.dc.html").read_text()
+    body = html[html.index('<div class="mh'):html.rindex("</div>") + 6]
+    top = Tree(body).top
+    sheet = next((n for kind in ("ask", "veil") for n in every(top) if kind in n[0]), None)   # ask: the question of macOS
+    clicks = set()
+    for node in every(sheet or top):
+        kinds = node[0]
+        if kinds & {"b", "mi"} and "off" not in kinds or "more" in kinds:
+            clicks.add(first_text(node))
+        elif "nmenu" in kinds:
+            clicks |= {first_text(n) for n in node[1] if not isinstance(n, str)}
+        elif "sel" in kinds and any("ud" in n[0] for n in every(node)):   # the card at the top of the sidebar, when there is something to pick
+            clicks.add(first_text(node))
+        elif "nav" in kinds:
+            clicks.add(re.sub(r" \d+$", "", text(node)))
+        elif "lk" in kinds:
+            clicks |= {text(c) for c in node[1]}
+        elif "rw" in kinds and any("b" in n[0] and first_text(n) == "Inspect" for n in every(node)):   # many rows have this button, so its row is in its name too
+            clicks.add(first_text(node) + "/Inspect")
+        elif "rw" in kinds and any(n[0] & {"cv", "ib", "j", "sw"} for n in every(node)):
+            clicks.add(first_text(node))
+    return text(top), clicks - {""}, place(top), nav_of(top)
+
+
+def moves_of():
+    sys.path.insert(0, str(SIM))
+    import flow_boards
+    import machines
+    moves = {t.id: (t.src, t.dst, t.event, mid) for mid in PLAYED for t in machines.MACHINES[mid].transitions}
+    return moves, {mid: {s: on.boards.split() for s, on in flow_boards.STATES[mid].items()} for mid in PLAYED}
+
+
+def leads(step, now, nxt, nav, came, events):
+    """Why the next board does not follow from this step, or "". now, nxt: places. came: where this page was opened from."""
+    (page, sheet, job), (to, to_sheet, to_job) = now, nxt
+    if "wait" in step:
+        for event in events & set(SHEETS):
+            return "" if to == page and re.search(SHEETS[event], to_sheet) else f"{event} does not end on {to_sheet or to}"
+        for event in events & set(WAITS):
+            return "" if re.match(ENDS[event], to) and not to_sheet else f"{event} does not end on {to_sheet or to}"
+        return "" if (to, to_job) == (page, job) and to_sheet in ("", sheet) else f"a wait does not lead from {page} to {to_sheet or to}"
+    label = step["click"]
+    if label in nav and not sheet:
+        return "" if (to, to_sheet) == (label, "") else f'"{label}" opens the page {label}, not {to_sheet or to}'
+    want = next((LEADS[k] for k in (*(f"{e}/{label}" for e in sorted(events)), f"{page}/{label}", label) if k in LEADS), None)   # the same button can end in two ways: the move tells which
+    if not want:
+        return f'LEADS does not say what "{label}" opens'
+    want, _, other = want.partition(" or ")
+    if want == "back" and not (came and (not other or came[0] == "Settings")):
+        want = other or "close"
+    kind, _, what = want.partition(": ")
+    if kind == "back":
+        good = (to, to_sheet, to_job) == (came[0], "", came[1])
+        what = came[0]
+    elif kind in ("close", "stay"):
+        good, what = (to, to_job) == (page, job) and to_sheet == (sheet if kind == "stay" else ""), page
+    elif kind == "checking":   # drawn once, for Garage box. A walk with another machine says so with "for"
+        good, what = to == page and (to_sheet == sheet or "for" in step), sheet
+    elif kind == "page":
+        good = to_sheet == "" and (to == what if what in PLACES else to.startswith(what))
+    elif kind == "job":
+        good = (to, to_sheet) == ("Jobs", "") and to_job in what.split("|")
+    else:
+        what, _, on = what.partition(" on ")
+        good = to_sheet == what and (to, to_job) == ((on, "") if on else (page, job))
+    return "" if good else f'"{label}" leads to {what}, not to {to_sheet or to}{f" with {to_job}" if to_job else ""}'
+
+
+def holes(data, boards, moves, states):
+    bad, seen = [], set()
+    where = {mid: {b: s for s, names in of.items() for b in names} for mid, of in states.items()}
+    for walk in data["walks"]:
+        at, steps, came = dict.fromkeys(states), walk["steps"], None
+        for n, step in enumerate(steps, 1):
+            name, say = step["board"], f"{walk['id']}, step {n}, {step['board']}: "
+            if name not in boards:
+                bad.append(say + "no such board on these pages")
+                continue
+            seen.add(name)
+            words, clicks, now, nav = boards[name]
+            if now[0] == "parts":
+                bad.append(say + "a sheet of parts, not a page that somebody can stand on")
+            bad += [f'{say}does not say "{w}"' for w in step.get("see", ()) if w not in words]
+            bad += [f'{say}says "{w}"' for w in step.get("not", ()) if w in words]
+            ways = [k for k in ("click", "wait", "end") if step.get(k)]
+            if len(ways) != 1 or (ways[0] == "end") != (n == len(steps)):
+                bad.append(say + "a step has one of click, wait and end, and only the last one has end")
+            if "click" in ways and step["click"] not in clicks:
+                bad.append(f'{say}nothing to click is called "{step["click"]}"')
+            mine = [m for m in step.get("moves", "").split() if m in moves]
+            if len(step.get("moves", "").split()) > 1:
+                bad.append(say + "one step, one move")
+            for event in (events := {moves[m][2] for m in mine}):
+                if not (event in WAITS if "wait" in step else step.get("click") in CAUSES.get(event, ())):
+                    bad.append(f'{say}{event} does not come from {"the click " + repr(step["click"]) if "click" in step else "a wait"}')
+            for mid in states:
+                here = where[mid].get(name, "closed" if mid == "sm-add" else None)   # without its sheet, sm-add is closed
+                if at[mid] and here and here != at[mid] and "resume" not in events and not {here, at[mid]} <= set(SHARED):
+                    bad.append(f"{say}shows {here}, the walk is in {at[mid]}")
+                at[mid] = at[mid] or here
+                due = {e for src, _, e, of in moves.values() if of == mid and src == at[mid] and step.get("click") in CAUSES.get(e, ())}
+                if due and not any(moves[m][3] == mid for m in mine):
+                    bad.append(f"{say}the click {step['click']!r} is {' or '.join(sorted(due))}, and the walk has no move for it")
+            if n < len(steps) and len(ways) == 1 and steps[n]["board"] in boards:
+                nxt = boards[steps[n]["board"]][2]
+                if why := leads(step, now, nxt, nav, came, events):
+                    bad.append(f"{say}{steps[n]['board']} does not follow: {why}")
+                if nxt[0] != now[0]:   # a page of the sidebar is a place of its own. Anything else goes back to where it was opened from
+                    came = (now[0], now[2]) if nxt[0] not in PLACES or nxt[1] else None
+            for move in step.get("moves", "").split():
+                if move not in moves:
+                    bad.append(f"{say}no move {move}")
+                    continue
+                src, dst, event, mid = moves[move]
+                if event != "resume" and at[mid] not in (None, src) and not (n == 1 and {at[mid], src} <= set(SHARED)):   # opened again, it starts anew
+                    bad.append(f"{say}{move} starts in {src}, the walk is in {at[mid]}")
+                at[mid] = dst
+    bad += [f"{b}: no walk comes here" for b in boards if b not in seen and b not in data["papers"]]
+    names = {w["id"] for w in data["walks"]}
+    for f in data["found"]:
+        bad += [f"found: {f['what']}: {k} is missing" for k in ("walk", "board", "what", "fix", "round") if not f.get(k)]
+        bad += [f"found: no walk {f['walk']}"] if f.get("walk") not in names else []
+        bad += [f"found: no board {f['board']}"] if f.get("board") not in boards else []
+    return bad
+
+
+def self_test(data, boards, moves, states):
+    def broken(change):
+        new = copy.deepcopy(data)
+        change(new)
+        return holes(new, boards, moves, states)
+
+    first = lambda d: d["walks"][0]["steps"]
+    walk = lambda d, name: next(w for w in d["walks"] if w["id"] == name)["steps"]
+    cases = (("nothing changed", lambda d: None, None), ("a button is gone", lambda d: first(d)[0].update(click="Go"), "nothing to click is called"), ("a word is gone", lambda d: first(d)[0].update(see=["Nowhere"]), "does not say"),
+             ("a word that must not be there", lambda d: first(d)[0].update({"not": ["Mini Host"]}), "says"), ("a board is gone", lambda d: first(d)[1].update(board="Nowhere"), "no such board"),
+             ("a walk that stops", lambda d: first(d).pop(), "only the last one has end"), ("a move that does not fit", lambda d: first(d)[2].update(moves="S25"), "starts in"), ("a board that nobody reaches", lambda d: d["walks"].clear(), "no walk comes here"),
+             ("a move before its click", lambda d: walk(d, "a-password")[0].update(moves="S21"), "allow_changes does not come from the click 'Change...'"), ("a click without its move", lambda d: walk(d, "a-password")[2].pop("moves"), "is allow_changes, and the walk has no move for it"),
+             ("two moves on one click", lambda d: walk(d, "a-new-mac")[3].update(moves="S1g S3a"), "one step, one move"), ("a jump to another page", lambda d: walk(d, "a-password").__delitem__(slice(3, 7)), "ManagePassword does not follow"),
+             ("a wait that changes the page", lambda d: walk(d, "docker-off").insert(2, {"board": "MachOverview", "end": "x"}) or walk(d, "docker-off").pop(3), "a wait does not lead from Jobs to Overview"), ("a skipped question", lambda d: walk(d, "let-it-run-a-job").pop(3), "leads to Run Photo import again?"),
+             ("the wrong job", lambda d: walk(d, "a-password")[5].update(board="ManageJob"), "leads to Syncthing"), ("a sheet of parts in a walk", lambda d: first(d)[1].update(board="OtherCards"), "a sheet of parts"),
+             ("a sheet that is skipped", lambda d: walk(d, "add-a-linux-machine").pop(2), "shows needs, the walk is in asking"), ("a sheet of another machine without a word", lambda d: walk(d, "a-second-factor")[3].pop("for"), "leads to Backup NAS is a TrueNAS"), ("a finding without a fix", lambda d: d["found"][0].update(fix=""), "fix is missing"))
+    failed = 0
+    for name, change, want in cases:
+        errors = broken(change)
+        good = not errors if want is None else any(want in e for e in errors)
+        failed += not good
+        print(f"{'ok' if good else 'FAIL'}: {name}: {want or 'no hole'}" + ("" if good else f", got {errors[:3]}"))
+    return failed
+
+
+def main():
+    if sys.argv[1:] not in ([], ["--self-test"]):
+        sys.exit(__doc__)
+    data = json.loads((CANVAS / "walks.json").read_text())
+    index = json.loads((CANVAS / "canvas.json").read_text())["boards"]
+    boards = {n.removesuffix(".dc.html"): read(n.removesuffix(".dc.html")) for n, v in index.items() if v["page"] in PAGES}
+    given = (data, boards, *moves_of())
+    if sys.argv[1:]:
+        sys.exit(1 if self_test(*given) else 0)
+    bad = holes(*given)
+    print("\n".join(bad + [f"walk-check: {len(data['walks'])} walks, {sum(len(w['steps']) for w in data['walks'])} steps, {len(boards)} boards, {len(data['found'])} findings, {len(bad)} faults"]))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

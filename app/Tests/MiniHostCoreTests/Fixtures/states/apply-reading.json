@@ -1,0 +1,8 @@
+{
+  "board": "SheetApplyLight",
+  "section": "setup",
+  "plan": {"steps": [{"id": "s1", "target": "jobs", "action": "restart_job", "subject": "com.noa.models", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false}]},
+  "applyDryRun": {"schema_version": 1, "plan_id": "plan-20261221T135817Z-deadbeef", "host": "mini-noa", "target": "jobs", "dry_run": true, "final_state": "planned", "steps": [{"id": "s1", "target": "jobs", "action": "restart_job", "subject": "com.noa.models", "summary": "user LaunchAgent last exit 1", "privilege": "user", "rollback_kind": "user-backup", "requires_bootout": false}], "applied": [], "reverted": [], "human_gate": null, "error_code": null, "error": ""},
+  "sheet": "apply",
+  "phase": "reading"
+}

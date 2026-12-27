@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "plan_id": "plan-20261221T135817Z-deadbeef",
+  "host": "mini-noa",
+  "target": "jobs",
+  "dry_run": false,
+  "final_state": "committed",
+  "steps": [
+    {"id": "s1","target": "jobs","action": "restart_job","subject": "com.noa.models","summary": "user LaunchAgent last exit 1","privilege": "user","rollback_kind": "user-backup","requires_bootout": false}
+  ],
+  "applied": ["s1"],
+  "reverted": [],
+  "human_gate": null,
+  "error_code": null
+}

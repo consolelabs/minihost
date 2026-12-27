@@ -1,0 +1,16 @@
+system/com.noa.host.caddy = {
+	path = /Library/LaunchDaemons/com.noa.host.caddy.plist
+	state = running
+	program = /usr/local/libexec/mini-root/caddy/com.noa.host.caddy
+	inherited environment = {
+		FAKE_API_KEY => FAKE_SECRET_DO_NOT_LEAK
+		NESTED_JSON => {
+			path = /smuggled
+		}
+		}
+	}
+	environment = {
+		FAKE_TOKEN => FAKE_SECOND_SECRET
+	}
+	last exit code = 0
+}

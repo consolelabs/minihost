@@ -1,0 +1,18 @@
+# Names and ids are made up.
+tunnel: 00000000-SECRETTUNNEL
+credentials-file: /Users/noa/.cloudflared/SECRETFILE.json
+ingress:
+  - hostname: chat.example.net
+    path: ^/(ws|api)(/.*)?$
+    service: http://localhost:2019
+    originRequest:
+      ipRules:
+        - prefix: 203.0.113.0/24
+          allow: true
+  - hostname: "chat.example.net" # the pages
+    service: http://anna:SECRETPASS@localhost:9121/SECRETPATH
+  - service: http_status:404
+    hostname: closed.example.net
+  - service: http_status:404
+warp-routing:
+  enabled: true

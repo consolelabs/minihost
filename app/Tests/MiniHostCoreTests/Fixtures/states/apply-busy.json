@@ -1,0 +1,1 @@
+{"board": "none", "section": "setup", "applyDryRun": {"schema_version": 1, "plan_id": "", "host": "mini-noa", "target": "all", "dry_run": true, "final_state": "idle", "steps": [], "applied": [], "reverted": [], "human_gate": null, "error_code": "apply_lock_held", "error": "another minihost run is in progress: minihost apply since 2026-12-21T13:55:00Z"}, "sheet": "apply"}

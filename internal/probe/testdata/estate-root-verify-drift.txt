@@ -1,0 +1,3 @@
+mini-caddy-plist           pin 000000000001 payload ok live 000000000002
+mini-caddy-cert-renew-plist pin 000000000003 payload ok live 000000000004
+restic-stable              live 000000000005 (pinned)
