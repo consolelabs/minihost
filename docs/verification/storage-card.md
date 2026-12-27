@@ -15,11 +15,17 @@ Output:
 Build complete!
 Verdict: PASS
 
-Command: swift test --package-path app
+Command: TZ=UTC swift test --package-path app
 Exit: 0
 Output:
-Executed 707 tests, with 1 test skipped and 0 failures (0 unexpected)
-Executed 206 tests, with 0 failures (0 unexpected)
+Executed 708 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 207 tests, with 0 failures (0 unexpected)
+Verdict: PASS
+
+Command: TZ=Asia/Ho_Chi_Minh xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
+Exit: 0
+Output:
+Executed 708 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 
 Command: bash scripts/check.sh
@@ -32,16 +38,19 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out DIR --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 16221410 bytes of 16290000, window program 6320432, helper 9648160
+build.sh: size: 16221538 bytes of 16290000, window program 6320560, helper 9648160
 Verdict: PASS
 ```
 
-Before both pull requests the same build had 16029873 bytes. A signed app is about 54858 bytes larger, so it comes to about 16.28 MB. That is a calculation, nobody signed this build. The icon is 46 KB smaller, and every pixel of it is the same.
+Before both pull requests the same build had 16029873 bytes. A signed app is about 54858 bytes larger. That is a calculation, nobody signed this build. The final number comes after the last change of the reader. The icon is 46 KB smaller, and every pixel of it is the same.
 
 ## What the tests hold
 
 - The words of each state: nearly full, first measurement, all fine, a part that is not measured, and "Use not checked" when nobody could ask.
-- To open the card starts no measurement. One starts only when it is due, and one that failed waits an hour.
+- To open the card starts no measurement. One starts only when it is due, and one that failed is tried again after an hour, also when another one ran meanwhile, when Setup stays closed, and when the clock was wrong.
+- "Nothing to do." stands only when the map, the status or the free space of the report says that there is room.
+- Without `in_use`, `unused_bytes` and `unused_paths` a row says "Use not checked", and there is no step about what nobody uses.
+- The sample times mean the same day in UTC and in Vietnam. Before, two tests failed in UTC.
 - "See What Fills the Disk" opens the card, and not the settings of macOS.
 
 The drawn states (`storage-full`, `storage-first`, `storage-fine`, `storage-unread`, `storage-home`) were drawn off screen on a virtual machine with the made-up home, and looked at.
@@ -60,7 +69,19 @@ Executed 8 tests, with 2 failures (0 unexpected)
 Verdict: RED, as expected
 ```
 
-The file was restored, and the test is green again.
+After a failure the app does not read the report again (the read after a failure and the read in `tick` while one runs taken out of `HostStore.swift`):
+
+```
+Command: swift test --package-path app --filter AFailedMeasurementIsTriedAgain
+Exit: 1
+Output:
+testAFailedMeasurementIsTriedAgainAfterAnHour : failed - waited 20 seconds for: a read after the failure, and another one runs still
+testAFailedMeasurementIsTriedAgainAfterAnHour : failed - waited 20 seconds for: the second try
+(paths and the other lines are cut)
+Verdict: RED, as expected
+```
+
+Each file was restored, and the tests are green again.
 
 ## Not proven
 
