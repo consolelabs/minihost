@@ -58,7 +58,7 @@ struct HomeView: View {
                         map(page, t)
                             .scaleEffect(fit, anchor: .topLeading)
                             .frame(width: HomeLayout.width * fit, height: (page.layout.height - Self.head) * fit, alignment: .topLeading)
-                            .frame(maxWidth: .infinity, alignment: fit < 1 ? .leading : .center)
+                            .frame(maxWidth: .infinity, alignment: fit < 1 || !page.layout.blocks.isEmpty ? .leading : .center) // a place starts where the title does
                         if !page.also.isEmpty { also(page, t).padding(.leading, 20).padding(.trailing, page.panel == nil ? 20 : HomeLayout.panel + 28).padding(.bottom, page.foot == nil ? 16 : 56) }
                     }
                 }
@@ -125,8 +125,7 @@ struct HomeView: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(page.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityHidden(true)
-                    // Four questions leave less room beside them.
-                    Text(groups?.subtitle ?? page.subtitle).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(groups == nil && page.modes.count > 3 ? 2 : 1)
+                    Text(groups?.subtitle ?? page.headLine).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(groups == nil && page.modes.count > 3 ? 2 : 1)
                 }
             }
             .frame(minWidth: 100, alignment: .leading)
@@ -259,7 +258,7 @@ struct HomeView: View {
                 DeviceView(shape: item.shape, scale: scale).opacity(item.opacity).offset(x: place.foot.x - width / 2 - x, y: place.foot.y - height - y)
                 Group {
                     if isNear { nearName(item, t).frame(width: place.words.width) }
-                    else { HomeWordsView(name: item.name, word: item.word, light: item.dot, side: place.side, width: place.words.width, isPicked: isPicked && item.part != .home, lines: item.more.isEmpty ? place.lines : 1, more: item.more) }
+                    else { HomeWordsView(name: item.name, word: page.layout.isShort ? item.brief : item.word, light: item.dot, side: place.side, width: place.words.width, isPicked: isPicked && item.part != .home, lines: place.lines, more: page.layout.isShort ? "" : item.more) }
                 }
                     .offset(x: place.words.x - x, y: place.words.y - y)
             }

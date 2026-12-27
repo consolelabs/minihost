@@ -75,6 +75,8 @@ public struct HomeItem: Equatable, Sendable, Identifiable {
     public var light = DeviceShape.Light.up, word = "Up"
     /// A third line on the map: the other private networks that it is in.
     public var more = ""
+    /// Of its word, see `brief`.
+    var short: String?
     /// The other place that it stands in, as the person said. Empty at home.
     public internal(set) var place = ""
     /// Not read any more, so it is paler.

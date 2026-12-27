@@ -64,7 +64,7 @@ struct PanelRows: View {
             if row.isPicked == true { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(t.ink2).accessibilityHidden(true) }
             if row.opens != nil, row.isPicked == nil { Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(t.ink3).accessibilityHidden(true) }
         }
-        .lineLimit(1).padding(.horizontal, 12).padding(.vertical, 5).frame(minHeight: 32)
+        .lineLimit(1).padding(.horizontal, 12).padding(.vertical, row.detail.isEmpty ? 5 : 10).frame(minHeight: 32) // the gray of the chosen one is 4 smaller on each side
         .background { if row.isPicked == true { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(t.subtleBG).padding(4) } }
         .contentShape(Rectangle())
     }

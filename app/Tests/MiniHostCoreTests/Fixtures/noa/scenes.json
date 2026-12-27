@@ -17,5 +17,6 @@
   "month": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "ports": "ports.json", "use": "use.month.json"}},
   "month-off": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "ports": "ports.json", "use": "use.month-off.json"}},
   "two-macs": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.json", "found": "found.json", "machines": "machines.json", "use": "use.json"}},
-  "cluster": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "inside": "inside.ups.json", "copies": "copies.json", "machines": "machines.cluster.json"}}
+  "cluster": {"now": "2026-12-23T07:50:00Z", "answers": {"found": "found.json", "inside": "inside.ups.json", "copies": "copies.json", "machines": "machines.cluster.json"}},
+  "places": {"now": "2026-12-23T07:50:00Z", "answers": {"ports": "ports.json", "found": "found.json", "inside": "inside.ups.json", "copies": "copies.json", "machines": "machines.cluster.json"}}
 }

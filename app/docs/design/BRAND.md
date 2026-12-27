@@ -131,6 +131,7 @@ The map showed 36 things and 30 of them were "Something new", so it scrolled for
 - **"Private networks"** is the fourth question. It stands there only when this Mac has a Tailscale network, a WireGuard tunnel or a VPN. Its panel lists them, and the first one that is on is picked.
   - Blue dotted lines go to the machines that are in the picked network and on now. The others are pale: "Only in Work", or "In no network". When the members of one network cannot be read, nobody knows that, so it says "Not in Family".
   - A third line says "Also in Work". Services do not stand on this map, because the lines need their room.
+  - **A state is never cut.** The app measures the words. When one does not fit, all machines of that map use the short form: "4 ms", "Relay", "Not in it", "19 of 20", and no third line. A name has two lines before it is cut.
   - Who is not at home stands beside the internet: "Away, direct" or "Away, through a relay". More than two are one tile, "5 away". With rented servers there too, two stand in a row.
   - Who is in a WireGuard tunnel or a VPN cannot be read. Only the line of this Mac is dotted then, and the panel says why. Nothing is guessed.
   - "Way out" says only what the routes of this Mac say. No city, and nothing about another machine.
@@ -139,7 +140,7 @@ The map showed 36 things and 30 of them were "Something new", so it scrolled for
   - Home has its router and its lines. Another place has neither, because nobody read them: only a dotted line from the internet, and "Seen through Work".
   - Home and two more have room, in the order of their names. "3 more places" is a tile below them and opens the list.
   - Services stand only in the panel, and the Wi-Fi points only in the list. In "Private networks" the card "Also at home" makes room too.
-  - A place is never guessed. What the scan of this home never heard says "Away", and "Seems to be in the same place as Print server" is only a hint.
+  - A place is never guessed. The panel and the map name the same place: "Away" is what stands beside the internet, and what a network saw on another LAN. A machine of the settings that nobody heard is at Home. And "Seems to be in the same place as Print server" is only a hint.
   - The panel of a cluster lists its machines, each with its state.
 - **The side panel** stands beside the map, never over a machine: 280 wide, at most as high as the page, 12 from the edge of the window, white with a thin line and a soft shadow. Its lists are the light gray cards.
   - A machine: its drawing, name and state, "Runs here" with one row for each service (sign, whole name, one short line that says what it is for), then "About".

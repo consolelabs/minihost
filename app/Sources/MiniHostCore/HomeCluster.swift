@@ -17,6 +17,7 @@ extension HomeItem {
         let away = its.filter(\.isAway).count, up = its.filter { $0.light == .up || $0.light == .busy }.count, all = its.count
         var item = HomeItem(id: thing.id, name: thing.name, sign: .lab, word: "\(up) of \(all) up")
         if away > 0 { (item.light, item.word) = (.warn, "\(away) of \(all) \(away == 1 ? "is" : "are") away") } else if up == 0 { (item.light, item.word) = (.off, "Not read") }
+        item.short = "\(up) of \(all)"
         (item.thing, item.isOld, item.hangsOn, item.kind) = (thing, its.allSatisfy(\.isOld), guess, "Cluster")
         item.holds = its.sorted { ($0.name.compare($1.name, options: .numeric), $0.id) < ($1.name.compare($0.name, options: .numeric), $1.id) }.map(\.id)
         item.first = its.map(\.first).min() ?? .distantPast

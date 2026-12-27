@@ -55,6 +55,8 @@ public struct HomeLayout: Equatable, Sendable {
     /// With two or more places, see HomePlaces. The tile says how many more there are.
     public internal(set) var blocks: [HomeBlock] = [], tile: HomeBox?
     var hasShelves = true
+    /// The machines have less room than their words need, so all of them say their state in the short form.
+    public internal(set) var isShort = false
     /// The end of the cable that is out.
     public private(set) var plug: HomeSpot?
 

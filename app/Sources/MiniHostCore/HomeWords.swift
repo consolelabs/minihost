@@ -244,6 +244,8 @@ public struct HomePage: Sendable {
         public func link(_ item: HomeItem) -> String { isGuessSaid && item.hangsOn == HomeItem.guess ? "Router" : item.hangsOn }
     }
 
+    /// Four questions leave room for half of the line. So it breaks between its two sentences.
+    public var headLine: String { modes.count > 3 ? subtitle.replacingOccurrences(of: ". ", with: ".\n") : subtitle }
     public let state: PageState, rows: HomeRows, subtitle: String, foot: HomeFoot?, panel: HomePanel?, layout: HomeLayout
     /// Only this Mac: the card of WideMapOne stands under it.
     public let isOne: Bool
@@ -329,7 +331,7 @@ public struct HomePage: Sendable {
         let stand = { (all: [HomeItem]) in lab.map { lab in all.filter { $0.id == router?.id && lab.place.isEmpty } + lab.holds.compactMap { id in all.first { $0.id == id }?.inCluster } } ?? HomeItem.map(all, places: places.names, order: told.places) }
         let stage = stand(drawn)
         let isNear = panel != nil && !showsList, blocks = [(name: "Home", detail: "")] + places.shown.map { name in (name: name, detail: networks.through(known.filter { $0.place == name })) }
-        var layout = lab != nil ? HomeLayout(cluster: stage) : isOne || places.names.isEmpty && mode != .networks ? HomeLayout(stage, isNear: isNear, isOne: isOne) : HomeLayout(stage, places: blocks, hasTile: places.tile != nil, isNear: isNear, hasThirdLine: mode == .networks)
+        var layout = lab != nil ? HomeLayout(cluster: stage) : isOne || places.names.isEmpty && mode != .networks ? HomeLayout(stage, isNear: isNear, isOne: isOne) : HomeLayout(stage, places: blocks, hasTile: places.tile != nil, isNear: isNear)
         if mode == .networks, let network { layout.light(networks.lit(drawn, in: network), isPale: !network.isOn) }
         (near, order) = (lab?.id, told.places)
         // On a page that is old as a whole nobody knows what is linked now.

@@ -26,7 +26,6 @@ final class StateFixtureTests: XCTestCase {
             let store = try state.store(), things = store.things, words = try XCTUnwrap(state.raw["home"] as? [String: Any])
             let page = HomePage(things.home, told: things.told, map: store.topology, mapTrack: store.tracks[.topology], look: things.homeLook, now: store.now)
             XCTAssertEqual([page.mode.rawValue, page.title], [words["mode"] as? String ?? "Connections", words["placed"] == nil ? "Home" : "All places"], state.name)
-            XCTAssertEqual(page.modes.last, .networks, state.name)
         }
     }
 

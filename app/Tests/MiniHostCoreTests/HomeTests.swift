@@ -108,7 +108,7 @@ final class HomeTests: UTCTestCase {
         }
     }
 
-/// Places, and what stands beside the internet, in both questions. 12 machines need no scrolling with the title and three rows of 40 below the map.
+    /// Places, and what stands beside the internet, in both questions. 12 machines need no scrolling with the title and three rows of 40 below the map.
     func testPlacesAndNetworksCrossNothingAndFit() {
         let splits = [(0, 0), (1, 0), (1, 1), (2, 1), (4, 3), (6, 0), (5, 5), (10, 1)]
         for count in [1, 2, 3, 4, 5, 6, 8, 10, 12] {
@@ -118,9 +118,11 @@ final class HomeTests: UTCTestCase {
                         for isNets in [false, true] where isNets ? isNear : a > 0 && away == 0 {
                             var items = home(count).filter { $0.part != .point && ($0.part != .server || servers == 2 || servers == 1 && $0.id == "far") }
                             for (i, at) in items.indices.filter({ items[$0].part == .home && items[$0].id != Thing.thisMac }).enumerated() where i < a + b { items[at].place = i < a ? "Office" : "Cabin" }
+                            for i in items.indices where items[i].id == "m2" { items[i].name = "Noa's MacBook Air" } // two lines
+                            if isNets { for i in items.indices { (items[i].word, items[i].more, items[i].short) = ("Direct, 38 ms", "Also in Work", "38 ms") } }
                             items += (0 ..< away).map { HomeItem(id: "away\($0)", name: "Phone", sign: $0 == 0 ? .phone : .book, part: .away) }
                             let names = [("Home", "")] + (a > 0 ? [("Office", "Seen through Work")] : []) + (b > 0 ? [("Cabin", "")] : [])
-                            let layout = HomeLayout(items, places: names, hasTile: b > 0, isNear: isNear, hasThirdLine: isNets), wide = isNear ? HomeLayout.near : HomeLayout.width
+                            let layout = HomeLayout(items, places: names, hasTile: b > 0, isNear: isNear), wide = isNear ? HomeLayout.near : HomeLayout.width
                             let what = "\(count) machines, \(a) and \(b) elsewhere, \(servers) servers, \(away) away, near \(isNear), networks \(isNets)"
                             XCTAssertEqual(faults(layout, items), [], what)
                             XCTAssertEqual(Set(layout.places.keys), Set(items.map(\.id)), what)

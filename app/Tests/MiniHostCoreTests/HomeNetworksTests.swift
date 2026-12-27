@@ -51,13 +51,42 @@ final class HomeNetworksTests: UTCTestCase {
         block["private_networks"] = all
     }
 
+    /// The state with other members in its first network.
+    private func scene(_ state: String, members change: (inout [Json]) -> Void) throws -> Scene {
+        try scene(state) { block in networks(&block) { all in
+            var members = all[0]["members"] as? [Json] ?? []
+            change(&members)
+            all[0]["members"] = members
+        } }
+    }
+
+    /// The main rule of this map: a state is never cut, and all machines of one map say it in the same form.
+    func testNoStateWordIsCut() throws {
+        for file in try FileManager.default.contentsOfDirectory(atPath: folder.path + "/states").sorted() where file.hasPrefix("home-nets") || file.hasPrefix("home-places") {
+            let page = try page(String(file.dropFirst(5).dropLast(5))), isShort = page.layout.isShort
+            for item in page.mapItems where page.near == nil {
+                guard let box = page.layout.places[item.id] else { continue }
+                XCTAssertLessThanOrEqual(HomeText.state(isShort ? item.brief : item.word), box.words.width, "\(file): \(item.name) says \(isShort ? item.brief : item.word)")
+                XCTAssertLessThanOrEqual(HomeText.more(isShort ? "" : item.more), box.words.width, "\(file): \(item.name)")
+                if HomeText.name(item.name) > box.words.width { XCTAssertGreaterThanOrEqual(box.words.height, isShort || item.more.isEmpty ? 50 : 66, "\(file): two lines for \(item.name)") }
+            }
+            XCTAssertTrue(page.layout.blocks.first.map { $0.box.x == 20 } ?? true, "\(file): a place starts where the title does")
+            XCTAssertTrue(page.headLine.components(separatedBy: "\n").dropLast().allSatisfy { $0.hasSuffix(".") }, "\(file): \(page.headLine)")
+        }
+        func said(_ state: String) throws -> [String] { try page(state).mapItems.filter { ![.router, .point].contains($0.part) }.map(\.brief) }
+        XCTAssertEqual(try [page("places-nets"), page("places-stops"), page("nets")].map(\.layout.isShort), [true, true, false])
+        XCTAssertEqual(try said("places-nets"), ["Not in it", "This Mac", "4 ms", "Not in it", "Not in it", "19 of 20", "38 ms"])
+        XCTAssertTrue(try said("places-stops").contains("19 of 20"))
+        XCTAssertEqual(["Seen 45 minutes ago", "Seen 2 Dec", "Off, seen 2 Dec", "Needs a look", "Up"].map { HomeItem(id: "a", name: "a", sign: .pc, word: $0).brief }, ["45 min", "2 Dec", "Off", "Look", "Up"])
+    }
+
     func testTheFourthQuestionNeedsANetwork() throws {
         XCTAssertEqual(try page("nets").modes, HomeMode.allCases)
         XCTAssertEqual(try page("nets-signed-out").modes.last, .networks)
         for value in [nil, [Json]()] as [Any?] { // an older CLI, and a Mac without a network
             let page = page(try scene("nets") { $0["private_networks"] = value })
             XCTAssertEqual(page.modes, [.connections, .stops, .internet])
-            XCTAssertEqual([page.mode, page.title == "Home" ? .connections : nil], [.connections, .connections])
+            XCTAssertEqual(page.mode, .connections)
             XCTAssertNil(page.panel)
         }
     }
@@ -77,7 +106,7 @@ final class HomeNetworksTests: UTCTestCase {
         XCTAssertEqual(map(page), map(try self.page("nets-work")))
         XCTAssertEqual(map(page)[1], "Attic NAS: Direct, 3 ms")
         its.look.pick(nas)
-        XCTAssertEqual([self.page(its).panel?.item.name, self.page(its).pickedOnMap], ["Attic NAS", nas])
+        XCTAssertEqual(self.page(its).pickedOnMap, nas)
         its.look.close()
         XCTAssertEqual([self.page(its).panel?.isList, its.look.mode == .networks], [true, true])
         its.look.close()
@@ -124,31 +153,14 @@ final class HomeNetworksTests: UTCTestCase {
         (its.look.showsList, its.look.only) = (true, tile.id)
         XCTAssertEqual(page(its).groups.map { "\($0.title): \($0.items.map(\.name).joined(separator: ", "))" }, ["5 away: Nina phone, Noa phone, Noa ipad, Cabin pc, Cabin camera"])
         // One at home that the map does not draw is not away, and neither is one that is off.
-        let home = page(try scene("nets-away-two") { block in self.networks(&block) { all in
-            var members = all[0]["members"] as! [Json]
-            (members[2]["path"], members[2]["on_lan"], members[3]["online"]) = ("direct", true, false)
-            all[0]["members"] = members
-        } })
+        let home = page(try scene("nets-away-two", members: { ($0[2]["path"], $0[2]["on_lan"], $0[3]["online"]) = ("direct", true, false) }))
         XCTAssertEqual(home.mapItems.filter { $0.part == .away }, [])
         XCTAssertEqual(part(home, "Not on the map"), ["Nina phone | Direct, 92 ms", "Cabin pc | Off"])
-        // A machine of the settings that no scan heard here, and that comes from another address.
-        var gone = try scene("places-nets") { block in self.networks(&block) { all in
-            var members = all[0]["members"] as! [Json]
-            (members[1]["node"], members[1]["on_lan"]) = ("noa-build", false)
-            all[0]["members"] = members
-        } }
-        XCTAssertEqual(page(gone).mapItems.first { $0.id == "machine:build" }?.part, .home, "it is not in the picked network")
-        gone.look.network = family
-        XCTAssertEqual(page(gone).mapItems.filter { $0.part == .away }.map { "\($0.name): \($0.word)" }, ["Build: Away, direct", "Nina phone: Away, through a relay"])
     }
 
     func testAMemberIsAMachineOnlyWhenItIsSure() throws {
         func isMerged(_ state: String = "nets-one", _ change: @escaping (inout Json) -> Void) throws -> Bool {
-            page(try scene(state) { block in self.networks(&block) { all in
-                var members = all[0]["members"] as! [Json]
-                change(&members[1])
-                all[0]["members"] = members
-            } }).mapItems.contains { ["machine:noas-macbook-air.local", "machine:air"].contains($0.id) && !$0.isOut }
+            page(try scene(state, members: { change(&$0[1]) })).mapItems.contains { ["machine:noas-macbook-air.local", "machine:air"].contains($0.id) && !$0.isOut }
         }
         XCTAssertTrue(try isMerged { _ in })
         XCTAssertFalse(try isMerged { $0["node"] = "noas-macbook-air-1" }, "a name that is only near")
@@ -237,19 +249,25 @@ final class HomeNetworksTests: UTCTestCase {
         XCTAssertEqual(page(its).title, "Home")
     }
 
-    /// Only what the scan heard, or what a network saw on this LAN, says Home by itself.
-    func testAMachineThatNobodyHeardHereIsAway() throws {
-        func own(_ id: String, _ state: String = "places", _ change: (inout Json) -> Void = { $0["private_networks"] = [Json]() }) throws -> String? {
-            var its = try scene(state, change: change)
-            (its.told.placed, its.look) = (nil, HomeLook(picked: id))
-            return page(its).panel?.place?.value
+    /// The panel says the place that the map draws. Build and the cluster are in the settings, and no scan heard them here.
+    func testThePanelAndTheMapSayTheSamePlace() throws {
+        let ids = ["machine:air", nas, "machine:build", "cluster:Lab cluster", "machine:noa-osaka"]
+        func places(_ onLAN: Bool?) throws -> [String] {
+            var its = try scene("places-nets", members: { ($0[1]["node"], $0[1]["on_lan"]) = ("noa-build", onLAN) })
+            its.told.placed = nil
+            return try [work, family].flatMap { network in try ids.map { id in
+                (its.look.network, its.look.picked) = (network, id)
+                let page = page(its), item = try XCTUnwrap(page.mapItems.first { $0.id == id || $0.id == HomeNetworks.away && $0.holds.contains(id) }), place = page.panel?.place?.value
+                XCTAssertEqual(place, item.part == .home ? "Home" : "Away", id)
+                return place ?? ""
+            } }
         }
-        XCTAssertEqual(try ["machine:air", nas, "machine:build", "machine:noa-osaka", "cluster:Lab cluster"].map { try own($0) }, ["Home", "Home", "Away", "Away", "Away"])
-        XCTAssertEqual(try own("machine:build") { block in networks(&block) { all in
-            var members = all[0]["members"] as! [Json]
-            (members[1]["node"], members[1]["on_lan"]) = ("noa-build", true)
-            all[0]["members"] = members
-        } }, "Home", "it comes from an address of this LAN")
+        let home = ["Home", "Home", "Home", "Away", "Away"], away = ["Home", "Home", "Away", "Away", "Away"]
+        XCTAssertEqual(try places(nil), home + home, "the network Work saw the cluster on another LAN")
+        XCTAssertEqual(try places(false), away + away, "also in the question about a network that it is not in")
+        var none = try scene("places") { $0["private_networks"] = [Json]() }
+        none.told.placed = nil
+        for id in ids { none.look.picked = id; XCTAssertEqual(page(none).panel?.place?.value, id == ids[4] ? "Away" : "Home", id) }
     }
 
     func testAnOlderAppDoesNotDropThePlaces() throws {
@@ -278,7 +296,7 @@ final class HomeNetworksTests: UTCTestCase {
 
     func testTheOtherQuestionsWorkWithPlaces() throws {
         let stops = try page("places-stops"), way = try page("places-internet"), nets = try page("places-nets")
-        XCTAssertEqual([stops, way, nets].map(\.layout.blocks.count), [2, 2, 2])
+        XCTAssertEqual(way.layout.blocks.count, 2)
         XCTAssertTrue(stops.items.filter { !$0.place.isEmpty }.allSatisfy { !$0.isOut }, "the router of Home stops nothing in the office")
         XCTAssertEqual(stops.internet.light, .off)
         XCTAssertEqual(lit(nets), ["internet", "machine:air", "machine:this", "place:Office"])

@@ -110,10 +110,13 @@ struct HomeNetworks: Equatable, Sendable {
     /// The network that this Mac sees a place through. Empty when it was seen in none.
     func through(_ items: [HomeItem]) -> String { all.first { net in items.contains { isIn($0, net) } }.map { "Seen through \($0.name)" } ?? "" }
 
-    /// True for this LAN, false for another one, nil when no network says it.
-    func isNear(_ id: String) -> Bool? {
-        let says = (member[id] ?? [:]).values.compactMap(\.onLAN)
-        return says.contains(true) ? true : says.first
+    /// The map and the panel ask only this. Away is a rented server, a device that only a network knows, and what a network saw on another LAN while no scan hears it here.
+    /// A machine that nobody heard is at home: there the map draws it.
+    func isAway(_ item: HomeItem) -> Bool {
+        if item.part == .server || item.thing?.flag("alive") != nil { return true }
+        let says = ([item.id] + item.holds).flatMap { (member[$0] ?? [:]).values.compactMap(\.onLAN) }
+        if says.contains(true) { return false }
+        return item.id.hasPrefix(Self.peer) || says.contains(false) && (item.isOld || item.thing?.text("address") == nil)
     }
 
     /// The names of what comes from the same public address. The address itself never leaves the CLI.
@@ -130,6 +133,11 @@ struct HomeNetworks: Equatable, Sendable {
 
     /// What the map says of each thing now: who is in the picked network, and where the others are. A network without readable members says it of nobody.
     func draw(_ items: [HomeItem], in net: Network, now: Date) -> [HomeItem] {
+        let items = items.map { item in
+            var item = item
+            if item.part == .home, item.place.isEmpty, isAway(item) { item.part = .away }
+            return item
+        }
         guard net.hasMembers else { return items }
         let canSayNone = all.allSatisfy { $0.hasMembers || ["off", "signed_out"].contains($0.state) }
         return items.map { item -> HomeItem in
@@ -137,21 +145,21 @@ struct HomeNetworks: Equatable, Sendable {
             if [.router, .point].contains(item.part) { return item }
             let others = all.filter { $0.id != net.id && isIn(item, $0) }.map(\.name)
             guard isIn(item, net) else {
-                (item.isOut, item.light) = (true, .off)
+                (item.isOut, item.light, item.short) = (true, .off, "Not in it")
                 item.word = others.count > 1 ? "Only in \(others.count) others" : others.first.map { "Only in \($0)" } ?? (canSayNone ? "In no network" : "Not in \(net.name)")
                 return item
             }
             item.more = others.isEmpty ? "" : "Also in \(others.count > 1 ? "\(others.count) more" : others[0])"
             guard let one = member[item.id]?[net.id] else {
-                (item.word, item.light) = ("\(item.holds.filter { member[$0]?[net.id]?.online == true }.count) of \(item.holds.count) up", net.isOn ? .up : .off)
+                item.short = "\(item.holds.filter { member[$0]?[net.id]?.online == true }.count) of \(item.holds.count)"
+                (item.word, item.light) = ("\(item.brief) up", net.isOn ? .up : .off)
                 return item
             }
-            (item.word, item.light) = (Self.word(one, now: now), one.online && net.isOn ? .up : .off)
-            // Its place at home is empty: the scan did not hear it, and it comes from another address.
-            if item.part == .home, item.place.isEmpty, one.online, one.onLAN == false, item.isOld || item.thing?.text("address") == nil { (item.part, item.word) = (.away, Self.awayWord(one)) }
+            (item.word, item.light) = (item.part == .away && one.online ? Self.awayWord(one) : Self.word(one, now: now), one.online && net.isOn ? .up : .off)
+            item.short = one.isThisMac || item.part == .away ? nil : !one.online ? "Off" : one.path != "direct" ? "Relay" : one.rttMS == nil ? "Direct" : String(item.word.dropFirst("Direct, ".count))
             return item
         } + peers.compactMap { item in
-            guard item.part == .away, let one = member[item.id]?[net.id], one.online, one.onLAN != true else { return nil }
+            guard item.part == .away, isAway(item), let one = member[item.id]?[net.id], one.online else { return nil }
             var item = item
             item.word = Self.awayWord(one)
             return item
@@ -162,7 +170,7 @@ struct HomeNetworks: Equatable, Sendable {
     func lit(_ items: [HomeItem], in net: Network) -> Set<String> {
         guard net.isOn || net.hasMembers else { return [] }
         let on = items.filter { item in item.id == Thing.thisMac || ([item.id] + item.holds).contains { member[$0]?[net.id]?.online == true } }
-        return Set(on.map(\.id) + on.filter { !$0.place.isEmpty }.map { HomeLayout.placeID + $0.place } + ["internet"])
+        return Set(on.map(\.id) + on.filter { !$0.place.isEmpty }.map { HomeLayout.placeID + $0.place } + ["internet"] + (on.contains { $0.part == .away } ? [Self.away] : []))
     }
 
     /// `drawn`: the IDs that stand on the map.

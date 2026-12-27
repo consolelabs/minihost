@@ -24,8 +24,8 @@ extension HomeItem {
     /// Two have room beside the internet, more are one tile with their number.
     private static func away(_ all: [HomeItem]) -> [HomeItem] {
         if all.count <= 2 { return all }
-        let direct = all.filter { $0.word.hasSuffix("direct") }.count
-        var tile = HomeItem(id: HomeNetworks.away, name: "\(all.count) away", sign: Set(all.map(\.sign)).count == 1 ? all[0].sign : .any, part: .away, word: direct == all.count ? "All direct" : direct == 0 ? "All through a relay" : "\(direct) direct, \(all.count - direct) relay")
+        let direct = all.filter { $0.word.hasSuffix("direct") }.count, its = all.filter { !$0.isOut }.count
+        var tile = HomeItem(id: HomeNetworks.away, name: "\(all.count) away", sign: Set(all.map(\.sign)).count == 1 ? all[0].sign : .any, part: .away, word: its < all.count ? "\(its) of \(all.count) in it" : direct == all.count ? "All direct" : direct == 0 ? "All through a relay" : "\(direct) direct, \(all.count - direct) relay")
         tile.holds = all.map(\.id)
         return [tile]
     }
@@ -47,6 +47,7 @@ extension HomeItem {
             // What nobody read now is not down.
             let read = same.filter { !$0.isOld && $0.word != "Not read" }.count, unread = same.count - read
             let bad = same.filter { $0.light == .warn }.count, up = same.filter { $0.light == .up || $0.light == .busy }.count
+            tile.short = "\(up) of \(same.count)"
             if bad > 0 { (tile.light, tile.word) = (.warn, "\(bad) need\(bad == 1 ? "s" : "") a look") }
             else if same.allSatisfy(\.word.isEmpty) { (tile.light, tile.word) = (.off, "") }
             else if read == 0 { (tile.light, tile.word) = (.off, "Not read") }
