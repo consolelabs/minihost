@@ -427,6 +427,11 @@ Draws the map of the settings with what is true now: machines, disks, ports, sys
 
 - Flags: `--ascii` (default), `--json`, `--dot`, `--peers`, `--no-network` (skip live WAN/DNS/mesh/tunnel collection), `--speed-test` (run opt-in `/usr/bin/networkQuality -c` and refresh the 6h cache), `--system <id>`.
 - Exit codes: `0` all edges healthy, network checks green, and every isolation rule kept; `1` degraded node/edge, degraded DNS/WAN/tunnel, or stale speed cache; `2` probe/parse error, also a router that gave nothing (blind mesh). A bad page of the router is asked for once more after 3 seconds. A router that is not set up on this host changes no exit code. `dot_not_read` and `dnssec_not_read` say that the setting came back empty, so `false` is not "off".
+- `network.private_networks` lists the private networks of this Mac. Each has `id` (stays the same, names nobody), `kind` (`tailscale`, `wireguard`, `vpn`), `name`, `state` (`on`, `off`, `signed_out`, `unread`), `clients` (of Tailscale: `homebrew`, `app`), `members`, `members_readable`, `is_way_out` and `read_at`.
+  - A client of Tailscale that does not run has no entry. One tailnet in both clients is one entry. `name` is the one of the organisation. A name with an e-mail address or a network address in it is never told: a tailnet is `Personal` then, a VPN is `VPN`, and a member is `Device`. Two with one name get a number, as in `Personal 2`.
+  - A member has `id` (stays the same, also when two have one name), `node`, `is_this_mac`, `online`, `path` (`direct`, `relay`), `rtt_ms`, `last_seen` and `os`. `on_lan` says if it comes from this LAN, and is left out when its way does not say it. `same_spot` names the members that come from the same public address. No address of a member is told there. Rented exit nodes are no members.
+  - WireGuard and VPN apps come from `scutil --nc list`, so their members cannot be read. No program of their maker is called.
+- `network.way_out` is `own`, `private` (one network has `is_way_out`) or `not_known`, from the routes of this Mac only: a tunnel with more than three quarters of the public IPv4 addresses is the way out, one with less than a tenth is not. In between, with two tunnels and no sign whose route it is, or with a tunnel while a Tailscale client gives no answer, it is `not_known`.
 
 ### `minihost import`
 

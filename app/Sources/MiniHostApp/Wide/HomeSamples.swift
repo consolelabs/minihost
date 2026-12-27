@@ -12,6 +12,8 @@ import MiniHostCore
 ///   mode   the question that is picked, in the words of the switch
 ///   devices   the page "Devices at home": place (main, points, or the name of a point), search, picked, and what the router said: answer (a file of Fixtures), then error.
 ///             told is a device with another hardware address that had this name: like, name
+///   network   the ID of the private network that is picked
+///   placed   the place of a machine by its ID, empty is Home. told is what a machine is, by its ID
 ///   places, moved   the order of the machines on the map, and the name of the one that the person moved last
 ///   press   look or stop, as if the person pressed it
 @MainActor
@@ -42,11 +44,13 @@ enum HomeSamples {
         defer { try? FileManager.default.removeItem(at: folder) }
         let dir = "\(folder.path)/.local/state/minihost-app", places = words["places"] as? [String]
         var told = ThingsTold(hasLookedAround: !scene.answers.isEmpty)
-        told.places = places
+        (told.places, told.placed) = (places, words["placed"] as? [String: String])
+        for (id, kind) in words["told"] as? [String: String] ?? [:] { told.things[id] = ThingsTold.Word(kind: kind, isMine: true) }
         if let error = KeptFile<ThingsKept>.things(dir: dir).save(ThingsKept(home, told: told)) { throw error }
         if let error = KeptFile<ThingsTold>.told(dir: dir).save(told) { throw error }
         let store = ThingsStore(client: MinihostCLIClient(binaryPath: "/usr/bin/false", configPath: nil, home: folder.path), clock: { now })
         store.homeLook = HomeLook(picked: words["pick"] as? String, showsList: words["list"] as? Bool ?? false, showsGroups: words["groups"] as? Bool ?? false, mode: (words["mode"] as? String).flatMap(HomeMode.init) ?? .connections, only: words["only"] as? String, opened: words["open"] as? String)
+        store.homeLook.network = words["network"] as? String
         if let devices = words["devices"] as? [String: Any] { try draw(devices, of: state.fixtures, in: store, now: now) }
         if store.homeLook.showsGroups { store.devicesLook = nil }
         if let name = words["moved"] as? String, let places { store.homeLook.move(name, to: places, &told) }

@@ -46,6 +46,8 @@ func TestOSRunnerReadOnlyGuards(t *testing.T) {
 		{"mount writable", OSRunner{}, "env", []string{"/sbin/mount", "-uw", "/"}, true},
 		{"scutil get", OSRunner{}, "/usr/sbin/scutil", []string{"--get", "LocalHostName"}, false},
 		{"scutil dns", OSRunner{}, "/usr/sbin/scutil", []string{"--dns"}, false},
+		{"scutil vpn list", OSRunner{}, "/usr/sbin/scutil", []string{"--nc", "list"}, false},
+		{"scutil vpn start", OSRunner{}, "/usr/sbin/scutil", []string{"--nc", "start", "Work"}, true},
 		{"scutil set", OSRunner{}, "/usr/sbin/scutil", []string{"--set", "LocalHostName", "x"}, true},
 		{"scutil prompt", OSRunner{}, "/usr/sbin/scutil", nil, true},
 		{"brew upgrade", OSRunner{}, "/opt/homebrew/bin/brew", []string{"upgrade"}, true},

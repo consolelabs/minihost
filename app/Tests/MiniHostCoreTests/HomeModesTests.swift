@@ -40,6 +40,22 @@ final class HomeModesTests: XCTestCase {
     private let around = "Goes on: The internet and the Wi-Fi."
     private let gap = "Not read: Ports of other users and of macOS, What stands behind the site wiki.noa.home"
 
+    /// A full disk and a router that nobody asked: each page says its own, so none of the two is lost.
+    func testTheDiskHidesNoOtherSentence() throws {
+        let home = try home("way-in"), asks = "The router is not connected, so nobody asked it for its ways in."
+        var map = try XCTUnwrap(home.map)
+        func foot(_ mode: HomeMode, moved: Bool = false) -> HomeFoot? {
+            var look = HomeLook(picked: nil, mode: mode), told = ThingsTold(hasLookedAround: true)
+            if moved { look.move("Attic NAS", to: ["x"], &told) }
+            return HomePage(home.things, told: told, map: map, mapTrack: nil, look: look, now: home.now).foot
+        }
+        map.disks = [try read(["id": "internal", "volume": "/", "mount": "/", "tier": "hot", "bus": "NVMe", "link": "internal", "owners_enabled": true, "used_pct": 91, "ok": false])]
+        XCTAssertEqual(HomeMode.allCases.map { foot($0) }, HomeMode.allCases.map { $0 == .internet ? .more(asks) : .disk("Studio mini: the disk is 91% full") })
+        XCTAssertEqual(foot(.connections, moved: true), .bar("Attic NAS stays here now", .putBack), "what the person just did goes first")
+        map.disks = []
+        XCTAssertEqual([foot(.internet), foot(.connections)], [.more(asks), nil])
+    }
+
     func testWideWayIn() throws {
         let home = try home("way-in"), page = page(home)
         XCTAssertTrue(page.hasModes, "also without the router")

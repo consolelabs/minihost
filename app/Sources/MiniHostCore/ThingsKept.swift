@@ -69,6 +69,8 @@ public struct ThingsTold: Codable, Equatable, Sendable {
     }
     /// The machines on the map in the order in which the person put them. Nil: nobody moved one.
     public var places: [String]?
+    /// The place of a machine by its ID, when the person said one. Empty is Home.
+    public var placed: [String: String]?
     public init(hasLookedAround: Bool = false, things: [String: Word] = [:]) { (self.hasLookedAround, self.things) = (hasLookedAround, things) }
 }
 
@@ -95,9 +97,9 @@ extension ThingsKept: KeptContent {
 }
 
 extension ThingsTold: KeptContent {
-    public static var newest: Int { 2 }
-    /// An older app would drop the names of the devices when it saves. Without a name it can still read the file.
-    public var form: Int { devices.isEmpty ? 1 : 2 }
+    public static var newest: Int { 3 }
+    /// An older app would drop the names of the devices, and the places, when it saves. Without one it can still read the file.
+    public var form: Int { placed != nil ? 3 : devices.isEmpty ? 1 : 2 }
 }
 
 /// One small file of the app in `~/.local/state/minihost-app`, for this user only. It is always the old one or the new one, never a half.

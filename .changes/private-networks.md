@@ -1,0 +1,4 @@
+- app: Home has a fourth question, "Private networks": who is in which Tailscale network, WireGuard tunnel or VPN, who is away, and which way this Mac goes to the internet.
+- app: a machine can stand in another place, such as an office. Say it in its panel under "Place", and the map shows each place on its own.
+- app: the panel of a cluster lists its machines.
+- cli: `topology --json` has `private_networks` and `way_out` in the block `network`.

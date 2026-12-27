@@ -142,7 +142,7 @@ final class ThingsKeptTests: XCTestCase {
         XCTAssertThrowsError(try told.tell { $0.hasLookedAround = true }.get())
         XCTAssertTrue(FileManager.default.fileExists(atPath: told.path + "/x"))
         try FileManager.default.removeItem(atPath: told.path)
-        let newer = #"{"schema_version":3,"content":{"words":[]}}"#
+        let newer = #"{"schema_version":4,"content":{"words":[]}}"#
         try newer.write(toFile: told.path, atomically: true, encoding: .utf8)
         XCTAssertThrowsError(try told.tell { $0.hasLookedAround = true }.get())
         XCTAssertEqual(try String(contentsOfFile: told.path, encoding: .utf8), newer)

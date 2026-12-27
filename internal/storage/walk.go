@@ -86,9 +86,13 @@ func (e Env) look(path string, dev uint64, isMine bool) (r root, why string, ok 
 	if strings.HasPrefix(path, e.Home+"/") {
 		at = e.Home // a link above the home folder is not of this person
 	}
+	home, _ := os.Stat(e.Home)
 	var fi fs.FileInfo
 	for _, name := range strings.Split(strings.Trim(strings.TrimPrefix(path, at), "/"), "/") {
 		at = filepath.Join(at, name)
+		if !e.FullAccess && isGuarded(at, e.Home) { // the settings wrote the home folder in another way
+			return root{path: path}, NoAccess, true
+		}
 		var err error
 		if fi, err = os.Lstat(at); errors.Is(err, fs.ErrPermission) {
 			return root{path: path}, e.denied(err), true
@@ -98,7 +102,9 @@ func (e Env) look(path string, dev uint64, isMine bool) (r root, why string, ok 
 		if fi.Mode()&fs.ModeSymlink != 0 {
 			return root{path: path}, IsLink, true
 		}
-		at = onDisk(at, fi)
+		if at = onDisk(at, fi); home != nil && os.SameFile(home, fi) {
+			at = e.Home // the guarded folders are known by this name
+		}
 	}
 	s, isRead := statOf(fi)
 	if !isRead || !fi.IsDir() || s.dev != dev {
@@ -195,8 +201,11 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 		p.Holds = p.Holds || err != nil // a folder that is closed: its size stays in all the rest
 		for _, e := range list {
 			fi, err := e.Info()
-			if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
 				continue // gone since
+			} else if err != nil {
+				p.Holds = true
+				continue
 			}
 			s, ok := statOf(fi)
 			path := at + "/" + e.Name()
