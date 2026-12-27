@@ -1,7 +1,7 @@
 import Foundation
 
-/// The three questions that the map answers.
-public enum HomeMode: String, Sendable, CaseIterable { case connections = "Connections", stops = "If this stops", internet = "From the internet" }
+/// The questions that the map answers. The last one is there with a private network only.
+public enum HomeMode: String, Sendable, CaseIterable { case connections = "Connections", stops = "If this stops", internet = "From the internet", networks = "Private networks" }
 
 extension HomePanel {
     /// A service is picked: what it is for, where it opens, what it needs, and who uses it. A part without content is not there.
@@ -76,6 +76,7 @@ public struct HomeMarks: Equatable, Sendable {
         let shelves = items.filter { layout.places[$0.id] != nil && !$0.apps.isEmpty }, isApp = picked.map { id in shelves.contains { item in item.apps.contains { $0.key(on: item.id) == id } } } ?? false
         var wanted = isApp ? [picked!] : [], pairs: [HomeLinks.Link] = []
         switch mode {
+        case .networks: return
         case .stops:
             guard let picked else { return }
             let (sure, guess) = links.stops(with: picked), gone = sure.union(guess)

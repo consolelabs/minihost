@@ -17,6 +17,7 @@ extension HomeItem {
         let away = its.filter(\.isAway).count, up = its.filter { $0.light == .up || $0.light == .busy }.count, all = its.count
         var item = HomeItem(id: thing.id, name: thing.name, sign: .lab, word: "\(up) of \(all) up")
         if away > 0 { (item.light, item.word) = (.warn, "\(away) of \(all) \(away == 1 ? "is" : "are") away") } else if up == 0 { (item.light, item.word) = (.off, "Not read") }
+        item.short = "\(up) of \(all)"
         (item.thing, item.isOld, item.hangsOn, item.kind) = (thing, its.allSatisfy(\.isOld), guess, "Cluster")
         item.holds = its.sorted { ($0.name.compare($1.name, options: .numeric), $0.id) < ($1.name.compare($0.name, options: .numeric), $1.id) }.map(\.id)
         item.first = its.map(\.first).min() ?? .distantPast
@@ -42,7 +43,11 @@ extension HomePanel {
             let isAllRead = up + away.count == its.count, needs = "It needs \(agree) to agree", most = up - agree
             text = most >= 0 ? "It still works. \(needs), so \(most == 0 ? "no" : "\(most)") more may go." : isAllRead ? "\(needs), and only \(up) \(up == 1 ? "is" : "are") up." : "\(needs). Not all of them were read."
         }
-        return HomePanel(item, text: text, parts: [Part("On the whole map", words: "It is one sign: three machines and the number \(its.count).")],
+        let list = its.map { one -> Row in
+            let jobs = one.thing?.number("running_jobs", now: now).map { Int($0) }
+            return Row(id: one.id, name: one.name, value: one.light != .up && one.light != .busy ? one.word : jobs.map { $0 == 0 ? "Free" : HomeWords.many($0, "job", "jobs") } ?? one.word, opens: one.id)
+        }
+        return HomePanel(item, text: text, parts: [Part("Machines", list: list, count: list.count, limit: 5), Part("On the whole map", words: "It is one sign: three machines and the number \(its.count).")],
                          lines: [Line(name: "Up", value: "\(up)")] + (jobs.isEmpty ? [] : [Line(name: "Busy now", value: "\(jobs.filter { $0 > 0 }.count)")]),
                          button: away.first.map { Button(title: "Look at \($0.name)", pick: $0.id) })
     }

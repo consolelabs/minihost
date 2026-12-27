@@ -22,12 +22,12 @@ public struct HomeBox: Equatable, Sendable {
 }
 
 public struct HomeCable: Equatable, Sendable {
-    /// `line`: a cable. `air`: Wi-Fi. `far`: over the internet. `hot`: a way in from the internet, which is always a guess.
-    public enum Look: Sendable { case line, air, far, hot }
+    /// `line`: a cable. `air`: Wi-Fi. `far`: over the internet. `net`: a private network. `hot`: a way in from the internet, which is always a guess.
+    public enum Look: Sendable { case line, air, far, net, hot }
     public let to: String
-    public fileprivate(set) var look: Look
+    public internal(set) var look: Look
     /// It is from before: the router or the machine gives no answer.
-    public let isPale: Bool
+    public internal(set) var isPale: Bool
     /// The line goes straight from one to the next.
     public fileprivate(set) var points: [HomeSpot]
     /// Stands on a lit cable.
@@ -48,10 +48,15 @@ public struct HomeLayout: Equatable, Sendable {
     public static let width = 839.0, sky = 66.0
     /// The side panel, and what is left for the map beside it: 12 at the edge of the window, 16 between the two.
     public static let panel = 280.0, near = width - panel - 28
-    public private(set) var scale = 1.0, icon = 30.0, gap = 8.0
+    public internal(set) var scale = 1.0, icon = 30.0, gap = 8.0
     /// Where the card below the map starts.
-    public private(set) var height = 720.0
-    public private(set) var places: [String: HomePlace] = [:], cables: [HomeCable] = [], internet: HomePlace?
+    public internal(set) var height = 720.0
+    public internal(set) var places: [String: HomePlace] = [:], cables: [HomeCable] = [], internet: HomePlace?
+    /// With two or more places, see HomePlaces. The tile says how many more there are.
+    public internal(set) var blocks: [HomeBlock] = [], tile: HomeBox?
+    var hasShelves = true
+    /// The machines have less room than their words need, so all of them say their state in the short form.
+    public internal(set) var isShort = false
     /// The end of the cable that is out.
     public private(set) var plug: HomeSpot?
 
@@ -137,14 +142,14 @@ public struct HomeLayout: Equatable, Sendable {
         places[item.id] = HomePlace(foot: HomeSpot(x, y), words: HomeBox(x: x - width / 2, y: y + (scale < 1 ? 3 : 5), width: width, height: hasRoom ? 50 : 34), side: .under)
     }
 
-    private func size(_ item: HomeItem) -> (w: Double, h: Double) { (item.shape.width * scale, item.shape.height * scale) }
+    func size(_ item: HomeItem) -> (w: Double, h: Double) { (item.shape.width * scale, item.shape.height * scale) }
 
     /// How wide "+5" is, behind the first four apps.
     public var more: Double { scale < 1 ? icon : 18 }
 
     /// The gray card with the first four apps, and with how many more there are. In the panel are all.
     public func shelf(_ item: HomeItem) -> HomeBox? {
-        guard let foot = places[item.id]?.foot, !item.apps.isEmpty else { return nil }
+        guard hasShelves, let foot = places[item.id]?.foot, !item.apps.isEmpty else { return nil }
         let count = Double(min(item.apps.count, 4)), width = count * icon + (count + 1) * gap + (item.apps.count > 4 ? more + gap : 0)
         return HomeBox(x: foot.x - width / 2, y: foot.y + (scale < 1 ? 38 : 41), width: width, height: icon + (scale < 1 ? 8 : 12))
     }
@@ -184,7 +189,7 @@ public struct HomeLayout: Equatable, Sendable {
     }
 
     /// Straight parts with round corners, `soft` of the boards.
-    private static func soft(_ way: [HomeSpot], _ radius: Double) -> [HomeSpot] {
+    static func soft(_ way: [HomeSpot], _ radius: Double) -> [HomeSpot] {
         var out = [way[0]]
         for i in 1 ..< way.count - 1 {
             let (a, b, c) = (way[i - 1], way[i], way[i + 1])

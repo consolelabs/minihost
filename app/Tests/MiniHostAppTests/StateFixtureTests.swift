@@ -18,6 +18,15 @@ final class StateFixtureTests: XCTestCase {
         }
     }
 
+    /// The pictures of the private networks and of the places show what their files say.
+    func testTheStatesOfNetworksAndPlacesDrawThem() throws {
+        for state in try StateFixture.all(in: Samples.folder) where state.name.hasPrefix("home-nets") || state.name.hasPrefix("home-places") {
+            let things = try state.store().things, words = try XCTUnwrap(state.raw["home"] as? [String: Any])
+            XCTAssertEqual([things.homeLook.mode.rawValue, things.homeLook.network], [words["mode"] as? String ?? "Connections", words["network"] as? String], state.name)
+            XCTAssertEqual(things.told.placed, words["placed"] as? [String: String], state.name)
+        }
+    }
+
     func testALogIsNeverStarted() {
         let text = NSWorkspace.shared.urlForApplication(toOpen: .plainText)
         for name in ["run.command", "run.sh", "run.app", "run", "RUN.LOG"] {

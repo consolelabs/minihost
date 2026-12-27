@@ -10,6 +10,7 @@ struct ThingPanel: View {
     var address: String?
     let pick: (String) -> Void
     let openAddress: (String) -> Void
+    var put: (String) -> Void = { _ in }
     let close: () -> Void
     @State private var says: String?
     /// Here and not in the part: ViewThatFits has two copies of each part.
@@ -50,28 +51,20 @@ struct ThingPanel: View {
                 .accessibilityLabel("Back to \(back.name)")
             }
             HStack(spacing: 12) {
-                if let app = panel.app { HomeAppIcon(app: app, size: 44).accessibilityHidden(true) } else { DeviceView(panel.item.sign, fit: 64, 46).opacity(panel.item.opacity).frame(width: 64, height: 46).accessibilityHidden(true) }
+                if panel.isList {} else if let app = panel.app { HomeAppIcon(app: app, size: 44).accessibilityHidden(true) } else { DeviceView(panel.item.sign, fit: 64, 46).opacity(panel.item.opacity).frame(width: 64, height: 46).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(panel.item.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(t.ink1).lineLimit(2).padding(.trailing, 24)
                         .accessibilityAddTraits(.isHeader)
                     HomeWordLine(word: panel.item.word, light: panel.item.light, lines: 2)
                 }
             }
-            if !panel.text.isEmpty { paragraph(panel.text, t).padding(.top, 10) }
+            if !panel.text.isEmpty { paragraph(panel.text, t).padding(.top, panel.isList ? 2 : 10) }
             if !panel.acts.isEmpty { buttons.padding(.top, 11) }
             ForEach(panel.parts) { (part: HomePanel.Part) in
                 let key = [panel.item.id, panel.app?.name ?? "", part.id].joined(separator: " ")
                 HomePartView(part: part, isOpen: opened.contains(key), address: address, toggle: { () -> Void in opened.formSymmetricDifference([key]) }, pick: pick, openAddress: openAddress)
             }
-            if !panel.lines.isEmpty {
-                PanelTitle(title: "About")
-                PanelCard {
-                    ForEach(panel.lines, id: \.name) { (line: HomePanel.Line) in
-                        if line.name != panel.lines.first?.name { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 12) }
-                        PanelFact(line: line).padding(.horizontal, 12).padding(.vertical, 9)
-                    }
-                }
-            }
+            if !(panel.lines + panel.networks).isEmpty || panel.place != nil { PanelAbout(lines: panel.lines + panel.networks, place: panel.place, hint: panel.hint, put: put) }
             if let button = panel.button { SecondaryActionButton(title: button.title, primary: button.says != nil, isWide: true) { press(button) }.padding(.top, 11) }
         }
         .padding(18)
@@ -118,6 +111,8 @@ struct HomeWordsView: View {
     let width: Double
     /// A gray field under the name, for a thing that has no field of its own on the map.
     var isPicked = false, lines = 1
+    /// A third line, in the question about private networks.
+    var more = ""
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -129,6 +124,7 @@ struct HomeWordsView: View {
                 .frame(minHeight: 16)
                 .background { if isPicked { RoundedRectangle(cornerRadius: 5, style: .continuous).fill(t.subtleBG).padding(.horizontal, -7) } }
             HomeWordLine(word: word, light: light)
+            if !more.isEmpty { Text(more).font(.system(size: 12)).foregroundStyle(t.ink3).lineLimit(1).frame(minHeight: 16) }
         }
         .frame(width: width, alignment: Alignment(horizontal: edge, vertical: .top))
         .accessibilityElement(children: .combine)

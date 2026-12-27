@@ -463,7 +463,7 @@ final class HostStore: ObservableObject {
     }
 
     private func keep(_ report: CLITopologyReport) {
-        topology = report
+        topology = report.keeping(topology)
         offlineSince = NetworkTrouble.offlineSince(offlineSince, report)
     }
 

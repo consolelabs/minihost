@@ -130,7 +130,8 @@ struct HomePartView: View {
     var body: some View {
         let t = MHTheme(scheme), count = isOpen ? Int.max : part.limit
         VStack(alignment: .leading, spacing: 0) {
-            PanelTitle(title: part.title, count: part.count)
+            if !part.title.isEmpty { PanelTitle(title: part.title, count: part.count) } else { Color.clear.frame(height: 12) }
+            if !part.list.isEmpty { PanelRows(rows: Array(part.list.prefix(count)), pick: pick) }
             if !part.apps.isEmpty {
                 PanelCard {
                     ForEach(part.apps.prefix(count)) { (app: HomeApp) in
