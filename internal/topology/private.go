@@ -87,7 +87,11 @@ func parseVPNs(raw, at string) []PrivateNetwork {
 	out := []PrivateNetwork{}
 	for _, line := range strings.Split(raw, "\n") {
 		m := ncLineRe.FindStringSubmatch(line)
-		if m == nil || strings.Contains(strings.ToLower(line), "tailscale") { // its own client says more
+		if m == nil || strings.Contains(strings.ToLower(m[4]), "tailscale") { // its own client says more
+			continue
+		}
+		// The list has modems and the logins of a DSL line too.
+		if strings.HasPrefix(m[4], "PPP") && m[4] != "PPP:L2TP" && m[4] != "PPP:PPTP" {
 			continue
 		}
 		n := PrivateNetwork{ID: "vpn:" + strings.ToLower(m[2]), Kind: "vpn", Name: plainName(strings.TrimSpace(m[3]), "VPN", "VPN"), State: "off", Members: []NetworkMember{}, ReadAt: at}

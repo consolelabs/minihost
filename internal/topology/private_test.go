@@ -111,6 +111,7 @@ func TestPrivateNetworks(t *testing.T) {
 		"wireguard":                 {gone, gone, wire, lanRoutes, "wireguard Parents home on | own"},
 		"a VPN is the way out":      {gone, gone, nord, tunnel, "vpn Example VPN on out | private"},
 		"a VPN that is off":         {gone, gone, vpn("Disconnected", "com.example.vpn", "Example VPN"), lanRoutes, "vpn Example VPN off | own"},
+		"a modem is no VPN":         {gone, gone, "* (Disconnected)   0A1B2C3D-0000-4000-8000-000000000001 PPP --> USB ACM    \"USB board\"   [PPP:Modem]\n* (Connected)   0A1B2C3D-0000-4000-8000-000000000002 PPP --> L2TP    \"Office\"   [PPP:L2TP]\n", lanRoutes, "vpn Office on | own"},
 		"halves win over a default": {gone, gone, nord, "0/1 link#27 UCSg utun7\n128.0/1 link#27 UCSg utun7\ndefault 192.0.2.1 UGScg en1\n", "vpn Example VPN on out | private"},
 		"a tunnel of nobody":        {gone, gone, "", tunnel, "vpn VPN on out | private"},
 		"two tunnels: no guess":     {gone, gone, wire + nord, tunnel, "wireguard Parents home on | vpn Example VPN on | not_known"},
