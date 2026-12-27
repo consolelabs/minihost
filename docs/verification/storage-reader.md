@@ -24,7 +24,9 @@ All packages pass `go test -race ./...` too.
 
 ## On a real Mac
 
-The reader ran twice on one Mac with macOS 27.3, as a normal user without Full Disk Access. The whole measurement took 2:53 minutes at the lowest priority. Three groups were compared with `du -skx`: each matches within 0.1 percent. The log of macOS has no question for a permission from it in that time. After these runs the way sizes are added up changed in one point: a file with names in two places counts once. The kinds are simpler too, and a place that ran out of time gets more at the next try.
+The reader ran twice on one Mac with macOS 27.3, as a normal user without Full Disk Access. The whole measurement took 2:53 minutes at the lowest priority. Three groups were compared with `du -skx`: each matches within 0.1 percent. After these runs the way sizes are added up changed in one point: a file with names in two places counts once. The kinds are simpler too, and a place that ran out of time gets more at the next try.
+
+A later run on a real Mac had the log of macOS recorded live from start to end: the reader made no permission request. Three groups matched `du` within 0.1 percent, and `lsof` found a shell in folders with composed and with separate Vietnamese accents. This run was made with the version before git was removed.
 
 ## Negative control
 
