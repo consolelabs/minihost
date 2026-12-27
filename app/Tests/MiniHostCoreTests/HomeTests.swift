@@ -22,6 +22,7 @@ final class HomeTests: UTCTestCase {
     private func faults(_ layout: HomeLayout, _ items: [HomeItem]) -> [String] {
         var boxes = layout.places.map { (id: $0.key, what: "words", box: $0.value.words) }
         if let net = layout.internet { boxes.append(("internet", "words", net.words)) }
+        boxes += layout.blocks.map { ("the block \($0.name)", "words", $0.words) } + (layout.tile.map { [("the tile", "words", $0)] } ?? [])
         for item in items {
             if let shelf = layout.shelf(item) { boxes.append((item.id, "shelf", shelf)) }
             guard let foot = layout.places[item.id]?.foot else { continue }
@@ -104,6 +105,32 @@ final class HomeTests: UTCTestCase {
             }
             let map = HomeItem.map(all), what = all.map { "\($0.sign)\($0.apps.count)" }.joined(separator: " ")
             for isNear in [false, true] { XCTAssertEqual(faults(HomeLayout(map, isNear: isNear), map), [], "home \(number), near \(isNear): \(what)") }
+        }
+    }
+
+/// Places, and what stands beside the internet, in both questions. 12 machines need no scrolling with the title and three rows of 40 below the map.
+    func testPlacesAndNetworksCrossNothingAndFit() {
+        let splits = [(0, 0), (1, 0), (1, 1), (2, 1), (4, 3), (6, 0), (5, 5), (10, 1)]
+        for count in [1, 2, 3, 4, 5, 6, 8, 10, 12] {
+            for (a, b) in splits where a + b < count {
+                for (servers, away) in [(0, 0), (1, 1), (2, 0), (2, 2)] {
+                    for isNear in [false, true] {
+                        for isNets in [false, true] where isNets ? isNear : a > 0 && away == 0 {
+                            var items = home(count).filter { $0.part != .point && ($0.part != .server || servers == 2 || servers == 1 && $0.id == "far") }
+                            for (i, at) in items.indices.filter({ items[$0].part == .home && items[$0].id != Thing.thisMac }).enumerated() where i < a + b { items[at].place = i < a ? "Office" : "Cabin" }
+                            items += (0 ..< away).map { HomeItem(id: "away\($0)", name: "Phone", sign: $0 == 0 ? .phone : .book, part: .away) }
+                            let names = [("Home", "")] + (a > 0 ? [("Office", "Seen through Work")] : []) + (b > 0 ? [("Cabin", "")] : [])
+                            let layout = HomeLayout(items, places: names, hasTile: b > 0, isNear: isNear, hasThirdLine: isNets), wide = isNear ? HomeLayout.near : HomeLayout.width
+                            let what = "\(count) machines, \(a) and \(b) elsewhere, \(servers) servers, \(away) away, near \(isNear), networks \(isNets)"
+                            XCTAssertEqual(faults(layout, items), [], what)
+                            XCTAssertEqual(Set(layout.places.keys), Set(items.map(\.id)), what)
+                            XCTAssertTrue(layout.places.values.allSatisfy { $0.words.x >= 0 && $0.words.x + $0.words.width <= wide && $0.words.y + $0.words.height <= layout.height }, what)
+                            XCTAssertTrue(layout.cables.allSatisfy { $0.points.allSatisfy { (0 ... wide).contains($0.x) } }, what)
+                            XCTAssertLessThanOrEqual(layout.height + (isNets && a > 0 ? 0 : 145), 720 - 16, what)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -539,7 +566,7 @@ final class HomeTests: UTCTestCase {
         let panel = try XCTUnwrap(cluster(lab).panel)
         XCTAssertEqual(panel.text, "It still works. It needs 11 to agree, so 8 more may go.")
         XCTAssertEqual(panel.lines.map { "\($0.name) \($0.value)" }, ["Up 19", "Busy now 3"])
-        XCTAssertEqual(panel.parts.map { "\($0.title): \($0.words)" }, ["On the whole map: It is one sign: three machines and the number 20."])
+        XCTAssertEqual(panel.parts.map { "\($0.title): \($0.words)" }, ["Machines: ", "On the whole map: It is one sign: three machines and the number 20."])
         XCTAssertEqual([panel.button?.title, panel.button?.pick], ["Look at node-14", "machine:node-14"])
         func text(_ agree: String) throws -> String? { try cluster(lab) { $0.replacingOccurrences(of: #"{"name":"agree","value":11,"#, with: #"{"name":"\#(agree.isEmpty ? "x" : "agree")","value":\#(agree.isEmpty ? "11" : agree),"#) }.panel?.text }
         XCTAssertEqual(try text("19"), "It still works. It needs 19 to agree, so no more may go.")

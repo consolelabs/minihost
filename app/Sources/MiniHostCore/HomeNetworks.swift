@@ -160,7 +160,7 @@ struct HomeNetworks: Equatable, Sendable {
 
     /// The cables with a dotted line: to each member that is on, and the way to it.
     func lit(_ items: [HomeItem], in net: Network) -> Set<String> {
-        guard net.isOn else { return [] }
+        guard net.isOn || net.hasMembers else { return [] }
         let on = items.filter { item in item.id == Thing.thisMac || ([item.id] + item.holds).contains { member[$0]?[net.id]?.online == true } }
         return Set(on.map(\.id) + on.filter { !$0.place.isEmpty }.map { HomeLayout.placeID + $0.place } + ["internet"])
     }

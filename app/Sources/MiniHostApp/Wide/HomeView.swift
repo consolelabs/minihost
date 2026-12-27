@@ -226,7 +226,7 @@ struct HomeView: View {
         case .far, .net: [0.1, 5]
         case .hot: [0.1, 6]
         }
-        let ink = [.hot, .net].contains(cable.look) ? t.accent : cable.isPale ? t.deviceBody : t.devicePart
+        let ink = cable.look == .hot || cable.look == .net && !cable.isPale ? t.accent : cable.isPale ? t.deviceBody : t.devicePart
         return path.stroke(ink, style: StrokeStyle(lineWidth: cable.look == .hot ? 2 : 1.5, lineCap: .round, lineJoin: .round, dash: dash)).accessibilityHidden(true)
     }
 

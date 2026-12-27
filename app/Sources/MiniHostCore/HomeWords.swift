@@ -173,7 +173,7 @@ public struct HomePanel: Equatable, Sendable {
 
     init(_ item: HomeItem, now: Date) {
         let isMine = item.word != "Not yours", isGone = item.word.hasPrefix("Gone")
-        let wasTold = item.ask == nil && [.home, .away].contains(item.part) && (item.thing?.kind == "machine" || item.sign == .any) && item.id != Thing.thisMac && item.thing?.text("state") == nil
+        let wasTold = item.ask == nil && [.home, .away].contains(item.part) && (item.thing?.kind == "machine" || item.thing?.kind == "peer" && [.pc, .ai, .vps].contains(item.sign) || item.sign == .any) && item.id != Thing.thisMac && item.thing?.text("state") == nil
         self.item = item
         acts = !isMine ? [.putBack] : isGone ? [] : item.ask == .mine ? [.mine, .notMine] : item.ask == .kind || wasTold ? [.ai, .pc, .server, .other, .notMine] : []
         parts = item.ask == .mine ? [Part("Until you say it", words: "Mini Host does not look into it.")] : item.apps.isEmpty ? [] : [Part("Runs here", apps: item.apps.map { app in var app = app; app.opens = app.key(on: item.id); return app }, count: item.apps.count)]
@@ -330,7 +330,7 @@ public struct HomePage: Sendable {
         let stage = stand(drawn)
         let isNear = panel != nil && !showsList, blocks = [(name: "Home", detail: "")] + places.shown.map { name in (name: name, detail: networks.through(known.filter { $0.place == name })) }
         var layout = lab != nil ? HomeLayout(cluster: stage) : isOne || places.names.isEmpty && mode != .networks ? HomeLayout(stage, isNear: isNear, isOne: isOne) : HomeLayout(stage, places: blocks, hasTile: places.tile != nil, isNear: isNear, hasThirdLine: mode == .networks)
-        if mode == .networks, let network { layout.light(networks.lit(drawn, in: network)) }
+        if mode == .networks, let network { layout.light(networks.lit(drawn, in: network), isPale: !network.isOn) }
         (near, order) = (lab?.id, told.places)
         // On a page that is old as a whole nobody knows what is linked now.
         marks = isOld || isOne || showsList ? HomeMarks() : HomeMarks(links, mode, picked: panel == nil ? nil : look.picked, drawn, layout)

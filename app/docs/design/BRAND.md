@@ -128,6 +128,19 @@ The map showed 36 things and 30 of them were "Something new", so it scrolled for
 - **Order:** the person can drag a machine to another place in the row. The app keeps it, and the line at the bottom takes it back until the next press. It is only the drawing: no machine and no link changes.
 - **Lines:** 1.5 pt with round corners. Solid for a cable, dashed for Wi-Fi, dotted to a rented server. Paler when it is from before. No line touches a word, and a test checks that for 1 to 12 machines. That a machine hangs on the router is mostly a guess: the list says so, the map does not.
 - "If this stops" ends the line a little above the machine. "From the internet" lights the lines of the way in.
+- **"Private networks"** is the fourth question. It stands there only when this Mac has a Tailscale network, a WireGuard tunnel or a VPN. Its panel lists them, and the first one that is on is picked.
+  - Blue dotted lines go to the machines that are in the picked network and on now. The others are pale: "Only in Work", or "In no network". When the members of one network cannot be read, nobody knows that, so it says "Not in Family".
+  - A third line says "Also in Work". Services do not stand on this map, because the lines need their room.
+  - Who is not at home stands beside the internet: "Away, direct" or "Away, through a relay". More than two are one tile, "5 away". With rented servers there too, two stand in a row.
+  - Who is in a WireGuard tunnel or a VPN cannot be read. Only the line of this Mac is dotted then, and the panel says why. Nothing is guessed.
+  - "Way out" says only what the routes of this Mac say. No city, and nothing about another machine.
+  - The button at the corner of the list leads back to Connections.
+- **Places:** with one place the map is as above. A second one is there only when the person says so, in the panel of a machine under "Place". Then the title is "All places" and each place is a light gray block (corners of 14) with its name.
+  - Home has its router and its lines. Another place has neither, because nobody read them: only a dotted line from the internet, and "Seen through Work".
+  - Home and two more have room, in the order of their names. "3 more places" is a tile below them and opens the list.
+  - Services stand only in the panel, and the Wi-Fi points only in the list. In "Private networks" the card "Also at home" makes room too.
+  - A place is never guessed. What the scan of this home never heard says "Away", and "Seems to be in the same place as Print server" is only a hint.
+  - The panel of a cluster lists its machines, each with its state.
 - **The side panel** stands beside the map, never over a machine: 280 wide, at most as high as the page, 12 from the edge of the window, white with a thin line and a soft shadow. Its lists are the light gray cards.
   - A machine: its drawing, name and state, "Runs here" with one row for each service (sign, whole name, one short line that says what it is for), then "About".
   - A service, one level deeper, with a way back to its machine. A web server shows its addresses in groups by domain. A press opens one in place, with "Open in Browser". A rule for a whole domain (`*.name`) is no address, so it has no row.
@@ -135,7 +148,7 @@ The map showed 36 things and 30 of them were "Something new", so it scrolled for
 - **The picked machine** has a light gray field under its drawing, its words and its shelf. Never blue.
 - **A service without a logo** has the drawn line sign of its kind on a coloured tile, never a letter. When nobody knows the kind: a gray globe for an address, a gray gear for a service.
 
-The numbers are in `spots` of [wide-boards](wide-boards) and in `HomeLayout.swift`.
+The numbers are in `spots` of [wide-boards](wide-boards) and in `HomeLayout.swift`. Those of places and private networks are only in `HomePlaces.swift`, and they have no board.
 
 ## Words
 

@@ -90,11 +90,11 @@ extension HomeLayout {
         let wide = isNear ? Self.near : Self.width, isFramed = names.count > 1, x = (wide / 2).rounded(), left = isFramed ? (isNear ? 12.0 : 20) : 6, gap = 12.0
         hasShelves = false
         let groups = names.enumerated().map { i, one in items.filter { $0.part == .home && $0.place == (i == 0 ? "" : one.name) } }
-        func columns(_ rows: Int) -> [Int] { groups.enumerated().map { i, its in max(i == 0 && isFramed ? 2 : 1, (its.count + rows - 1) / rows) } }
+        func columns(_ rows: Int) -> [Int] { groups.map { max(1, ($0.count + rows - 1) / rows) } }
         var rows = 1
         while columns(rows).reduce(0, +) > (isNear ? 6 : 7), rows < 12 { rows += 1 }
-        // The name of a small place needs a little more than one column.
-        let count = columns(rows), weights = count.map { max(Double($0), isFramed ? 1.3 : 1) }, sides = isFramed ? 6.0 : 0
+        // The name of a small place needs a little more than one column, and Home has its router.
+        let count = columns(rows), weights = count.enumerated().map { i, one in max(Double(one), !isFramed ? 1 : i == 0 ? 2 : 1.3) }, sides = isFramed ? 6.0 : 0
         let pitch = (wide - 2 * left - gap * Double(names.count - 1) - 2 * sides * Double(names.count)) / weights.reduce(0, +)
         scale = min(rows > 1 || count.reduce(0, +) > 4 ? (isNear ? 0.6 : 0.72) : isNear ? 0.8 : 1, (pitch - 6) / 128)
         let router = items.first { $0.part == .router }, isPale = router?.isOld == true
@@ -109,19 +109,19 @@ extension HomeLayout {
         var y = Self.sky + 4
         for (i, item) in far.enumerated() {
             let from = i % 2 == 0 ? x + (i == 0 ? 92 : 12) : 4, to = i % 2 == 0 ? wide - 4 : x - 12, at = (from + to) / 2, width = min(150, to - from)
-            if i % 2 == 0, i > 0 { y += tall + 53 }
+            if i % 2 == 0, i > 0 { y += tall + 50 }
             let foot = y + 8 + tall
             places[item.id] = HomePlace(foot: HomeSpot(at, foot), words: HomeBox(x: at - width / 2, y: foot + 3, width: width, height: 34), side: .under)
             add(item.id, .far, [HomeSpot(x, y), HomeSpot(at, y), HomeSpot(at, foot - size(item).h + 2)], isPale: isPale || item.isOld)
         }
-        let turn = max(116, far.isEmpty ? 0 : y + tall + 52), top = turn + (isFramed ? 12 : 0)
+        let turn = max(116, far.isEmpty ? 0 : y + tall + 49), top = turn + (isFramed ? 12 : 0)
 
         // The blocks. All rows of machines stand at one height.
-        let high = HomeDeviceSize.router * scale, foot = top + (isFramed ? 10 : 4) + high, first = foot + 14, body = 78 * scale, words = hasThirdLine || rows == 1 ? 50.0 : 34, step = 12 + body + 3 + words + 8
+        let high = HomeDeviceSize.router * scale, foot = top + (isFramed ? 10 : 4) + high, first = foot + 14, body = 78 * scale, words = hasThirdLine || rows == 1 ? 50.0 : 34, above = rows > 2 ? 6.0 : 12, step = above + body + 3 + words + (rows > 2 ? 4 : 8)
         let used = max(1, groups.enumerated().map { i, its in (its.count + count[i] - 1) / count[i] }.max() ?? 1), bottom = first + Double(used) * step - 2
         var start = left
         for (i, its) in groups.enumerated() {
-            let width = weights[i] * pitch + 2 * sides, middle = start + width / 2, edge = start + 3, inside = weights[i] * pitch / Double(count[i])
+            let width = weights[i] * pitch + 2 * sides, middle = start + width / 2, edge = isFramed ? start + 3 : start, inside = weights[i] * pitch / Double(count[i])
             if isFramed {
                 let isHome = i == 0
                 blocks.append(HomeBlock(name: names[i].name, detail: names[i].detail, box: HomeBox(x: start, y: top, width: width, height: bottom - top),
@@ -136,7 +136,7 @@ extension HomeLayout {
             }
             for (n, item) in its.enumerated() {
                 let row = n / count[i], inRow = min(count[i], its.count - row * count[i]), bus = first + Double(row) * step
-                let at = HomeSpot(middle + (Double(n % count[i]) - Double(inRow - 1) / 2) * inside, bus + 12 + body)
+                let at = HomeSpot(middle + (Double(n % count[i]) - Double(inRow - 1) / 2) * inside, bus + above + body)
                 places[item.id] = HomePlace(foot: at, words: HomeBox(x: at.x - inside / 2 + 3, y: at.y + 3, width: inside - 6, height: words), side: .under)
                 if i > 0 { continue } // nobody read what a machine hangs on in another place
                 let down = row == 0 ? [] : [HomeSpot(edge, first), HomeSpot(edge, bus)]
@@ -148,9 +148,9 @@ extension HomeLayout {
         height = bottom + (hasTile ? 48 : 8)
     }
 
-    /// The dotted lines of a private network. All others step back.
-    mutating func light(_ ids: Set<String>) {
-        for i in cables.indices { if ids.contains(cables[i].to) { cables[i].look = .net } else { cables[i].isPale = true } }
+    /// The dotted lines of a private network. All others step back. Pale ones are from the last good answer.
+    mutating func light(_ ids: Set<String>, isPale: Bool) {
+        for i in cables.indices { if ids.contains(cables[i].to) { (cables[i].look, cables[i].isPale) = (.net, isPale) } else { cables[i].isPale = true } }
         cables = cables.filter { $0.look != .net } + cables.filter { $0.look == .net }
     }
 }
