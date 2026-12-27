@@ -43,10 +43,11 @@ struct PanelRows: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(scheme)
+        let t = MHTheme(scheme), picked = rows.firstIndex { $0.isPicked == true } ?? -2
         PanelCard {
-            ForEach(rows) { (row: HomePanel.Row) in
-                if row.id != rows.first?.id { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 12) }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, row: HomePanel.Row) in
+                // The lines beside the chosen row go away.
+                if i > 0 { Rectangle().fill([i, i - 1].contains(picked) ? .clear : t.hairline).frame(height: 1).padding(.leading, 12) }
                 if let id = row.opens { Button { pick(id) } label: { line(row, t) }.buttonStyle(.plain).accessibilityAddTraits(row.isPicked == true ? .isSelected : []) } else { line(row, t).accessibilityElement(children: .combine) }
             }
         }
