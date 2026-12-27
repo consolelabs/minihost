@@ -21,7 +21,7 @@ enum HomeText {
         CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): fonts[isName ? 1 : 0]])), nil, nil, nil)
     }
     #else
-    private static func width(_ text: String, isName: Bool) -> Double { Double(text.count) * (isName ? 8 : 7) } // on Linux nothing is drawn
+    private static func width(_ text: String, isName: Bool) -> Double { Double(text.count) * (isName ? 8 : 6) } // on Linux nothing is drawn
     #endif
 }
 
