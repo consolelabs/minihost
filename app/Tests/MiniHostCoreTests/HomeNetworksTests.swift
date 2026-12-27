@@ -237,6 +237,21 @@ final class HomeNetworksTests: UTCTestCase {
         XCTAssertEqual(page(its).title, "Home")
     }
 
+    /// Only what the scan heard, or what a network saw on this LAN, says Home by itself.
+    func testAMachineThatNobodyHeardHereIsAway() throws {
+        func own(_ id: String, _ state: String = "places", _ change: (inout Json) -> Void = { $0["private_networks"] = [Json]() }) throws -> String? {
+            var its = try scene(state, change: change)
+            (its.told.placed, its.look) = (nil, HomeLook(picked: id))
+            return page(its).panel?.place?.value
+        }
+        XCTAssertEqual(try ["machine:air", nas, "machine:build", "machine:noa-osaka", "cluster:Lab cluster"].map { try own($0) }, ["Home", "Home", "Away", "Away", "Away"])
+        XCTAssertEqual(try own("machine:build") { block in networks(&block) { all in
+            var members = all[0]["members"] as! [Json]
+            (members[1]["node"], members[1]["on_lan"]) = ("noa-build", true)
+            all[0]["members"] = members
+        } }, "Home", "it comes from an address of this LAN")
+    }
+
     func testAnOlderAppDoesNotDropThePlaces() throws {
         let file = KeptFile<ThingsTold>.told(dir: FileManager.default.temporaryDirectory.appendingPathComponent("told-\(UUID().uuidString)").path)
         defer { try? FileManager.default.removeItem(atPath: file.dir) }

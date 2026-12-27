@@ -125,7 +125,8 @@ struct HomeView: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(page.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityHidden(true)
-                    Text(groups?.subtitle ?? page.subtitle).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1)
+                    // Four questions leave less room beside them.
+                    Text(groups?.subtitle ?? page.subtitle).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(groups == nil && page.modes.count > 3 ? 2 : 1)
                 }
             }
             .frame(minWidth: 100, alignment: .leading)

@@ -159,6 +159,7 @@ func TestMembersOfANetwork(t *testing.T) {
 		"near 198.51.100.21 192.0.2.40:41641", "far 198.51.100.22 192.0.3.9:1", "farther 198.51.100.23 192.0.3.9:2", "relayed 198.51.100.24", "asleep 198.51.100.25 off",
 		"other-lan 198.51.100.26 10.9.8.7:1", "behind 198.51.100.27 203.0.113.42:1", "rented.mullvad 198.51.100.28")
 	st = strings.Replace(st, "rented.mullvad."+family, "rented.mullvad.ts.net", 1)
+	st = strings.Replace(st, `"Peer":{`, `"Peer":{"guest":{"DNSName":"guest.example.ts.net.","ShareeNode":true,"TailscaleIPs":["198.51.100.29"]},`, 1)
 	all, _, raw := networksOf(t, gone, st, "", strings.ReplaceAll(lanRoutes, "en1", testCfg(t).Host.LANInterface)) // the fake answers only the pings of the app
 	got := []string{}
 	for _, m := range all[0].Members {
