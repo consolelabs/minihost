@@ -211,7 +211,7 @@ public struct HomeLinks: Equatable, Sendable {
         guard let router else { return }
         flows.insert(Link(from: Self.internet, to: router.id, isGuess: false))
         flows.insert(Link(from: Self.wifi, to: router.id, isGuess: true))
-        for id in items.filter({ $0.part == .home && $0.id != Thing.thisMac && $0.sign != .ups }).map(\.id) + names.keys.filter({ $0.hasPrefix("site:") }) { flows.insert(Link(from: id, to: router.id, isGuess: true)) }
+        for id in items.filter({ $0.part == .home && $0.place.isEmpty && $0.id != Thing.thisMac && $0.sign != .ups }).map(\.id) + names.keys.filter({ $0.hasPrefix("site:") }) { flows.insert(Link(from: id, to: router.id, isGuess: true)) }
         for item in items where item.part == .server { flows.insert(Link(from: item.id, to: Self.internet, isGuess: true)) }
     }
 

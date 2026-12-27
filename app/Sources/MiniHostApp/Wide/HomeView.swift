@@ -28,10 +28,10 @@ struct HomeView: View {
             .overlay(alignment: .bottom) { if page.state != .noHelper { foot(page, isMap: !page.showsList && groups == nil, t) } }
             .overlay(alignment: .topTrailing) {
                 if let panel = page.panel {
-                    let close = { () -> Void in things.homeLook.pick(nil) }
+                    let close = { () -> Void in things.homeLook.close() }, put = { (name: String) -> Void in place { $0.put(panel.item, in: name, own: panel.place?.own ?? "", &$1) } }
                     Group {
-                        if panel.item.isCluster, !panel.lines.isEmpty { ClusterPanel(panel: panel, pick: pick, close: close) }
-                        else { ThingPanel(panel: panel, act: { (act: HomeAct) in press(act, panel.item.id) }, address: things.homeLook.opened, pick: pick, openAddress: { (id: String) in things.homeLook.open(id) }, close: close) }
+                        if panel.item.isCluster, !panel.lines.isEmpty { ClusterPanel(panel: panel, pick: pick, put: put, close: close) }
+                        else { ThingPanel(panel: panel, act: { (act: HomeAct) in press(act, panel.item.id) }, address: things.homeLook.opened, pick: pick, openAddress: { (id: String) in things.homeLook.open(id) }, put: put, close: close) }
                     }
                     .padding(.top, 9).padding(.trailing, 12).padding(.bottom, 12)
                 }
@@ -79,9 +79,9 @@ struct HomeView: View {
     private func place(_ change: (inout HomeLook, inout ThingsTold) -> Void) {
         var look = things.homeLook, told = things.told
         change(&look, &told)
-        let places = told.places
+        let (places, placed) = (told.places, told.placed)
         things.homeLook = look
-        things.tell { (told: inout ThingsTold) in told.places = places }
+        things.tell { (told: inout ThingsTold) in (told.places, told.placed) = (places, placed) }
     }
 
     private func move(_ item: HomeItem, _ order: [String]?) {
@@ -124,7 +124,7 @@ struct HomeView: View {
                     .buttonStyle(.plain).keyboardShortcut("[", modifiers: .command).accessibilityLabel(things.homeLook.showsGroups ? "Back to All groups" : "Back to the map")
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Home").font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityHidden(true)
+                    Text(page.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityHidden(true)
                     Text(groups?.subtitle ?? page.subtitle).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1)
                 }
             }
@@ -135,7 +135,7 @@ struct HomeView: View {
                 // The list opens over the map or the groups, and a press here closes it again.
                 Tabs(tabs: [(tab: false, title: "Map"), (tab: true, title: "All groups")], picked: things.homeLook.showsGroups) { (isGroups: Bool) in (things.homeLook.showsGroups, things.homeLook.showsList, things.homeLook.only) = (isGroups, false, nil) }
                 if page.hasModes, groups == nil {
-                    Tabs(tabs: HomeMode.allCases.map { (mode: HomeMode) in (tab: mode, title: mode.rawValue) }, picked: page.mode) { (mode: HomeMode) in things.homeLook.mode = mode }
+                    Tabs(tabs: page.modes.map { (mode: HomeMode) in (tab: mode, title: mode.rawValue) }, picked: page.mode) { (mode: HomeMode) in things.homeLook.mode = mode }
                 }
             }
             ReadHomeButton(store: host, things: things)
@@ -189,6 +189,7 @@ struct HomeView: View {
     private func map(_ page: HomePage, _ t: MHTheme) -> some View {
         let layout = page.layout
         return ZStack(alignment: .topLeading) {
+            HomeBlocksView(layout: layout, tile: page.tile) { (tile: HomeItem) in openList(tile.id) }
             if let item = page.mapItems.first(where: { $0.id == page.pickedOnMap || $0.holds.contains(page.pickedOnMap ?? "") }), let field = layout.field(item) {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.subtleBG).frame(width: field.width, height: field.height).offset(x: field.x, y: field.y).accessibilityHidden(true)
             }
@@ -222,10 +223,10 @@ struct HomeView: View {
         let dash: [CGFloat] = switch cable.look {
         case .line: []
         case .air: [5, 5]
-        case .far: [0.1, 5]
+        case .far, .net: [0.1, 5]
         case .hot: [0.1, 6]
         }
-        let ink = cable.look == .hot ? t.accent : cable.isPale ? t.deviceBody : t.devicePart
+        let ink = [.hot, .net].contains(cable.look) ? t.accent : cable.isPale ? t.deviceBody : t.devicePart
         return path.stroke(ink, style: StrokeStyle(lineWidth: cable.look == .hot ? 2 : 1.5, lineCap: .round, lineJoin: .round, dash: dash)).accessibilityHidden(true)
     }
 
@@ -251,13 +252,13 @@ struct HomeView: View {
         let isPicked = things.homeLook.picked.map { (id: String) in id == item.id || item.holds.contains(id) } ?? false
         // A tile of many machines has no panel: it opens the list with them.
         return Button {
-            if let devices { things.openDevices(devices) } else if !item.isTile { pick(item.id) } else { things.homeLook = HomeLook(showsList: true, mode: things.homeLook.mode, only: item.id) }
+            if let devices { things.openDevices(devices) } else if !item.isTile { pick(item.id) } else { openList(item.id) }
         } label: {
             ZStack(alignment: .topLeading) {
                 DeviceView(shape: item.shape, scale: scale).opacity(item.opacity).offset(x: place.foot.x - width / 2 - x, y: place.foot.y - height - y)
                 Group {
                     if isNear { nearName(item, t).frame(width: place.words.width) }
-                    else { HomeWordsView(name: item.name, word: item.word, light: item.dot, side: place.side, width: place.words.width, isPicked: isPicked && item.part != .home, lines: place.lines) }
+                    else { HomeWordsView(name: item.name, word: item.word, light: item.dot, side: place.side, width: place.words.width, isPicked: isPicked && item.part != .home, lines: item.more.isEmpty ? place.lines : 1, more: item.more) }
                 }
                     .offset(x: place.words.x - x, y: place.words.y - y)
             }
@@ -269,6 +270,12 @@ struct HomeView: View {
         .accessibilityHint(devices != nil ? "Opens the devices at home" : item.isTile ? "Opens the list" : item.holds.isEmpty ? "" : "Shows its machines")
         .accessibilityAddTraits(isPicked ? .isSelected : [])
         .offset(x: x, y: y)
+    }
+
+    /// The list with only what stands behind a tile. The question and the picked network stay.
+    private func openList(_ id: String) {
+        things.homeLook.picked = nil
+        (things.homeLook.showsList, things.homeLook.only) = (true, id)
     }
 
     /// In a cluster only the name stands under a machine, and "away" when it is.

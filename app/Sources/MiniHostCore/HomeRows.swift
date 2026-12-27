@@ -65,14 +65,18 @@ public struct HomeApp: Equatable, Sendable, Identifiable {
 
 /// One thing of the home: a sign on the map, and a row in the list. Both show the same facts.
 public struct HomeItem: Equatable, Sendable, Identifiable {
-    /// Where it stands: at the top, or in the rows of the home.
-    public enum Part: Sendable { case router, point, server, home }
+    /// Where it stands: at the top, in the rows of the home, or away beside the internet.
+    public enum Part: Sendable { case router, point, server, home, away }
     public enum Ask: Sendable { case kind, mine }
 
     public let id: String
     public var name: String, sign: DeviceShape.Sign, part = Part.home
     /// Of the dot at the word.
     public var light = DeviceShape.Light.up, word = "Up"
+    /// A third line on the map: the other private networks that it is in.
+    public var more = ""
+    /// The other place that it stands in, as the person said. Empty at home.
+    public internal(set) var place = ""
     /// Not read any more, so it is paler.
     public var isOld = false
     /// The person asks what stops with it.
@@ -92,7 +96,7 @@ public struct HomeItem: Equatable, Sendable, Identifiable {
     /// Of the dot on the map: gray for what stops.
     public var dot: DeviceShape.Light { isOut ? .off : light }
     /// For VoiceOver.
-    public var spoken: String { ([name, kind ?? "", word] + (apps.isEmpty ? [] : ["runs \(apps.map { $0.isSick ? "\($0.name), which needs a look" : $0.name }.joined(separator: ", "))"])).filter { !$0.isEmpty }.joined(separator: ", ") }
+    public var spoken: String { ([name, kind ?? "", word, more, place.isEmpty ? "" : "in \(place)"] + (apps.isEmpty ? [] : ["runs \(apps.map { $0.isSick ? "\($0.name), which needs a look" : $0.name }.joined(separator: ", "))"])).filter { !$0.isEmpty }.joined(separator: ", ") }
 }
 
 extension String {

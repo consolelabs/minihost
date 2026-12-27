@@ -431,9 +431,11 @@ public struct CLINetworkBlock: Codable, Sendable, Equatable {
     public let mesh: CLIMeshInfo
     public let tailscalePeers: [CLITailscalePeer]
     public let tunnels: [CLITunnelInfo]
+    /// Nil from an older CLI. `wayOut` is own, private or not_known.
+    public var privateNetworks: [CLIPrivateNetwork]?, wayOut: String?
     enum CodingKeys: String, CodingKey {
         case collectedAt = "collected_at", cacheAgeSec = "cache_age_sec"
-        case wan, speed, latency, dns, mesh, tailscalePeers = "tailscale_peers", tunnels
+        case wan, speed, latency, dns, mesh, tailscalePeers = "tailscale_peers", tunnels, privateNetworks = "private_networks", wayOut = "way_out"
     }
 }
 

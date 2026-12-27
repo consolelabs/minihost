@@ -148,6 +148,9 @@ type NetworkBlock struct {
 	Mesh           MeshInfo        `json:"mesh"`
 	TailscalePeers []TailscalePeer `json:"tailscale_peers"`
 	Tunnels        []TunnelInfo    `json:"tunnels"`
+
+	PrivateNetworks []PrivateNetwork `json:"private_networks"`
+	WayOut          string           `json:"way_out"` // own, private (a network says is_way_out) or not_known
 }
 
 type WANInfo struct {
@@ -272,11 +275,19 @@ type tsPeerRaw struct {
 	Relay        string   `json:"Relay"`
 	LastSeen     string   `json:"LastSeen"`
 	Tags         []string `json:"Tags"`
+	OS           string   `json:"OS"`
+	ExitNode     bool     `json:"ExitNode"`
+	ShareeNode   bool     `json:"ShareeNode"`
 }
 
 type tsStatusRaw struct {
-	Self tsPeerRaw            `json:"Self"`
-	Peer map[string]tsPeerRaw `json:"Peer"`
+	Self           tsPeerRaw            `json:"Self"`
+	Peer           map[string]tsPeerRaw `json:"Peer"`
+	BackendState   string               `json:"BackendState"`
+	CurrentTailnet *struct {
+		Name           string `json:"Name"`
+		MagicDNSSuffix string `json:"MagicDNSSuffix"`
+	} `json:"CurrentTailnet"`
 }
 
 const (
@@ -307,6 +318,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 		addErr(err.Error())
 	}
 	var brewTS, appTS tsStatusRaw
+	var brewSaid, appSaid tsAnswer
 	var netstatOut string
 	var disks []Disk
 	var services []Service
@@ -318,6 +330,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	goFn(func() {
 		defer tailscale.Done()
 		res := r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json")
+		defer func() { brewSaid = tsAnswerOf("homebrew", res, brewTS) }()
 		if isNotHere(cfg, res) {
 			return
 		} else if res.Err != nil {
@@ -329,6 +342,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	goFn(func() {
 		defer tailscale.Done()
 		res := r.Run(ctx, appTailscaleBin, "status", "--json")
+		defer func() { appSaid = tsAnswerOf("app", res, appTS) }()
 		if isNotHere(cfg, res) {
 			return
 		} else if res.Err != nil {
@@ -413,6 +427,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 		for i := range netBlock.Tunnels {
 			netBlock.Tunnels[i].Job = live(netBlock.Tunnels[i].Job)
 		}
+		netBlock.PrivateNetworks, netBlock.WayOut = collectPrivateNetworks(ctx, r, cfg, []tsAnswer{brewSaid, appSaid}, netBlock, netstatOut, now)
 	}
 
 	sort.Strings(errs)

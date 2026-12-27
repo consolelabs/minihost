@@ -41,13 +41,15 @@ public enum HomeAct: String, Sendable, Identifiable {
 /// What is open on Home. It stays while the person looks at another page.
 public struct HomeLook: Equatable, Sendable {
     public var picked: String? { didSet { moved = nil } }
+    /// The private network that the map shows. Nil: the first one that is on.
+    public var network: String?
     public var showsList = false { didSet { moved = nil } }
     /// The page "All groups" in place of the map. The list opens over both, so the switch leads back to where the person was.
     public var showsGroups = false { didSet { moved = nil } }
     public var mode = HomeMode.connections { didSet { moved = nil } }
-    /// The machine that the person moved last, and the order before it. It can go back until the next press.
-    private(set) var moved: Moved?
-    struct Moved: Equatable, Sendable { let name: String, before: [String]? }
+    /// What the person moved last, and how all stood before it. It can go back until the next press.
+    var moved: Moved?
+    struct Moved: Equatable, Sendable { let text: String, order: [String]?, placed: [String: String]? }
     /// The list shows only these: the ID of a tile of the map, or of a row of HomeAlso.
     public var only: String?
     public init(picked: String? = nil, showsList: Bool = false, showsGroups: Bool = false, mode: HomeMode = .connections, only: String? = nil, opened: String? = nil) { (self.picked, self.showsList, self.showsGroups, self.mode, self.only, self.opened) = (picked, showsList, showsGroups, mode, only, opened) }
@@ -57,16 +59,18 @@ public struct HomeLook: Equatable, Sendable {
     /// Where the person was: the map or "All groups".
     public mutating func goBack() { (showsList, only) = (false, nil) }
     /// The same press again closes the panel.
-    public mutating func pick(_ id: String?) { (picked, opened) = (picked == id ? nil : id, nil) }
+    public mutating func pick(_ id: String?) {
+        if let id, id.hasPrefix(HomeNetworks.prefix) { (network, picked) = (String(id.dropFirst(HomeNetworks.prefix.count)), nil) } else { (picked, opened) = (picked == id ? nil : id, nil) }
+    }
     public mutating func open(_ address: String) { opened = opened == address ? nil : address }
 
     /// `order`: what HomePage.order gives. It is only where a sign stands: no machine and no link changes.
     public mutating func move(_ name: String, to order: [String], _ told: inout ThingsTold) {
-        moved = Moved(name: name, before: told.places)
+        moved = Moved(text: "\(name) stays here now", order: told.places, placed: told.placed)
         told.places = order
     }
     public mutating func putBack(_ told: inout ThingsTold) {
-        if let moved { told.places = moved.before }
+        if let moved { (told.places, told.placed) = (moved.order, moved.placed) }
         moved = nil
     }
 }
@@ -105,17 +109,22 @@ public enum HomeFoot: Equatable, Sendable {
 /// The panel of one thing.
 public struct HomePanel: Equatable, Sendable {
     public struct Line: Equatable, Sendable { public let name, value: String }
+    /// A row with a value or an arrow. `isPicked` is nil in a list that is no choice.
+    public struct Row: Equatable, Sendable, Identifiable {
+        public let id, name: String
+        public var detail = "", value = "", opens: String?, isPicked: Bool?
+    }
     /// A small title with apps, rows or words below it.
     public struct Part: Equatable, Sendable, Identifiable {
-        public let title, words: String, rows: [String], apps: [HomeApp], addresses: [HomeAddress]
+        public let title, words: String, rows: [String], apps: [HomeApp], addresses: [HomeAddress], list: [Row]
         /// Stands beside the title.
         public let count: Int?
         /// How many stand there before "6 more" is pressed.
         public let limit: Int
-        public var more: Int { max(0, max(rows.count, apps.count) - limit) }
+        public var more: Int { max(0, max(rows.count, apps.count, list.count) - limit) }
         public var id: String { title }
-        init(_ title: String, words: String = "", rows: [String] = [], apps: [HomeApp] = [], addresses: [HomeAddress] = [], count: Int? = nil, limit: Int = .max) {
-            (self.title, self.words, self.rows, self.apps, self.addresses, self.count, self.limit) = (title, words, rows, apps, addresses, count, limit)
+        init(_ title: String, words: String = "", rows: [String] = [], apps: [HomeApp] = [], addresses: [HomeAddress] = [], list: [Row] = [], count: Int? = nil, limit: Int = .max) {
+            (self.title, self.words, self.rows, self.apps, self.addresses, self.list, self.count, self.limit) = (title, words, rows, apps, addresses, list, count, limit)
         }
     }
     /// Opens a page in the browser, says something, or picks another thing.
@@ -127,6 +136,10 @@ public struct HomePanel: Equatable, Sendable {
     /// The machine that a service runs on.
     public struct Back: Equatable, Sendable { public let id, name: String }
     public internal(set) var back: Back?
+    /// The private networks of a machine, below the other facts, and where it stands.
+    public internal(set) var networks: [Line] = [], place: Place?, hint = ""
+    /// The list of the private networks: no thing, so it has no drawing.
+    public var isList: Bool { item.id == HomeNetworks.panelID }
 
     public let item: HomeItem, text: String, acts: [HomeAct], lines: [Line]
     /// The app that the panel is about. Its sign stands beside the name.
@@ -160,7 +173,7 @@ public struct HomePanel: Equatable, Sendable {
 
     init(_ item: HomeItem, now: Date) {
         let isMine = item.word != "Not yours", isGone = item.word.hasPrefix("Gone")
-        let wasTold = item.ask == nil && item.part == .home && (item.thing?.kind == "machine" || item.sign == .any) && item.id != Thing.thisMac && item.thing?.text("state") == nil
+        let wasTold = item.ask == nil && [.home, .away].contains(item.part) && (item.thing?.kind == "machine" || item.sign == .any) && item.id != Thing.thisMac && item.thing?.text("state") == nil
         self.item = item
         acts = !isMine ? [.putBack] : isGone ? [] : item.ask == .mine ? [.mine, .notMine] : item.ask == .kind || wasTold ? [.ai, .pc, .server, .other, .notMine] : []
         parts = item.ask == .mine ? [Part("Until you say it", words: "Mini Host does not look into it.")] : item.apps.isEmpty ? [] : [Part("Runs here", apps: item.apps.map { app in var app = app; app.opens = app.key(on: item.id); return app }, count: item.apps.count)]
@@ -238,8 +251,11 @@ public struct HomePage: Sendable {
     public let hasList: Bool
     public var showsList: Bool { hasList && wantsList }
     private let wantsList: Bool
-    /// The three questions stand on the map as soon as one link was seen. Without a link each of them would be empty.
-    public let hasModes: Bool, mode: HomeMode, marks: HomeMarks
+    /// The questions that have an answer. The first three stand on the map as soon as one link was seen, and "Private networks" as soon as one was found.
+    public let modes: [HomeMode], mode: HomeMode, marks: HomeMarks
+    public var hasModes: Bool { modes.count > 1 }
+    /// "All places" when the person said a second one, and the places that have no room.
+    public let title: String, tile: HomeItem?
     /// What the map draws, and the card "Also at home" below it. A thing stands in one of the two.
     public let mapItems: [HomeItem], also: [HomeAlso]
     /// The machine with the gray field: the picked one, or the one that the picked service runs on.
@@ -249,7 +265,7 @@ public struct HomePage: Sendable {
     /// The cluster that the map shows from near.
     public let near: String?
     /// Of the machines, as the person put them.
-    private let places: [String]?
+    private let order: [String]?
     /// Its word and its lamp.
     public let internet: (word: String, light: DeviceShape.Light)
 
@@ -272,8 +288,10 @@ public struct HomePage: Sendable {
         case .firstScan, .partial, .fresh: break
         }
         rows = HomeRows(home, told: told, map: isOld || home.tracks[.map]?.isGood(now: now) == true ? map : nil, logos: logos, now: now)
+        let hasMap = !isOld && home.tracks[.map]?.isGood(now: now) == true
+        let networks = HomeNetworks(hasMap ? map?.network : nil, rows.items, told: told, now: now)
         // macOS can keep the network from the app while the settings or the router name more machines.
-        let hasMore = rows.items.contains { $0.id != Thing.thisMac && $0.part != .router }
+        let hasMore = rows.items.contains { $0.id != Thing.thisMac && $0.part != .router } || networks.peers.contains { !$0.place.isEmpty }
         if case .onlyThisMac = state, hasMore { isOnlyMac = false }
         isOne = isOnlyMac
         hasList = state != .noHelper && (!isOnlyMac && rows.items.count > 1 || !rows.gone.isEmpty || !rows.notMine.isEmpty)
@@ -283,33 +301,54 @@ public struct HomePage: Sendable {
         let isUp = map?.network?.wan.state == "up" && home.tracks[.map]?.isGood(now: now) == true
         var internet: (word: String, light: DeviceShape.Light) = isOld ? ("", .off) : isLost || !isUp ? ("Not known", .off) : ("Up", .up)
 
-        var drawn = isOld ? rows.items.map(\.faded) : rows.items
-        let every = drawn + rows.gone + rows.notMine
-        let hasMap = !isOld && home.tracks[.map]?.isGood(now: now) == true
+        var drawn = HomePlaces.put(rows.items, told) + networks.peers.filter { !$0.place.isEmpty }
+        if isOld { drawn = drawn.map(\.faded) }
+        let known = drawn, every = drawn + networks.peers.filter(\.place.isEmpty) + rows.gone + rows.notMine
         let links = HomeLinks(home, drawn, hasMap: hasMap, routes: hasMap ? map?.network?.publicNames ?? [] : [], isUp: internet.light == .up, now: now)
-        hasModes = hasList && !isOnlyMac && !showsList && !(links.links.isEmpty && links.ways.isEmpty)
-        mode = hasModes ? look.mode : .connections
-        panel = isOne && !showsList ? nil : Self.panel(look.picked, every, links, mode, isOld: isOld, home, logos: logos, now: now)
-        pickedOnMap = panel.flatMap { $0.back?.id ?? look.picked }
+        let hasLinks = !(links.links.isEmpty && links.ways.isEmpty)
+        modes = hasList && !isOnlyMac && !showsList ? [.connections] + (hasLinks ? [.stops, .internet] : []) + (networks.all.isEmpty ? [] : [.networks]) : []
+        mode = modes.contains(look.mode) ? look.mode : .connections
+        // The list opens over the map, and a tile of that question still finds its things there.
+        let network = look.mode == .networks && !isOnlyMac ? networks.picked(look.network) : nil, places = HomePlaces(drawn)
+        if let network, mode == .networks || look.only == HomeNetworks.away { drawn = networks.draw(drawn, in: network, now: now) }
+        (title, tile) = (places.names.isEmpty ? "Home" : "All places", places.tile)
+        var panel = isOne && !showsList ? nil : Self.panel(look.picked, every, links, mode, isOld: isOld, home, logos: logos, now: now)
+        if let item = every.first(where: { $0.id == look.picked }), panel != nil {
+            panel?.networks = networks.lines(item, now: now)
+            panel?.place = isOld ? nil : HomePlaces.row(item, known, networks, told)
+            let near = panel?.place?.value == HomePanel.Place.away ? networks.sameSpot(item, known) : []
+            panel?.hint = near.isEmpty ? "" : "Seems to be in the same place as \(HostReads.joined(near))."
+        }
+        if panel == nil, mode == .networks, let network {
+            let stage = HomeItem.map(drawn, places: places.names, order: nil)
+            panel = networks.panel(network, known, drawn: Set(stage.flatMap { [$0.id] + $0.holds }), now: now)
+        }
+        self.panel = panel
+        pickedOnMap = panel.flatMap { $0.isList ? nil : $0.back?.id ?? look.picked }
         let lab = mode == .connections && !isOld && !showsList && panel != nil ? drawn.first { $0.isCluster && ($0.id == look.picked || $0.holds.contains(look.picked ?? "")) } : nil
-        let stand = { (all: [HomeItem]) in lab.map { lab in all.filter { $0.id == router?.id } + lab.holds.compactMap { id in all.first { $0.id == id }?.inCluster } } ?? HomeItem.map(all, order: told.places) }
+        let stand = { (all: [HomeItem]) in lab.map { lab in all.filter { $0.id == router?.id && lab.place.isEmpty } + lab.holds.compactMap { id in all.first { $0.id == id }?.inCluster } } ?? HomeItem.map(all, places: places.names, order: told.places) }
         let stage = stand(drawn)
-        var places = lab != nil ? HomeLayout(cluster: stage) : HomeLayout(stage, isNear: panel != nil && !showsList, isOne: isOne)
-        (near, self.places) = (lab?.id, told.places)
+        let isNear = panel != nil && !showsList, blocks = [(name: "Home", detail: "")] + places.shown.map { name in (name: name, detail: networks.through(known.filter { $0.place == name })) }
+        var layout = lab != nil ? HomeLayout(cluster: stage) : isOne || places.names.isEmpty && mode != .networks ? HomeLayout(stage, isNear: isNear, isOne: isOne) : HomeLayout(stage, places: blocks, hasTile: places.tile != nil, isNear: isNear, hasThirdLine: mode == .networks)
+        if mode == .networks, let network { layout.light(networks.lit(drawn, in: network)) }
+        (near, order) = (lab?.id, told.places)
         // On a page that is old as a whole nobody knows what is linked now.
-        marks = isOld || isOne || showsList ? HomeMarks() : HomeMarks(links, mode, picked: panel == nil ? nil : look.picked, drawn, places)
-        places.mark(marks, stage)
+        marks = isOld || isOne || showsList ? HomeMarks() : HomeMarks(links, mode, picked: panel == nil ? nil : look.picked, drawn, layout)
+        layout.mark(marks, stage)
         if marks.out.contains(HomeLinks.internet) { internet.light = .off } // gray, as the dot of a machine that stops
         self.internet = internet
-        for i in drawn.indices { drawn[i].isOut = marks.out.contains(drawn[i].id) }
-        (layout, items, mapItems) = (places, drawn, stand(drawn))
-        also = isOne || lab != nil ? [] : HomeAlso.rows(drawn, onMap: mapItems, kinds: rows.others, home, isOld: isOld)
-        only = (mapItems.map { ($0.id, $0.name, $0.holds) } + also.map { ($0.id, $0.title, $0.holds) }).first { $0.0 == look.only && !$0.2.isEmpty }.map { ($0.1, Set($0.2)) }
+        for i in drawn.indices { drawn[i].isOut = drawn[i].isOut || marks.out.contains(drawn[i].id) }
+        (self.layout, items, mapItems) = (layout, drawn, stand(drawn))
+        // With places the question about networks needs all the room.
+        also = isOne || lab != nil || mode == .networks && !places.names.isEmpty ? [] : HomeAlso.rows(drawn, onMap: mapItems + networks.peers, kinds: rows.others, home, isOld: isOld)
+        only = (mapItems.map { ($0.id, $0.name, $0.holds) } + also.map { ($0.id, $0.title, $0.holds) } + [places.tile].compactMap { $0 }.map { ($0.id, $0.name, $0.holds) }).first { $0.0 == look.only && !$0.2.isEmpty }.map { ($0.1, Set($0.2)) }
 
-        subtitle = Self.subtitle(state, rows, near: lab?.name, isOne: isOne, isDown: [.silent, .noLink].contains(map?.network?.internet) && home.tracks[.map]?.isGood(now: now) == true, lostAt: isLost ? home.seen[router?.id ?? ""]?.at : nil, now: now)
+        // Two or more places are counted, and a cluster has all its machines.
+        let machines = known.filter { !$0.isCluster && !$0.isNameless && ([.home, .server].contains($0.part)) && ![.ups, .hub].contains($0.sign) }.count
+        subtitle = Self.subtitle(state, rows, near: lab?.name, places: places.names.isEmpty ? nil : "\(places.names.count + 1) places, \(HomeWords.many(machines, "machine", "machines"))", isOne: isOne, isDown: [.silent, .noLink].contains(map?.network?.internet) && home.tracks[.map]?.isGood(now: now) == true, lostAt: isLost ? home.seen[router?.id ?? ""]?.at : nil, now: now)
         let isWaiting = !home.wanted.isEmpty || PageState.homeNeeds.contains { home.tracks[$0]?.track.isReading == true && $0 != .map }
         let notAsked = mode == .internet ? rows.notAsked : nil
-        let back = look.moved.map { HomeFoot.bar("\($0.name) stays here now", .putBack) }
+        let back = look.moved.map { HomeFoot.bar($0.text, .putBack) }
         switch state {
         case .onlyThisMac where !isOne: foot = .bar("", .lookAgain)
         case .invite, .onlyThisMac, .noAnswer, .noHelper: foot = nil
@@ -346,7 +385,7 @@ public struct HomePage: Sendable {
         switch asks {
         case .stops where !isAsked: return .stops(item, app, id: picked, links, logos: logos)
         case .internet where app != nil || hasWay: return WayIn.panel(item, app, id: picked, links, hasRouter: every.contains { $0.part == .router })
-        case .connections, .stops, .internet:
+        case .connections, .stops, .internet, .networks:
             if let app { return .service(item, app, id: picked, links, now: now) }
             if item.isCluster, !isOld, item.word != "Not yours" { return .cluster(item, item.holds.compactMap { id in every.first { $0.id == id } }, now: now) }
             if item.part == .router, !item.isOld, ["Not connected", "Not read"].contains(item.word) { return .router(item) }
@@ -356,16 +395,21 @@ public struct HomePage: Sendable {
 
     /// The order when the person puts this machine down there: it takes the nearest place, and the others move up. Nil when nothing changes.
     public func order(moving id: String, to spot: HomeSpot) -> [String]? {
-        let row = near == nil && !isOne ? mapItems.filter { $0.part == .home }.map(\.id) : [], feet = row.compactMap { layout.places[$0]?.foot }
+        let row = row(of: id), feet = row.compactMap { layout.places[$0]?.foot }
         guard let from = row.firstIndex(of: id), feet.count == row.count, let to = feet.indices.min(by: { hypot(feet[$0].x - spot.x, feet[$0].y - spot.y) < hypot(feet[$1].x - spot.x, feet[$1].y - spot.y) }) else { return nil }
         return order(moving: id, by: to - from)
     }
     /// The same without a pointer: so many places to the right, or to the left.
     public func order(moving id: String, by steps: Int) -> [String]? {
-        var row = near == nil && !isOne ? mapItems.filter { $0.part == .home }.map(\.id) : []
+        var row = row(of: id)
         guard let from = row.firstIndex(of: id), steps != 0, row.indices.contains(from + steps) else { return nil }
         row.insert(row.remove(at: from), at: from + steps)
-        return ThingsTold.places(row, in: places)
+        return ThingsTold.places(row, in: order)
+    }
+    /// A machine moves only among those of its own place. To another place it goes with a word of the person.
+    private func row(of id: String) -> [String] {
+        let place = mapItems.first { $0.id == id }?.place
+        return near == nil && !isOne ? mapItems.filter { $0.part == .home && $0.place == place }.map(\.id) : []
     }
 
     /// All things, in the state of the page.
@@ -373,14 +417,17 @@ public struct HomePage: Sendable {
 
     /// The rows of the board WideMapList. A group without a row is not there.
     public var groups: [Group] {
+        if let only, only.ids == Set(tile?.holds ?? []) { return Self.byPlace(items.filter { only.ids.contains($0.id) }) }
         if let only { return [Group(title: only.title, items: items.filter { only.ids.contains($0.id) }, isCounted: true)] }
         let out = items.filter { $0.part == .router } + items.filter { $0.part == .point }
-        let all = [Group(title: "Way out", items: out), Group(title: "At home", items: items.filter { $0.part == .home }), Group(title: "Rented", items: items.filter { $0.part == .server }),
+        let all = [Group(title: "Way out", items: out), Group(title: "At home", items: items.filter { $0.part == .home && $0.place.isEmpty })] + Self.byPlace(items) + [Group(title: "Rented", items: items.filter { $0.part == .server }), Group(title: "Away", items: items.filter { $0.part == .away }),
                    Group(title: "Gone", items: rows.gone), Group(title: "Not yours", items: rows.notMine)]
         return all.filter { !$0.items.isEmpty }
     }
 
-    private static func subtitle(_ state: PageState, _ rows: HomeRows, near: String?, isOne: Bool, isDown: Bool, lostAt: Date?, now: Date) -> String {
+    private static func byPlace(_ items: [HomeItem]) -> [Group] { HomePlaces(items).names.map { name in Group(title: name, items: items.filter { $0.place == name }) } }
+
+    private static func subtitle(_ state: PageState, _ rows: HomeRows, near: String?, places: String?, isOne: Bool, isDown: Bool, lostAt: Date?, now: Date) -> String {
         let at: Date
         switch state {
         case .firstScan: return "Looking around. Nothing is changed"
@@ -404,6 +451,7 @@ public struct HomePage: Sendable {
         let new = rows.items.filter { $0.ask == .mine }.count
         if new > 0 { return "\(new == 1 ? "One new thing" : "\(new) new things"). \(seen)" }
         if others > 0 { return "\(HomeWords.many(others + rows.count.bad.count, "thing needs", "things need")) a look. \(seen)" }
+        if let places, rows.count.bad.isEmpty { return "\(places). \(seen)" }
         return "\(rows.count.words). \(seen)"
     }
 
