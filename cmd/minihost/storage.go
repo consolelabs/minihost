@@ -37,7 +37,7 @@ func runStorage(verb string, args []string, stdout, stderr io.Writer, runner pro
 	if err != nil {
 		return fail(err)
 	}
-	const disk = "/System/Volumes/Data" // where macOS keeps all that is not macOS
+	const disk = "/System/Volumes/Data"
 	space := func() (int64, int64, error) { return storage.Space(disk) }
 	env := storage.Env{Home: home, Now: time.Now, Run: runner.Run, Disk: disk, Space: space, Limit: time.Minute, Places: storage.Places(cfg)}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)

@@ -149,9 +149,15 @@ func isIn(path, folder string) bool {
 	return strings.HasPrefix(strings.ToLower(path)+"/", strings.ToLower(folder)+"/")
 }
 
+// dataDisk is where macOS keeps all that is not macOS. Each home folder has a second name there.
+const dataDisk = "/System/Volumes/Data"
+
 // isGuarded says that a look into path could make macOS ask, or shows what Apple's own programs keep.
 func isGuarded(path, home string) bool {
-	if strings.HasSuffix(strings.ToLower(path), ".photoslibrary") || isIn(path, home+"/library") && strings.Contains(strings.ToLower(path), "/com.apple.") {
+	for isIn(path, dataDisk+"/Users") {
+		path = path[len(dataDisk):]
+	}
+	if strings.Contains(strings.ToLower(path)+"/", ".photoslibrary/") || isIn(path, home+"/library") && strings.Contains(strings.ToLower(path), "/com.apple.") {
 		return true
 	}
 	return slices.ContainsFunc(guarded, func(g string) bool { return isIn(path, home+"/"+g) })

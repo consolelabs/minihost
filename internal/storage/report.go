@@ -3,9 +3,11 @@ package storage
 import (
 	"cmp"
 	"context"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -51,7 +53,7 @@ type Group struct {
 	Bytes  int64    `json:"bytes"`
 	Change *int64   `json:"change_bytes,omitempty"` // since the day before, missing when that day has no size
 	Copies int      `json:"copies,omitempty"`       // 0: one whole
-	InUse  int      `json:"in_use"`                 // copies, or 1 for the whole
+	InUse  int      `json:"in_use"`                 // copies, or 1 for the whole. All of them when is_use_known is false
 	Unused int64    `json:"unused_bytes"`
 	Paths  []string `json:"unused_paths,omitempty"` // only of what can be made again. They stay on this Mac
 }
@@ -80,19 +82,31 @@ func (e Env) openFolders(ctx context.Context) (all []string, ok bool) {
 	ctx, stop := context.WithTimeout(ctx, 10*time.Second)
 	defer stop()
 	// -b: it asks the kernel only about programs and touches no file. It ends with 1 for a program that ended meanwhile.
-	res := e.Run(ctx, "/usr/sbin/lsof", "-b", "-w", "-n", "-P", "-u", strconv.Itoa(os.Getuid()), "-Fn")
+	// In another language than UTF-8 it writes each letter with an accent as bytes.
+	res := e.Run(ctx, "/usr/bin/env", "LC_ALL=en_US.UTF-8", "/usr/sbin/lsof", "-b", "-w", "-n", "-P", "-u", strconv.Itoa(os.Getuid()), "-Fn")
 	for _, l := range strings.Split(res.Stdout, "\n") {
 		if strings.HasPrefix(l, "n/") {
-			all = append(all, strings.ToLower(l[1:]))
+			all = append(all, plain(l[1:]))
 		}
 	}
 	slices.Sort(all)
 	return all, res.Err == nil && len(all) > 0
 }
 
+var escaped = regexp.MustCompile(`\\x[0-9a-f]{2}`)
+
+// plain puts the bytes that lsof wrote as \xe1 back, in small letters. Both sides go through it, so a name that really has such letters still fits.
+func plain(path string) string {
+	return strings.ToLower(escaped.ReplaceAllStringFunc(path, func(x string) string {
+		b, _ := hex.DecodeString(x[2:])
+		return string(b)
+	}))
+}
+
 func isOpen(open []string, folder string) bool {
-	_, isIt := slices.BinarySearch(open, strings.ToLower(folder))
-	i, _ := slices.BinarySearch(open, strings.ToLower(folder)+"/")
+	folder = plain(folder)
+	_, isIt := slices.BinarySearch(open, folder)
+	i, _ := slices.BinarySearch(open, folder+"/")
 	return isIt || i < len(open) && isIn(open[i], folder)
 }
 
@@ -153,7 +167,7 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 		}
 		all = append(all, p.groups(r, func(part Part) bool {
 			since := min(now.Unix(), r.At.Unix()) - 24*3600
-			return part.Used >= since || isOpen(open, part.Path)
+			return !isKnown || part.Used >= since || isOpen(open, part.Path)
 		})...)
 	}
 	for i := 0; base != nil && i < len(all); i++ {

@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"io/fs"
@@ -40,12 +39,16 @@ const (
 
 // Part is a place, or one copy in it.
 type Part struct {
-	Path  string `json:"path"`
-	Kind  string `json:"kind"`
-	Bytes int64  `json:"bytes"`
-	Used  int64  `json:"used"` // when something in it was last written or read, unix seconds
-	repos []string
+	Path  string   `json:"path"`
+	Kind  string   `json:"kind"`
+	Bytes int64    `json:"bytes"`
+	Used  int64    `json:"used"` // when something in it was last written or read, unix seconds
+	repos []string // the folders with a .git
+	inner []string // those that a tool put into its own folder of a repo
 	envs  []string // files named .env or .env.*, but those in packages
+	// Something in it was not seen, or a repo lies in another one, and so nobody is sure of it.
+	isDoubt bool
+	isLoose bool // a file lies in no repo
 }
 
 func (e Env) denied(err error) string {
@@ -153,7 +156,7 @@ type walker struct {
 	env    Env
 	dev    uint64
 	others map[uint64]bool
-	seen   map[uint64]bool // files with more than one name count once
+	seen   map[uint64]bool // files with more than one name count once, also in two places
 }
 
 func (w *walker) skips(path string, s stat) bool {
@@ -161,14 +164,18 @@ func (w *walker) skips(path string, s stat) bool {
 }
 
 func (w *walker) add(ctx context.Context, dir string) (Part, error) {
-	p, todo := Part{Path: dir}, []string{dir}
+	type folder struct {
+		path   string
+		inRepo bool
+	}
+	p, todo := Part{Path: dir}, []folder{{dir, false}}
 	if fi, err := os.Lstat(dir); err == nil {
 		if s, ok := statOf(fi); ok {
 			p.Bytes, p.Used = s.bytes, fi.ModTime().Unix()
 		}
 	}
 	for len(todo) > 0 {
-		at := todo[len(todo)-1]
+		at, inRepo := todo[len(todo)-1].path, todo[len(todo)-1].inRepo
 		todo = todo[:len(todo)-1]
 		if ctx.Err() != nil {
 			return p, ctx.Err()
@@ -176,27 +183,40 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 		list, err := os.ReadDir(at)
 		if err != nil && at == dir {
 			return p, err
-		} // else a folder that is closed: its size stays in all the rest
-		inGit := strings.Contains(at+"/", "/.git/")
+		} else if err != nil { // a folder that is closed: its size stays in all the rest
+			p.isDoubt = true
+		}
+		inGit, inTool := strings.Contains(at+"/", "/.git/"), strings.Contains(at+"/", "/node_modules/") || strings.Contains(at+"/", "/.build/")
+		if slices.ContainsFunc(list, isGit) {
+			if inRepo && inTool {
+				p.inner = append(p.inner, at)
+			} else {
+				p.repos, p.isDoubt = append(p.repos, at), p.isDoubt || inRepo
+			}
+			inRepo = true
+		}
 		for _, e := range list {
 			fi, err := e.Info()
-			if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
 				continue // gone since
+			} else if err != nil {
+				p.isDoubt = true
+				continue
 			}
 			s, ok := statOf(fi)
 			path := at + "/" + e.Name()
 			if !ok || w.skips(path, s) {
+				p.isDoubt = true
 				continue
 			}
-			if strings.Contains(at+"/", "/node_modules/") || strings.Contains(at+"/", "/.build/") {
-				// a tool makes those again
-			} else if e.Name() == ".git" {
-				p.repos = append(p.repos, at)
-			} else if (e.Name() == ".env" || strings.HasPrefix(e.Name(), ".env.")) && fi.Mode().IsRegular() && !inGit {
+			if !fi.IsDir() && !inRepo && !(e.Name() == ".DS_Store" && fi.Mode().IsRegular()) { // that one is made by the Finder
+				p.isLoose = true
+			}
+			if (e.Name() == ".env" || strings.HasPrefix(e.Name(), ".env.")) && fi.Mode().IsRegular() && !inGit && !inTool {
 				p.envs = append(p.envs, path)
 			}
 			if fi.IsDir() {
-				todo = append(todo, path)
+				todo = append(todo, folder{path, inRepo})
 			} else if s.links > 1 {
 				if w.seen[s.ino] {
 					continue
@@ -242,57 +262,6 @@ func (w *walker) parts(ctx context.Context, dir string, levels int) ([]Part, err
 		}
 	}
 	return all, nil
-}
-
-// maxRepos is more than a copy of a project has. Beyond it nobody asked each one, so nobody is sure.
-const maxRepos = 20
-
-// kind says what a part is. Work that lies nowhere else makes it the only copy, and so does a doubt.
-func (e Env) kind(ctx context.Context, p Place, part Part) string {
-	if p.Kind == Only || !p.Work || len(part.repos) == 0 && p.Mine { // of a folder without git the owner said what it is
-		return p.Kind
-	}
-	if len(part.repos) == 0 || len(part.repos) > maxRepos {
-		return Only
-	}
-	for _, repo := range part.repos {
-		its := slices.DeleteFunc(slices.Clone(part.envs), func(env string) bool { // not those of a repo inside this one
-			return !isIn(env, repo) || slices.ContainsFunc(part.repos, func(r string) bool { return len(r) > len(repo) && isIn(env, r) })
-		})
-		if !e.isSaved(ctx, repo, its) {
-			return Only
-		}
-	}
-	return p.Kind
-}
-
-// isSaved says that git has nothing here that is not on another machine too. Of what git ignores only envs count: such a file is nowhere else.
-func (e Env) isSaved(ctx context.Context, dir string, envs []string) bool {
-	if e.Git == "" {
-		return false
-	}
-	git := func(args ...string) (string, int) {
-		// It writes nothing, connects to nothing and starts no program that the folder names.
-		res := e.Run(ctx, "/usr/bin/env", append([]string{"GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=none", "GIT_TERMINAL_PROMPT=0",
-			e.Git, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", dir}, args...)...)
-		return strings.TrimSpace(res.Stdout), cmp.Or(res.ExitCode, map[bool]int{true: 2}[res.Err != nil])
-	}
-	if out, code := git("status", "--porcelain"); code != 0 || out != "" {
-		return false
-	}
-	if len(envs) > 0 {
-		if _, code := git(append([]string{"check-ignore", "-q", "--"}, envs...)...); code != 1 { // 1: it ignores none of them
-			return false
-		}
-	}
-	tips := []string{"HEAD"}
-	if fi, err := os.Lstat(filepath.Join(dir, ".git")); err != nil {
-		return false
-	} else if fi.IsDir() {
-		tips = append(tips, "--all") // its other branches and its stash go with it. Those of a worktree stay in the repo it belongs to
-	}
-	out, code := git(append(append([]string{"rev-list", "--max-count=1"}, tips...), "--not", "--remotes")...)
-	return code == 0 && out == ""
 }
 
 // FindGit gives a git that is really there. The one in /usr/bin opens a window when Apple's tools are missing.
