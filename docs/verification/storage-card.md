@@ -12,10 +12,10 @@ Verdict: PASS
 Command: go test -race -count=1 ./internal/storage ./internal/config ./cmd/minihost .
 Exit: 0
 Output:
-ok  	github.com/consolelabs/minihost/internal/storage	3.677s
-ok  	github.com/consolelabs/minihost/internal/config	4.868s
-ok  	github.com/consolelabs/minihost/cmd/minihost	27.346s
-ok  	github.com/consolelabs/minihost	1.370s
+ok  	github.com/consolelabs/minihost/internal/storage	2.760s
+ok  	github.com/consolelabs/minihost/internal/config	2.980s
+ok  	github.com/consolelabs/minihost/cmd/minihost	23.696s
+ok  	github.com/consolelabs/minihost	1.097s
 Verdict: PASS
 
 Command: swift build --package-path app
@@ -27,14 +27,14 @@ Verdict: PASS
 Command: TZ=UTC swift test --package-path app
 Exit: 0
 Output:
-Executed 708 tests, with 1 test skipped and 0 failures (0 unexpected)
-Executed 207 tests, with 0 failures (0 unexpected)
+Executed 727 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 209 tests, with 0 failures (0 unexpected)
 Verdict: PASS
 
 Command: TZ=Asia/Ho_Chi_Minh xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
 Exit: 0
 Output:
-Executed 708 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 727 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 
 Command: bash scripts/check.sh
@@ -47,11 +47,13 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out DIR --team TEAM --new-starter
 Exit: 0
 Output:
-SIZELINE
+build.sh: size: 16532156 bytes of 16550000, window program 6527328, helper 9733456
 Verdict: PASS
 ```
 
 This is measured on a signed build, not calculated. The build of main before it had 16340452 bytes, so both pull requests of Storage together add 191704: 119760 in the window program and 117632 in the helper, less 45663 of a smaller icon, and 25 in small files. Every pixel of the icon is the same. The app was not installed.
+
+All 32 packages pass `go test -race ./...` when it runs alone. One earlier run, at the same time as the Swift tests, was red: `TestOneSourceBad` in `internal/things/inside` got "it did not answer in time" in place of "it could not be started". That test gives a program 50 ms. Storage does not change that package.
 
 ## What the tests hold
 
@@ -102,7 +104,9 @@ The disk goes before the sentence about the router (`disk ?? notAsked` in `HomeW
 Command: swift test --package-path app --filter testTheDiskHidesNoOtherSentence
 Exit: 1
 Output:
-NEG
+Test Case '-[MiniHostCoreTests.HomeModesTests testTheDiskHidesNoOtherSentence]' failed
+Executed 1 test, with 1 failure (0 unexpected)
+(times and the lines with the other suites are cut)
 Verdict: RED, as expected
 ```
 
