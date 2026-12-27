@@ -17,28 +17,14 @@ Verdict: PASS
 Command: swift build --package-path app -j 3 && swift test --package-path app -j 3
 Exit: 0
 Output:
-Executed 715 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 716 tests, with 1 test skipped and 0 failures (0 unexpected)
 Executed 207 tests, with 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
 The 17 checks of `app/scripts/test-mini-host-app.sh` that need no window (`sync`, `model-boards`, `screen-boards`, `flow-boards`, `draw.mjs`, `other-boards`, `wide-boards`, `wide-compare`, `walk-check`, `map-board`, `trace.py`, `flow_map.py`, with their self-tests) are all ok.
 
-## Which test proves which state
-
-| State | Test |
-|---|---|
-| No network, an older CLI without the key | `testTheFourthQuestionNeedsANetwork` |
-| Signed out, WireGuard without readable members, a VPN as way out | `testMembersThatNobodyCanReadAreNotGuessed`, `TestPrivateNetworks` |
-| A client without an answer: the last picture with its time | `testAClientWithoutAnAnswerKeepsItsLastPicture`, `testAClientOfTailscaleThatIsSilentKeepsItsLastPicture` |
-| One network, two networks with one machine in both | `testAMapOfTwoNetworks` |
-| 0, 1, 2 and 5 members away | `testTheOnesThatAreAway` |
-| A member that is not surely a machine of the home | `testAMemberIsAMachineOnlyWhenItIsSure` |
-| One place: the map of before. A place with one machine, five other places | `testOnePlaceIsTheMapOfToday`, `testTwoPlaces`, `testMorePlacesThanTheMapHasRoomFor` |
-| Say a place, take it back, take the last machine out | `testAPlaceIsOnlyAWordOfThePerson` |
-| A cluster in a place, and the other questions with places | `testAClusterInAPlace`, `testTheOtherQuestionsWorkWithPlaces` |
-| No line touches a word, and 12 machines fit into 1060 x 720 | `testPlacesAndNetworksCrossNothingAndFit` |
-| No e-mail address and no address of a member in the answer | `TestAnAddressOfAPersonIsToldNowhere`, `TestMembersOfANetwork` |
+Each state has a test in `HomeNetworksTests` or `TestPrivateNetworks`, and its name says the state. `testNoStateWordIsCut` goes through all 17 drawn states and measures each word in the font of the app. `testPlacesAndNetworksCrossNothingAndFit` checks that no line touches a word and that 12 machines fit into 1060 x 720.
 
 ## Negative control: the CLI
 
@@ -67,34 +53,31 @@ Broke: sed -i.bak -e 's/strings.Contains(name, "@")/false/' -e 's/case len(on) =
 
 ## Negative control: the app
 
-Broken, one rule in each place: when a member is a machine, when "In no network" may be said, a network without readable members, the last picture, who is away, the line at the edge of the rows, no line in another place, the form of `told.json`, the fourth button without a network, and the router of Home for a machine in another place. After this run `testAMachineThatNobodyHeardHereIsAway` was added.
+Broken, one rule in each place: the short form, the left edge, the place that panel and map share, when a member is a machine, when "In no network" may be said, the last picture, the line at the edge of the rows, no line in another place, the form of `told.json`, the fourth button, and the router of Home for a machine in another place.
 
 ```
-Command: swift test --package-path app -j 3 --filter 'HomeNetworksTests|HomeTests' 2>&1 | tee /tmp/mh-swift.log | grep -oE 'error: -\[MiniHostCoreTests\.[A-Za-z]+ [A-Za-z]+\]|Executed [0-9]+ tests, with [0-9]+ failures' | sort | uniq -c; exit ${PIPESTATUS[0]}
+Command: swift test --package-path app -j 3 --filter 'HomeNetworksTests|HomeTests' 2>&1 | grep -oE 'error: -\[MiniHostCoreTests\.[A-Za-z]+ [A-Za-z]+\]' | sort | uniq -c; exit ${PIPESTATUS[0]}
 Exit: 1
 Output:
    1 error: -[MiniHostCoreTests.HomeNetworksTests testAClientWithoutAnAnswerKeepsItsLastPicture]
-   1 error: -[MiniHostCoreTests.HomeNetworksTests testAMapOfTwoNetworks]
+   2 error: -[MiniHostCoreTests.HomeNetworksTests testAMapOfTwoNetworks]
    1 error: -[MiniHostCoreTests.HomeNetworksTests testAMemberIsAMachineOnlyWhenItIsSure]
    1 error: -[MiniHostCoreTests.HomeNetworksTests testAnOlderAppDoesNotDropThePlaces]
    3 error: -[MiniHostCoreTests.HomeNetworksTests testMembersThatNobodyCanReadAreNotGuessed]
+   8 error: -[MiniHostCoreTests.HomeNetworksTests testNoStateWordIsCut]
    4 error: -[MiniHostCoreTests.HomeNetworksTests testTheFourthQuestionNeedsANetwork]
-   3 error: -[MiniHostCoreTests.HomeNetworksTests testTheOnesThatAreAway]
+   5 error: -[MiniHostCoreTests.HomeNetworksTests testTheOnesThatAreAway]
    1 error: -[MiniHostCoreTests.HomeNetworksTests testTheOtherQuestionsWorkWithPlaces]
+   3 error: -[MiniHostCoreTests.HomeNetworksTests testThePanelAndTheMapSayTheSamePlace]
    1 error: -[MiniHostCoreTests.HomeNetworksTests testTwoPlaces]
- 202 error: -[MiniHostCoreTests.HomeTests testPlacesAndNetworksCrossNothingAndFit]
-   2 Executed 0 tests, with 0 failures
-   1 Executed 11 tests, with 0 failures
-   1 Executed 14 tests, with 16 failures
-   1 Executed 35 tests, with 202 failures
-   2 Executed 60 tests, with 218 failures
+ 190 error: -[MiniHostCoreTests.HomeTests testPlacesAndNetworksCrossNothingAndFit]
 Verdict: RED, as expected
 
-Broke: sed -i.bak -e 's/one.onLAN != false || near\[0\].isOld/true/' -e 's/canSayNone ? "In no network"/true ? "In no network"/' -e 's/guard net.hasMembers else { return items }//' -e 's/kept.state = "unread"/return new/' -e 's/, one.onLAN != true else/ else/' app/Sources/MiniHostCore/HomeNetworks.swift; sed -i.bak -e 's/edge = isFramed ? start + 3 : start/edge = start + 14/' -e 's/return !isHeard || /return /' -e 's/if i > 0 { continue }/if i > 9 { continue }/' app/Sources/MiniHostCore/HomePlaces.swift; sed -i.bak -e 's/placed != nil ? 3 : //' app/Sources/MiniHostCore/ThingsKept.swift; sed -i.bak -e 's/(networks.all.isEmpty ? \[\] : \[.networks\])/[.networks]/' app/Sources/MiniHostCore/HomeWords.swift; sed -i.bak -e 's/$0.place.isEmpty \&\& //' app/Sources/MiniHostCore/Stops.swift (changed: app/Sources/MiniHostCore/HomeNetworks.swift, app/Sources/MiniHostCore/HomePlaces.swift, app/Sources/MiniHostCore/HomeWords.swift, app/Sources/MiniHostCore/Stops.swift, app/Sources/MiniHostCore/ThingsKept.swift). Restored with git checkout; the tree is clean and the test is green again (exit 0).
+Broke: sed -i.bak -e 's/one.onLAN != false || near\[0\].isOld/true/' -e 's/canSayNone ? "In no network"/true ? "In no network"/' -e 's/kept.state = "unread"/return new/' -e 's/says.contains(false) \&\& (/(/' app/Sources/MiniHostCore/HomeNetworks.swift; sed -i.bak -e 's/isFramed ? 20.0 : 6/isFramed ? 12.0 : 6/' -e 's/edge = isFramed ? start + 3 : start/edge = start + 14/' -e 's/if i > 0 { continue }/if i > 9 { continue }/' app/Sources/MiniHostCore/HomePlaces.swift; sed -i.bak -e 's/placed != nil ? 3 : //' app/Sources/MiniHostCore/ThingsKept.swift; sed -i.bak -e 's/(networks.all.isEmpty ? \[\] : \[.networks\])/[.networks]/' -e 's/layout.light(networks.lit/layout.isShort = false; layout.light(networks.lit/' app/Sources/MiniHostCore/HomeWords.swift; sed -i.bak -e 's/$0.place.isEmpty \&\& //' app/Sources/MiniHostCore/Stops.swift (changed: app/Sources/MiniHostCore/HomeNetworks.swift, app/Sources/MiniHostCore/HomePlaces.swift, app/Sources/MiniHostCore/HomeWords.swift, app/Sources/MiniHostCore/Stops.swift, app/Sources/MiniHostCore/ThingsKept.swift). Restored with git checkout; the tree is clean and the test is green again (exit 0).
 ```
 
 ## Not proven
 
-- How it looks. No window was opened here, the pictures come from a virtual machine.
+- How it looks after the last fixes. No window was opened here, the pictures come from a virtual machine.
 - A Mac with a WireGuard app. The form of `scutil --nc list`, of the routes and the keys of `tailscale status --json` were compared with a real Mac, with all names masked. That found that the list has modems too, and they are left out now.
 - A real tailnet with an exit node in use.
