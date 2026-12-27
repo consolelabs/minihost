@@ -61,16 +61,16 @@ struct HomePlaces: Equatable, Sendable {
     }
 
     /// What it says while nobody said a place. Only what the scan of this home heard, or a network saw on this LAN, is at home.
-    static func own(_ item: HomeItem, _ networks: HomeNetworks) -> String {
-        let ids = [item.id] + item.holds
+    static func own(_ item: HomeItem, _ items: [HomeItem], _ networks: HomeNetworks) -> String {
+        let ids = [item.id] + item.holds, isHeard = item.thing?.text("address") != nil || items.contains { item.holds.contains($0.id) && $0.thing?.text("address") != nil }
         if ids.contains(where: { networks.isNear($0) == true }) { return HomePanel.Place.home }
-        return item.thing?.text("address") == nil || ids.contains { networks.isNear($0) == false } ? HomePanel.Place.away : HomePanel.Place.home
+        return !isHeard || ids.contains { networks.isNear($0) == false } ? HomePanel.Place.away : HomePanel.Place.home
     }
 
     /// Nil for what stands in no place of its own: this Mac, the router, a machine of a cluster, and what is not known to be theirs.
     static func row(_ item: HomeItem, _ items: [HomeItem], _ networks: HomeNetworks, _ told: ThingsTold) -> HomePanel.Place? {
         guard ![.router, .point].contains(item.part), item.id != Thing.thisMac, item.ask != .mine, item.word != "Not yours", !item.word.hasPrefix("Gone"), !item.id.hasPrefix("app:"), !items.contains(where: { $0.isCluster && $0.holds.contains(item.id) }) else { return nil }
-        let own = own(item, networks), said = told.placed?[item.id]
+        let own = own(item, items, networks), said = told.placed?[item.id]
         return HomePanel.Place(value: said.map { $0.isEmpty ? HomePanel.Place.home : $0 } ?? own, own: own, choices: [HomePanel.Place.home] + told.otherPlaces + (own == HomePanel.Place.away ? [own] : []))
     }
 }
