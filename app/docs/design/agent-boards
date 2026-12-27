@@ -8,12 +8,13 @@ The writer, the tiles and the lock are the ones of copy-boards. The home is made
 They are a page of their own on the live canvas. canvas.json and plan.json name none of them.
 """
 import sys
-from importlib.machinery import SourceFileLoader
 from pathlib import Path
+
+from load_script import load
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-cb = SourceFileLoader("copy_boards", str(HERE / "copy-boards")).load_module()
+cb = load("copy_boards", HERE / "copy-boards")
 wb, sb, esc, btn, cd, two, sh = cb.wb, cb.sb, cb.esc, cb.btn, cb.cd, cb.two, cb.sh
 
 CSS = """

@@ -12,12 +12,13 @@ devices/draw.mjs writes.
 import json
 import re
 import sys
-from importlib.machinery import SourceFileLoader
 from pathlib import Path
+
+from load_script import load
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-sb = SourceFileLoader("screen_boards", str(HERE / "screen-boards")).load_module()
+sb = load("screen_boards", HERE / "screen-boards")
 CANVAS, END, TODO = sb.CANVAS, sb.END, sb.TODO
 esc, ic, btn, state, fact, sh, cd, two, low, line, setting, choose, links, job, folded, group, packet = (
     sb.esc, sb.ic, sb.btn, sb.state, sb.fact, sb.sh, sb.cd, sb.two, sb.low, sb.line, sb.setting, sb.choose, sb.links, sb.job, sb.folded, sb.group, sb.packet)
@@ -988,7 +989,7 @@ def settings_with(key, sheet_, mac=None):
 def main():
     if sys.argv[1:] not in ([], ["--check"]):
         sys.exit(__doc__)
-    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    sync = load("sync", HERE / "sync")
     tokens = json.loads((HERE / "tokens.json").read_text())
     logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
     new = {}

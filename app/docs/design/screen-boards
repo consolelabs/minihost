@@ -16,12 +16,13 @@ import html
 import json
 import re
 import sys
-from importlib.machinery import SourceFileLoader
 from pathlib import Path
+
+from load_script import load
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-signs = SourceFileLoader("device_signs", str(HERE / "device_signs.py")).load_module()   # how a device looks
+signs = load("device_signs", HERE / "device_signs.py")   # how a device looks
 CANVAS = HERE / "canvas"
 END = ".dc.html"
 CSS = (HERE / "window.css").read_text().strip()
@@ -1537,7 +1538,7 @@ def check_canvas(texts, plan):
 
 def built():
     """Every file this script owns, as it has to be on disk."""
-    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    sync = load("sync", HERE / "sync")
     tokens = json.loads((HERE / "tokens.json").read_text())
     logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
     out = {}
