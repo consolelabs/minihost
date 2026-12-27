@@ -3,6 +3,7 @@ package topology
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -32,6 +33,7 @@ type PrivateNetwork struct {
 
 // NetworkMember is one device of a network. No address of it is told.
 type NetworkMember struct {
+	ID        string   `json:"id"` // a hash
 	Node      string   `json:"node"`
 	IsThisMac bool     `json:"is_this_mac"`
 	Online    bool     `json:"online"`
@@ -73,11 +75,19 @@ func tailnetOf(a tsAnswer) (id, name string) {
 	return id, plainName(name, "Tailscale", "Personal")
 }
 
-func plainName(name, none, person string) string {
-	if strings.Contains(name, "@") {
-		return person
+// An e-mail address, or an address of the network, also as a host name writes it: ip-192-0-2-7.
+var addressRe = regexp.MustCompile(`(?i)@|(?:^|\D)\d{1,3}(?:[._-]\d{1,3}){3}(?:\D|$)|[0-9a-f]*:[0-9a-f]*:[0-9a-f:]*`)
+
+func plainName(name, none, neutral string) string {
+	if addressRe.MatchString(name) {
+		return neutral
 	}
 	return probe.DefStr(name, none)
+}
+
+// memberOf has the name of a device, and an id that stays when another one gets the same name.
+func memberOf(p tsPeerRaw) NetworkMember {
+	return NetworkMember{ID: fmt.Sprintf("%x", sha256.Sum256([]byte(probe.DefStr(p.ID, p.DNSName))))[:10], Node: plainName(tsShortName(p), "Device", "Device"), Online: p.Online, OS: p.OS, ip: ipv4Of(p)}
 }
 
 // ncLineRe reads a line of `scutil --nc list`: * (Connected) UUID VPN (com.example.app) "Name" [VPN:com.example.app]
@@ -143,20 +153,65 @@ func isTunnel(port string) bool {
 	return slices.ContainsFunc([]string{"utun", "ipsec", "ppp", "tun", "tap", "wg"}, func(p string) bool { return strings.HasPrefix(port, p) })
 }
 
-// wayOutPort is the port of the route that a normal program takes to the internet. Two halves of all addresses win over the default.
+// notPublic are the IPv4 addresses that lead to no server of the internet.
+var notPublic = parseRoutes("0/8 - - x\n10/8 - - x\n100.64/10 - - x\n127/8 - - x\n169.254/16 - - x\n172.16/12 - - x\n192.168/16 - - x\n224/3 - - x") // private-data: allow the ranges of the standards
+
+// wayOutPort is the port that a normal program takes to the public addresses, by the share of them that each port has. A VPN can take them with one
+// default route, with two halves, or with many parts around the home. Empty when it is not clear.
 func wayOutPort(routes []route) string {
-	port, half := "", ""
-	for _, r := range routes {
-		if r.isScoped {
-			continue
-		}
-		if r.to.Bits() == 0 && port == "" {
-			port = r.port
-		} else if r.to.Bits() == 1 && half == "" {
-			half = r.port
+	span := func(p netip.Prefix) (from, to uint64) {
+		at := p.Masked().Addr().As4()
+		from = uint64(binary.BigEndian.Uint32(at[:]))
+		return from, from + 1<<(32-p.Bits())
+	}
+	all, ends := []route{}, []uint64{}
+	for _, r := range append(slices.Clone(notPublic), routes...) {
+		if !r.isScoped && r.to.Bits() <= 24 { // a smaller one changes no share
+			from, to := span(r.to)
+			all, ends = append(all, r), append(ends, from, to)
 		}
 	}
-	return probe.DefStr(half, port)
+	slices.Sort(ends)
+	ends = slices.Compact(ends)
+	has, public := map[string]float64{}, 0.0
+	for i, from := range ends[:len(ends)-1] {
+		best, isPublic := route{}, true
+		for j, r := range all {
+			if a, b := span(r.to); from < a || from >= b {
+				continue
+			} else if j < len(notPublic) {
+				isPublic = false
+			} else if best.port == "" || r.to.Bits() > best.to.Bits() {
+				best = r
+			}
+		}
+		if size := float64(ends[i+1] - from); isPublic {
+			has[best.port] += size
+			public += size
+		}
+	}
+	own, tunnel, tunnels := "", "", 0.0
+	for port, size := range has {
+		if port == "" {
+			continue
+		} else if !isTunnel(port) {
+			if own == "" || size > has[own] {
+				own = port
+			}
+			continue
+		}
+		tunnels += size
+		if tunnel == "" || size > has[tunnel] {
+			tunnel = port
+		}
+	}
+	switch {
+	case tunnel != "" && has[tunnel] > public*3/4:
+		return tunnel
+	case tunnels < public/10:
+		return own
+	}
+	return ""
 }
 
 // collectPrivateNetworks says which private networks this Mac is in, from its Tailscale clients, the VPN list of macOS and its own routes.
@@ -223,13 +278,15 @@ func collectPrivateNetworks(ctx context.Context, r probe.CmdRunner, cfg *config.
 			on = append(on, i)
 		}
 	}
-	way := "own"
+	way, isIn := "own", func(is func(PrivateNetwork) bool) bool { return slices.ContainsFunc(all, is) }
 	switch {
 	case port == "":
 		way = "not_known"
 	case !isTunnel(port):
-	case slices.ContainsFunc(all, func(n PrivateNetwork) bool { return n.IsWayOut }):
+	case isIn(func(n PrivateNetwork) bool { return n.IsWayOut }):
 		way = "private"
+	case isIn(func(n PrivateNetwork) bool { return n.State == "unread" }): // it can be the tunnel of the client that is silent
+		way = "not_known"
 	case len(on) == 0: // a tunnel that no app told macOS about, as wg-quick makes it
 		way = "private"
 		vpns = append(vpns, PrivateNetwork{ID: "vpn:" + port, Kind: "vpn", Name: "VPN", State: "on", Members: []NetworkMember{}, IsWayOut: true, ReadAt: at})
@@ -261,14 +318,16 @@ func ipv4Of(p tsPeerRaw) string {
 
 // membersOf has this Mac first. Rented exit nodes and the people that a device is shared with are no members.
 func membersOf(st tsStatusRaw, mine map[string]bool, nb *NetworkBlock, routes []route) []NetworkMember {
-	out := []NetworkMember{{Node: tsShortName(st.Self), IsThisMac: true, Online: true, OS: st.Self.OS, ip: ipv4Of(st.Self)}}
+	self := memberOf(st.Self)
+	self.IsThisMac, self.Online = true, true
+	out := []NetworkMember{self}
 	peers := []NetworkMember{}
 	for _, p := range st.Peer {
 		ip := ipv4Of(p)
 		if mine[ip] || p.ShareeNode || hasTag(p.Tags, "tag:mullvad-exit-node") || strings.HasSuffix(strings.TrimSuffix(p.DNSName, "."), ".mullvad.ts.net") { // private-data: allow the public name of the exit nodes that Tailscale rents out
 			continue
 		}
-		m := NetworkMember{Node: tsShortName(p), Online: p.Online, OS: p.OS, ip: ip}
+		m := memberOf(p)
 		if t, err := time.Parse(time.RFC3339, p.LastSeen); err == nil && t.Year() > 1 {
 			m.LastSeen = p.LastSeen
 		}

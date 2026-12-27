@@ -91,6 +91,12 @@ func vpn(state, app, name string) string {
 	return fmt.Sprintf("* (%s)   0A1B2C3D-0000-4000-8000-00000000000%d VPN (%s) %q   [VPN:%s]\n", state, len(name)%10, app, name, app)
 }
 
+// parts are the routes of WireGuard with "Exclude private IPs". Without the first ones a part of the internet stays outside.
+func parts(port string, without int) string {
+	all := strings.Fields("128/3 64/2 32/3 0/5 8/7 11/8 12/6 16/4 160/5 168/6 172/12 172.32/11 172.64/10 172.128/9 173/8 174/7 176/4 192/9 192.128/11 192.160/13 192.169/16 192.170/15 192.172/14 192.176/12 192.192/10 193/8 194/7 196/6 200/5 208/4")
+	return strings.Join(all[without:], " link#27 UCS "+port+"\n") + " link#27 UCS " + port + "\n"
+}
+
 func TestPrivateNetworks(t *testing.T) {
 	const tunnel = "default link#27 UCSg utun7\ndefault 192.0.2.1 UGScIg en1\n192.0.2 link#14 UCS en1\n"
 	one := tailnet("Running", "Family", family, "198.51.100.10", "noa-air 198.51.100.12")
@@ -113,6 +119,12 @@ func TestPrivateNetworks(t *testing.T) {
 		"a VPN that is off":         {gone, gone, vpn("Disconnected", "com.example.vpn", "Example VPN"), lanRoutes, "vpn Example VPN off | own"},
 		"a modem is no VPN":         {gone, gone, "* (Disconnected)   0A1B2C3D-0000-4000-8000-000000000001 PPP --> USB ACM    \"USB board\"   [PPP:Modem]\n* (Connected)   0A1B2C3D-0000-4000-8000-000000000002 PPP --> L2TP    \"Office\"   [PPP:L2TP]\n", lanRoutes, "vpn Office on | own"},
 		"halves win over a default": {gone, gone, nord, "0/1 link#27 UCSg utun7\n128.0/1 link#27 UCSg utun7\ndefault 192.0.2.1 UGScg en1\n", "vpn Example VPN on out | private"},
+		"many parts, no private":    {gone, gone, wire, "default 192.0.2.1 UGScg en1\n" + parts("utun7", 0), "wireguard Parents home on out | private"},
+		"half of the parts":         {gone, gone, wire, "default 192.0.2.1 UGScg en1\n" + parts("utun7", 3), "wireguard Parents home on | not_known"},
+		"a split tunnel":            {gone, gone, wire, lanRoutes + "203.0.113 link#27 UCS utun7\n8/8 link#27 UCS utun7\n", "wireguard Parents home on | own"},
+		"silent, and a tunnel":      {gone, "silent", "", tunnel, "tailscale Tailscale unread | not_known"},
+		"silent, a VPN, a tunnel":   {gone, "silent", nord, tunnel, "tailscale Tailscale unread | vpn Example VPN on | not_known"},
+		"a VPN named by an address": {gone, gone, vpn("Connected", "com.example.vpn", "Home 203.0.113.77"), lanRoutes, "vpn VPN on | own"},
 		"a tunnel of nobody":        {gone, gone, "", tunnel, "vpn VPN on out | private"},
 		"two tunnels: no guess":     {gone, gone, wire + nord, tunnel, "wireguard Parents home on | vpn Example VPN on | not_known"},
 		"no routes":                 {gone, gone, "", "", "not_known"},
@@ -182,5 +194,31 @@ func TestMembersOfANetwork(t *testing.T) {
 	}
 	if strings.Contains(raw, "192.0.3.9") || strings.Contains(raw, "192.0.2.40") {
 		t.Error("the address of a member is in the answer")
+	}
+}
+
+// Two devices can have one short name, and a name can hold an address. The id stays with the device.
+func TestAMemberHasAnIDAndAPlainName(t *testing.T) {
+	read := func(peers string) string {
+		st := `{"BackendState":"Running","Self":{"ID":"n0","DNSName":"studio-mini.` + family + `."},"Peer":{` + peers + `}}`
+		all, _, raw := networksOf(t, gone, st, "", lanRoutes)
+		list, _ := json.Marshal(all)
+		if !strings.Contains(raw, "private_networks") || strings.Contains(string(list), "noa@") || strings.Contains(string(list), "203") {
+			t.Errorf("an address is told: %s", list)
+		}
+		out := []string{}
+		for _, m := range all[0].Members[1:] {
+			out = append(out, m.Node+" "+m.ID)
+		}
+		return strings.Join(out, ", ")
+	}
+	one, two := `"a":{"ID":"n1","DNSName":"box.`+family+`.","TailscaleIPs":["198.51.100.21"]}`, `"b":{"ID":"n2","DNSName":"box.work-team.ts.net.","TailscaleIPs":["198.51.100.22"]}`
+	if alone, both := read(one), read(one+","+two); !strings.HasPrefix(both, alone+", box ") || strings.Count(both, strings.Fields(alone)[1]) != 1 {
+		t.Errorf("alone %q, both %q", alone, both)
+	}
+	for _, name := range []string{"noa@example.com's Mac", "ip-203-0-113-77", "2001:db8::77"} {
+		if got := read(`"c":{"ID":"n3","HostName":"` + name + `","TailscaleIPs":["198.51.100.23"]}`); !strings.HasPrefix(got, "Device ") {
+			t.Errorf("%s: %s", name, got)
+		}
 	}
 }

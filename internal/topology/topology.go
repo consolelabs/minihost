@@ -266,6 +266,7 @@ type TunnelInfo struct {
 }
 
 type tsPeerRaw struct {
+	ID           string   `json:"ID"`
 	HostName     string   `json:"HostName"`
 	DNSName      string   `json:"DNSName"`
 	TailscaleIPs []string `json:"TailscaleIPs"`
