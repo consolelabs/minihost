@@ -51,10 +51,10 @@ extension HomeLook {
     /// The person says where a machine stands. The name of a place that is there counts in any case, and what the machine says by itself is no word of the person.
     public mutating func put(_ item: HomeItem, in place: String, own: String, _ told: inout ThingsTold) {
         let clean = place.shown(max: 40), name = ([HomePanel.Place.home, HomePanel.Place.away] + told.otherPlaces).first { $0.lowercased() == clean.lowercased() } ?? clean
-        if name.isEmpty { return }
+        if name.isEmpty || name == HomePanel.Place.away && own != name { return } // away is no place that a person can give
         let before = told
         told.placed = (told.placed ?? [:]).merging([item.id: name == HomePanel.Place.home ? "" : name]) { $1 }
-        if name == own || name == HomePanel.Place.away { told.placed?[item.id] = nil }
+        if name == own { told.placed?[item.id] = nil }
         if told.placed?.isEmpty == true { told.placed = nil }
         moved = Moved(text: "\(item.name) is \(name == HomePanel.Place.home ? "at Home" : name == HomePanel.Place.away ? "away" : "in \(name)") now", order: before.places, placed: before.placed)
     }

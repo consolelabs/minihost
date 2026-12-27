@@ -3,11 +3,13 @@ import Foundation
 /// A private network of this Mac, as `minihost topology` tells it.
 public struct CLIPrivateNetwork: Codable, Equatable, Sendable {
     public struct Member: Codable, Equatable, Sendable {
-        let node: String, isThisMac, online: Bool, path: String, rttMS: Double?, lastSeen: String, os: String?, onLAN: Bool?, sameSpot: [String]?
-        enum CodingKeys: String, CodingKey { case node, isThisMac = "is_this_mac", online, path, rttMS = "rtt_ms", lastSeen = "last_seen", os, onLAN = "on_lan", sameSpot = "same_spot" }
+        /// Nil in a sample.
+        let id: String?, node: String, isThisMac, online: Bool, path: String, rttMS: Double?, lastSeen: String, os: String?, onLAN: Bool?, sameSpot: [String]?
+        enum CodingKeys: String, CodingKey { case id, node, isThisMac = "is_this_mac", online, path, rttMS = "rtt_ms", lastSeen = "last_seen", os, onLAN = "on_lan", sameSpot = "same_spot" }
     }
 
-    public let id, kind: String, clients: [String]?, membersReadable, isWayOut: Bool, readAt: String
+    public let id, kind: String, clients: [String]?, membersReadable: Bool, readAt: String
+    public internal(set) var isWayOut: Bool
     public internal(set) var name, state: String, members: [Member]
     enum CodingKeys: String, CodingKey { case id, kind, clients, membersReadable = "members_readable", isWayOut = "is_way_out", readAt = "read_at", name, state, members }
 
@@ -21,12 +23,13 @@ extension CLITopologyReport {
     /// A client that gives no answer keeps its last picture, with the time of that one.
     public func keeping(_ old: CLITopologyReport?) -> CLITopologyReport {
         guard let all = network?.privateNetworks, let before = old?.network?.privateNetworks else { return self }
-        var out = self
+        var out = self, once = Set<String>()
         out.network?.privateNetworks = all.compactMap { new in
             guard new.state == "unread", let client = new.clients?.first, var kept = before.first(where: { $0.clients?.contains(client) == true && $0.hasMembers }) else { return new }
             if all.contains(where: { $0.id == kept.id && $0.state != "unread" }) { return nil } // the other client told it
-            kept.state = "unread"
-            return kept
+            // Its members are from before, and the way out is from now.
+            (kept.state, kept.isWayOut) = ("unread", new.isWayOut)
+            return once.insert(kept.id).inserted ? kept : nil // both clients had it, and both are silent
         }
         return out
     }
@@ -46,7 +49,8 @@ struct HomeNetworks: Equatable, Sendable {
         (all, way) = ((block?.privateNetworks ?? []).map { net in var net = net; net.name = net.name.shown(max: 40); return net }, block?.wayOut)
         for net in all where net.hasMembers {
             for one in net.members {
-                if let id = Self.match(one, items) { member[id, default: [:]][net.id] = one; continue }
+                let isTwin = net.members.filter { $0.node == one.node }.count > 1 // then nobody knows which of them it is
+                if let id = isTwin && !one.isThisMac ? nil : Self.match(one, items) { member[id, default: [:]][net.id] = one; continue }
                 let peer = Self.item(one, in: net, told, now: now)
                 member[peer.id, default: [:]][net.id] = one
                 if told.things[peer.id]?.isMine != false { peers.append(peer) }
@@ -54,7 +58,7 @@ struct HomeNetworks: Equatable, Sendable {
         }
         // What the person put somewhere stays there, also while nobody reads its network.
         for id in (told.placed ?? [:]).keys.sorted() where id.hasPrefix(Self.peer) && told.things[id]?.isMine != false && !peers.contains(where: { $0.id == id }) {
-            let name = HumanNaming.serviceTitle(String(id.dropFirst(Self.peer.count).prefix { $0 != "@" })).shown()
+            let name = HumanNaming.serviceTitle(String(id.dropFirst(Self.peer.count).prefix { $0 != "@" && $0 != "#" })).shown()
             peers.append(HomeItem(id: id, name: name, sign: Self.sign(id, told) ?? .any, light: .off, word: "Not read", isOld: true, hangsOn: ""))
         }
         for i in peers.indices {
@@ -69,15 +73,15 @@ struct HomeNetworks: Equatable, Sendable {
         let name = one.node.lowercased(), known = items.filter { $0.thing?.text("tailscale_name")?.lowercased() == name }
         if !known.isEmpty { return known.count == 1 ? known[0].id : nil }
         let near = items.filter { item in item.thing.map { $0.text("tailscale_name") == nil && HomeRows.hosts($0).contains(name) } ?? false }
-        // One that stands here now and one that comes from another address are two.
-        guard near.count == 1, near[0].id != Thing.thisMac, one.onLAN != false || near[0].isOld else { return nil }
+        // One that stands here now, and one that is off or comes from another address, are two.
+        guard near.count == 1, near[0].id != Thing.thisMac, one.online && one.onLAN != false || near[0].isOld else { return nil }
         return near[0].id
     }
 
     private static func sign(_ id: String, _ told: ThingsTold) -> DeviceShape.Sign? { told.things[id]?.kind.flatMap(HomeAct.init)?.sign }
 
     private static func item(_ one: Network.Member, in net: Network, _ told: ThingsTold, now: Date) -> HomeItem {
-        let id = "\(peer)\(one.node)@\(net.id)", name = HumanNaming.serviceTitle(one.node).shown(), guess = DeviceKind(name: one.node, maker: "").sign
+        let id = "\(peer)\(one.node)\(one.id.map { "#\($0)" } ?? "")@\(net.id)", name = HumanNaming.serviceTitle(one.node).shown(), guess = DeviceKind(name: one.node, maker: "").sign
         var item = HomeItem(id: id, name: name.isEmpty ? "No name" : name, sign: guess == .any && ["iOS", "android"].contains(one.os ?? "") ? .phone : guess, light: one.online && net.isOn ? .up : .off, word: one.online ? "Up" : off(one, now: now), isOld: !net.isOn, hangsOn: "")
         item.thing = Thing(id: id, kind: "peer", name: item.name, on: nil, needs: nil, facts: nil)
         item.sign = sign(id, told) ?? item.sign

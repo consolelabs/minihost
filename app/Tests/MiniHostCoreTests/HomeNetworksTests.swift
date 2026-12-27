@@ -134,6 +134,9 @@ final class HomeNetworksTests: UTCTestCase {
         (told["id"], told["state"], told["clients"]) = (family, "on", ["app"])
         XCTAssertEqual(try after([told, silent]).map(\.state), ["on"], "the other client told it")
         XCTAssertEqual(try after([silent.merging(["clients": ["other"]]) { $1 }]).map(\.name), ["Tailscale"], "there is no picture of it")
+        let both = try scene("nets") { block in networks(&block) { ($0[0]["clients"], $0[0]["is_way_out"]) = (["homebrew", "app"], true) } }.map
+        let now = try scene("nets") { block in networks(&block) { $0 = ["homebrew", "app"].map { silent.merging(["id": "tailscale:\($0)", "clients": [$0]]) { $1 } } } }.map.keeping(both).network?.privateNetworks
+        XCTAssertEqual(now?.map { "\($0.name) \($0.isWayOut)" }, ["Family false"], "one row for both clients, and the way out is from now")
 
         let page = try page("nets-silent")
         XCTAssertEqual(part(page, ""), ["* Family | Tailscale, from 07:31", "Work | Tailscale, 3 devices"])
@@ -165,6 +168,7 @@ final class HomeNetworksTests: UTCTestCase {
         XCTAssertTrue(try isMerged { _ in })
         XCTAssertFalse(try isMerged { $0["node"] = "noas-macbook-air-1" }, "a name that is only near")
         XCTAssertFalse(try isMerged { $0["on_lan"] = false }, "the one of the home stands here, so this is another one")
+        XCTAssertFalse(try isMerged { $0["online"] = false }, "that one is off, and this one stands here")
         XCTAssertTrue(try isMerged("places-nets") { $0["on_lan"] = nil }, "the settings name it")
     }
 
@@ -186,6 +190,15 @@ final class HomeNetworksTests: UTCTestCase {
     }
 
     // MARK: - places
+
+    func testTwoDevicesWithOneNameAreTwo() throws {
+        func twins(_ ids: [String]) throws -> [String] {
+            let box = ["node": "attic-nas", "is_this_mac": false, "online": true, "path": "relay", "last_seen": ""] as Json
+            return page(try scene("nets-one", members: { $0 += ids.map { id in box.merging(["id": id]) { $1 } } })).mapItems.filter { $0.name == "Attic nas" }.map(\.id)
+        }
+        XCTAssertEqual(try twins(["a1", "b2"]), ["peer:attic-nas#a1@tailscale:family", "peer:attic-nas#b2@tailscale:family"], "and none of them is the one at home")
+        XCTAssertEqual(try twins(["b2", "a1"]).sorted(), try twins(["a1", "b2"]), "the same at each read")
+    }
 
     func testOnePlaceIsTheMapOfToday() throws {
         var its = try scene("nets")
@@ -242,6 +255,9 @@ final class HomeNetworksTests: UTCTestCase {
         XCTAssertEqual(page(its).order(moving: nas, by: 1), [printer, nas], "a drag stays in its place")
         try put(nas, "Home")
         XCTAssertEqual(its.told.placed, [printer: "Office"], "it says that by itself")
+        let here = its.told
+        try put(nas, "AWAY")
+        XCTAssertEqual([its.told == here, page(its).foot == .bar("Attic NAS is away now", .putBack)], [true, false], "it is at home")
         try put(printer, " ")
         XCTAssertEqual(its.told.placed, [printer: "Office"])
         try put(printer, "Away")
