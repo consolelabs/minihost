@@ -12,10 +12,10 @@ Verdict: PASS
 Command: go test -race -count=1 ./internal/storage ./internal/config ./cmd/minihost .
 Exit: 0
 Output:
-ok  	github.com/consolelabs/minihost/internal/storage	26.493s
-ok  	github.com/consolelabs/minihost/internal/config	6.109s
-ok  	github.com/consolelabs/minihost/cmd/minihost	29.720s
-ok  	github.com/consolelabs/minihost	1.375s
+ok  	github.com/consolelabs/minihost/internal/storage	3.677s
+ok  	github.com/consolelabs/minihost/internal/config	4.868s
+ok  	github.com/consolelabs/minihost/cmd/minihost	27.346s
+ok  	github.com/consolelabs/minihost	1.370s
 Verdict: PASS
 
 Command: swift build --package-path app
@@ -47,11 +47,11 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out DIR --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 16238290 bytes of 16290000, window program 6320560, helper 9664912
+build.sh: size: 16221602 bytes of 16290000, window program 6320560, helper 9648224
 Verdict: PASS
 ```
 
-Before both pull requests the same build had 16029873 bytes. A signed app is about 54858 bytes larger. That is a calculation, nobody signed this build. With it this build would have 16293148 bytes. The final number and the limit come after the last change of the reader. The icon is 46 KB smaller, and every pixel of it is the same.
+Before both pull requests the same build had 16029873 bytes. A signed app is about 54858 bytes larger. That is a calculation, nobody signed this build. With it this build would have 16276460 bytes, which leaves 13540 below the limit. The icon is 46 KB smaller, and every pixel of it is the same.
 
 ## What the tests hold
 
@@ -64,13 +64,21 @@ Before both pull requests the same build had 16029873 bytes. A signed app is abo
 
 The drawn states (`storage-full`, `storage-first`, `storage-fine`, `storage-unread`, `storage-home`) were drawn off screen on a virtual machine with the made-up home, and looked at.
 
-## On a real Mac
+## On two real systems
 
-The joined reader measured one Mac twice, read only, as a normal user without Full Disk Access.
+One Mac with macOS 27.3, started from a program that has Full Disk Access, read only, with the final code:
 
+- The measurement took 3:43 minutes at the lowest priority. No place was "no access", and one ran out of its 60 seconds.
 - Three groups match `du -skx` within 0.1 percent.
-- `lsof` finds a shell that stands in a folder with a Vietnamese name, once with composed and once with separate accents, also without a language in the environment. A third such folder that nobody uses is not found.
-- The permission log of macOS was recorded during the whole second run. It has no request from the reader. The first entry came 13 seconds after the start, so the recording may miss the first moments. An earlier proof took the log after the run, and macOS keeps only its last seconds, so that one showed less than it said.
+- `lsof` finds a shell that stands in a folder with a Vietnamese name, once with composed and once with separate accents. This was tried with an earlier build, and a test holds it.
+- The permission log was recorded live from before the start to the end. macOS looked up Full Disk Access for the reader 11 times and allowed it each time by itself. There is no other request from the reader, and nobody was asked.
+
+A virtual machine with macOS 27.2, the reader started by launchd, so without any right:
+
+- 10 protected places are "no access", among them Documents, Desktop, Downloads and Mail.
+- The log has one check of Full Disk Access by the reader. macOS answered no by itself: this right "does not allow prompting", so nobody was asked. There is no request for Documents, contacts, calendars or photos.
+
+This corrects earlier words. The check of Full Disk Access looked at a file that macOS 27 does not have any more, so it always said no, also on the Mac that has the right. "Without Full Disk Access" in `storage-reader.md` means that. "No permission request" there is too strong as well: one of these logs held only the last seconds, and the other one began some seconds late.
 
 ## Negative control
 
@@ -112,9 +120,32 @@ FAIL
 Verdict: RED, as expected
 ```
 
+The same with a place from the settings that has logs, a costly place, a protected or a closed folder in it, or a place that came into the settings later:
+
+```
+Command: go test -count=1 -run TestAPlaceOfTheSettingsWithSomethingElseInIt ./internal/storage
+Exit: 1
+Output:
+storage_test.go:300: shown in Finder: map[a copy with logs:[c/one c/two] closed in it:[e] costly in it:[b] free:[g] guarded in it:[d] later:[f] logs in it:[a]], want map[a copy with logs:[c/two] free:[g]]
+Verdict: RED, as expected
+```
+
+The settings write a name with accents in another way than the disk (`onDisk` taken out of `walk.go`):
+
+```
+Command: go test -count=1 -run TestTheSettingsWriteAnAccentInTheOtherWay ./internal/storage
+Exit: 1
+Output:
+--- FAIL: TestTheSettingsWriteAnAccentInTheOtherWay (0.00s)
+    storage_test.go:357: a shell stands in it: InUse:0
+(the rest of the line has a path and is cut)
+Verdict: RED, as expected
+```
+
 Each file was restored, and the tests are green again.
 
 ## Not proven
 
 - Nobody opened the installed app with this card.
 - The signed size is a calculation.
+- No test holds the check of Full Disk Access, because it asks macOS itself. It was tried on the two systems above.
