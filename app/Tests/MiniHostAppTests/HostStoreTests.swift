@@ -244,6 +244,22 @@ final class HostStoreTests: XCTestCase {
         XCTAssertEqual(menu(), "No internet since \(HumanNaming.dayOrTime(iso(6), now: store.now))", "the delay of the map is from before")
     }
 
+    func testAClientOfTailscaleThatIsSilentKeepsItsLastPicture() async throws {
+        let store = store()
+        func map(_ minutes: Double, _ state: String) throws -> [String: Any] {
+            let member: [String: Any] = ["node": "studio-mini", "is_this_mac": true, "online": true, "path": "", "last_seen": ""], isOn = state == "on"
+            let one: [String: Any] = ["id": isOn ? "tailscale:family" : "tailscale:app", "kind": "tailscale", "name": isOn ? "Family" : "Tailscale", "state": state, "clients": ["app"], "members": isOn ? [member] : [], "members_readable": isOn, "is_way_out": false, "read_at": iso(minutes)]
+            return ["generated_at": iso(minutes), "network": try network("up", hasDelay: true).merging(["private_networks": [one], "way_out": "own"]) { $1 }]
+        }
+        store.fixedNow = now
+        store.start()
+        try await end(1, ["topology", "device", "apply"], store, status: status(0, true), map: map(0, "on"))
+        store.fixedNow = now + 3600
+        store.tick()
+        try await end(2, ["topology", "device", "apply"], store, map: map(60, "unread"))
+        XCTAssertEqual(store.topology?.network?.privateNetworks?.map { "\($0.name) \($0.state) \($0.readAt)" }, ["Family unread \(iso(0))"])
+    }
+
     /// Five minutes at most for the internet, by `testALostInternetIsSeenAfterFiveMinutes` of the CLI. The menu tells it with the answer that has it.
     func testTheMenuTellsALostInternetWithNoWindow() async throws {
         let store = store()

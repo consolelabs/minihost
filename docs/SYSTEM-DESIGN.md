@@ -388,6 +388,7 @@ edges:
 | Disk size and link | `df`, `diskutil`, `disk-link-check` | `topology`, `probe` | `Disk`, `DiskStatus` | Setup, Overview |
 | What fills the inside disk | The folders themselves, `lsof` | `storage` | `Report` | Setup, the card Storage |
 | Tailnet nodes and peers | The Tailscale clients of this Mac | `probe`, `topology` | `TailnetNodeStatus`, `TailscalePeer` | Setup, Network |
+| Private networks and the way out | The Tailscale clients, `scutil --nc list`, `netstat -rn` | `topology` | `PrivateNetwork` | Home |
 | Wi-Fi mesh and DNS | The router | A script that the settings name | `MeshInfo`, `DNSInfo` | Network |
 | Speed | `networkQuality -c`, only on Run Speed Test | `topology --speed-test` | `net-speed-last.json` | Network |
 | Plan steps | `minihost.toml` against the Mac | `planner` | `Plan` | Setup, Overview |
@@ -417,7 +418,7 @@ What keeps the files small: `kept.json` is written only with a new part and up t
 | `state/minihost-app/issues.json` | The app, before a send and after each change | The app, when it starts | An entry goes one day after the job works again, or when the job is gone. [The rules](design/STATE-MACHINES.md#where-it-is-kept) |
 | `state/minihost-app/follow/*.json` | `follow`, when an agent runs it | The app, and `follow` | `follow <job> clear` removes the file of that job |
 | `state/minihost-app/things.json` | The app, after an answer of `minihost things` in which a thing came or went, else every 30 minutes | The app, when it starts | The newest answers replace the old ones. A damaged file is put aside as `things.json.damaged` and the app reads again |
-| `state/minihost-app/told.json` | The app, when the person says what a thing is, or that it is not theirs | The app, when it starts | Never by itself. A damaged one is put aside, also as `told.json.damaged-2`, and the app says so. `told.lock` stays next to it. Without it the app asks again |
+| `state/minihost-app/told.json` | The app, when the person says what a thing is, where it stands, or that it is not theirs | The app, when it starts | Never by itself. A damaged one is put aside, also as `told.json.damaged-2`, and the app says so. `told.lock` stays next to it. Without it the app asks again |
 | `state/minihost-app/ports.json` | The app, after each good answer about ports, and on It Is Fine | The app, when it starts | A port that was gone for 90 days, and the oldest gone ones above 1000. A number from 49152 up is not kept: macOS gives it at each start. A damaged file is put aside. If the app runs, it writes the book again, else the next look marks nothing |
 | `state/noa/minihost-root/*.sh` | An agent, or Noa | The app, Needs You | Not removed. A `.done` file next to it hides it |
 
@@ -666,7 +667,7 @@ level: L3
 source: "internal/topology/topology.go, network.go"
 caption: "Every part names its Source and Mode. Latency, DNS, peers and tunnels hang on NetworkBlock. Only the speed test is kept in a file."
 classes:
-  - {name: NetworkBlock, stereotype: "topology/topology.go", at: [1, 0], attrs: ["CollectedAt: string", "CacheAgeSec: int", "WAN: WANInfo", "Speed: SpeedInfo", "Latency: LatencyInfo", "DNS: DNSInfo", "Mesh: MeshInfo", "TailscalePeers: []TailscalePeer", "Tunnels: []TunnelInfo"]}
+  - {name: NetworkBlock, stereotype: "topology/topology.go", at: [1, 0], attrs: ["CollectedAt: string", "CacheAgeSec: int", "WAN: WANInfo", "Speed: SpeedInfo", "Latency: LatencyInfo", "DNS: DNSInfo", "Mesh: MeshInfo", "TailscalePeers: []TailscalePeer", "Tunnels: []TunnelInfo", "PrivateNetworks: []PrivateNetwork", "WayOut: string"]}
   - {name: WANInfo, stereotype: "topology/topology.go", at: [0, 0], attrs: ["State: string", "PublicIP: string", "ISP: string", "DoubleNAT: bool", "ONTModel: string", "RouterWANIP: string", "RouterWANProto: string", "LinkInternet: int", "LANInterface: string", "LANIP: string", "ForwardedUDPPorts: []int", "UDPDirect: bool", "PreferredDERP: string", "Source: string", "Mode: string"]}
   - {name: SpeedInfo, stereotype: "topology/topology.go", at: [2, 0], attrs: ["CachedAt: string", "Stale: bool", "DownloadMbps: *float64", "UploadMbps: *float64", "DLResponsivenessRPM: *int", "ULResponsivenessRPM: *int", "BaseRTTMS: *float64", "Source: string", "Mode: string"]}
   - {name: LatencyInfo, stereotype: "topology/topology.go", at: [0, 1], attrs: ["GatewayMS: *float64", "CloudflareMS: *float64", "PreferredDERPMS: *float64", "Source: string", "Mode: string"]}
@@ -787,7 +788,7 @@ relations:
 | `status` | `HostStatus`, `SystemMetrics`, `ChecksResult`, `DiskStatus`, `TailnetNodeStatus`, `SystemGroup`, `JobRow`, `JobRunRecord`, `PendingScript` | `CLIStatusSnapshot`, `CLISystemMetrics`, `CLIChecksResult`, `CLIDiskStatus`, `CLITailnetNode`, `CLISystemGroup`, `CLIJobRow`, `CLIJobRunRecord`, `CLIPendingScript` |
 | `doctor` | `DoctorReport`, `DoctorSummary`, `DoctorFinding` | `CLIDoctorReport`, `CLIDoctorSummary`, `CLIDoctorFinding` |
 | `topology`, the map | `TopologyReport`, `Machine`, `Tailnet`, `Disk`, `Service`, `SystemNode`, `JobNode`, `Endpoint`, `Link`, `IsolationStatus` | `CLITopologyReport`, `CLIMachine`, `CLITailnet`, `CLITopologyDisk`, `CLIService`, `CLISystemNode`, `CLIJobNode`, `CLIEndpoint`, `CLILink`, `CLIIsolationRule` |
-| `topology`, the network | `NetworkBlock`, `WANInfo`, `SpeedInfo`, `LatencyInfo`, `DNSInfo`, `MeshInfo`, `MeshNode`, `TailscalePeer`, `TunnelInfo` | `CLINetworkBlock`, `CLIWANInfo`, `CLISpeedInfo`, `CLILatencyInfo`, `CLIDNSInfo`, `CLIMeshInfo`, `CLIMeshNode`, `CLITailscalePeer`, `CLITunnelInfo` |
+| `topology`, the network | `NetworkBlock`, `WANInfo`, `SpeedInfo`, `LatencyInfo`, `DNSInfo`, `MeshInfo`, `MeshNode`, `TailscalePeer`, `TunnelInfo`, `PrivateNetwork`, `NetworkMember` | `CLINetworkBlock`, `CLIWANInfo`, `CLISpeedInfo`, `CLILatencyInfo`, `CLIDNSInfo`, `CLIMeshInfo`, `CLIMeshNode`, `CLITailscalePeer`, `CLITunnelInfo`, `CLIPrivateNetwork` |
 | `device list` | `DeviceListReport`, `DeviceView`, `IsolationStatus` | `CLIDeviceListReport`, `CLIDeviceView`, `CLIIsolationRule` |
 | `plan`, `apply`, `rollback` | `Plan`, `PlanStep`, `ApplyResult`, `RollbackResult`, `RollbackStep`, `HumanGate` | `CLIPlanReport`, `CLIPlanStep`, `CLIApplyResult`, `CLIRollbackResult`, `CLIRollbackStep`, `CLIHumanGate` |
 

@@ -155,8 +155,8 @@ func checkReadOnlyCmd(er string, allowSpeed bool, name string, args []string) er
 	if base == "mount" && len(args) > 0 {
 		return errors.New("refused mount with arguments, only the list is read-only")
 	}
-	if base == "scutil" && !(len(args) == 2 && args[0] == "--get") && !slices.Equal(args, []string{"--dns"}) {
-		return errors.New("refused scutil other than --get and --dns")
+	if base == "scutil" && !(len(args) == 2 && args[0] == "--get") && !slices.Equal(args, []string{"--dns"}) && !slices.Equal(args, []string{"--nc", "list"}) {
+		return errors.New("refused scutil other than --get, --dns and --nc list")
 	}
 	return nil
 }

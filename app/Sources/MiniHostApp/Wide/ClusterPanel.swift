@@ -5,11 +5,24 @@ import SwiftUI
 struct ClusterPanel: View {
     let panel: HomePanel
     let pick: (String) -> Void
+    let put: (String) -> Void
     let close: () -> Void
+    /// Here and not in the part, as in ThingPanel.
+    @State private var isOpen = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let t = MHTheme(scheme)
+        ViewThatFits(in: .vertical) {
+            content(t)
+            SnapshotScroll { content(t) }
+        }
+        .glassPanel(t, close: close)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(panel.item.name)
+    }
+
+    private func content(_ t: MHTheme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 DeviceView(panel.item.sign, fit: 64, 46).frame(width: 64, height: 46).accessibilityHidden(true)
@@ -27,29 +40,16 @@ struct ClusterPanel: View {
             }
             .padding(.top, 11)
             ForEach(panel.parts) { (part: HomePanel.Part) in
-                PanelTitle(title: part.title)
-                words(part.words, t)
+                HomePartView(part: part, isOpen: isOpen, toggle: { isOpen.toggle() }, pick: pick, openAddress: { _ in })
             }
+            PanelAbout(lines: panel.networks, place: panel.place, hint: panel.hint, put: put)
             if let button = panel.button, let id = button.pick { SecondaryActionButton(title: button.title, primary: true, isWide: true) { pick(id) }.padding(.top, 11) }
         }
         .padding(18)
-        .frame(width: HomeLayout.panel, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(t.windowBG).shadow(color: .black.opacity(0.10), radius: 14, y: 6))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(t.cardBorder, lineWidth: 0.5).allowsHitTesting(false))
-        .overlay(alignment: .topTrailing) { closeButton(t).padding(10) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(panel.item.name)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func words(_ text: String, _ t: MHTheme) -> some View {
         Text(text).font(.system(size: 12)).lineSpacing(3).foregroundStyle(t.ink1).fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func closeButton(_ t: MHTheme) -> some View {
-        Button(action: close) {
-            Image(systemName: "xmark").font(.system(size: 8.5, weight: .medium)).foregroundStyle(t.ink2)
-                .frame(width: 20, height: 20).background(Circle().fill(t.subtleBG)).contentShape(Circle())
-        }
-        .buttonStyle(.plain).keyboardShortcut(.cancelAction).accessibilityLabel("Close")
     }
 }
