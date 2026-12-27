@@ -299,7 +299,7 @@ func TestWorkThatIsNowhereElseIsTheOnlyCopy(t *testing.T) {
 	do("-C", "work/saved", "worktree", "add", "-q", "--detach", "../tree", "HEAD")
 	m.put("work/unsaved/new", mb)
 	m.put("added/unsaved/new", mb)
-	for name, files := range map[string][]string{"work/env": {".env"}, "work/env-deep": {"api/.env.local"}, "work/log": {"x.log", "node_modules/a/.env"}, "work/tracked": {"x.log", ".env.example"}} {
+	for name, files := range map[string][]string{"work/env": {".env"}, "work/env-deep": {"api/.env.test"}, "work/log": {"x.log", "node_modules/a/.env"}, "work/tracked": {"x.log", ".env.example"}} {
 		do("clone", "-q", "far.git", name)
 		must(t, os.WriteFile(filepath.Join(m.Home, name, ".git/info/exclude"), []byte(".env*\n*.log\nnode_modules\n"), 0o644))
 		for _, f := range files {
