@@ -386,6 +386,7 @@ edges:
 | Script that waits for a password | `~/.local/state/noa/minihost-root/` | `probe` | `HostStatus.pending_scripts` | Needs You |
 | Log tail | The log file of the job | `HostActions` in the app | not kept | Jobs, detail pane |
 | Disk size and link | `df`, `diskutil`, `disk-link-check` | `topology`, `probe` | `Disk`, `DiskStatus` | Setup, Overview |
+| What fills the inside disk | The folders themselves, `git`, `lsof` | `storage` | `Report` | Setup, the card Storage |
 | Tailnet nodes and peers | The Tailscale clients of this Mac | `probe`, `topology` | `TailnetNodeStatus`, `TailscalePeer` | Setup, Network |
 | Wi-Fi mesh and DNS | The router | A script that the settings name | `MeshInfo`, `DNSInfo` | Network |
 | Speed | `networkQuality -c`, only on Run Speed Test | `topology --speed-test` | `net-speed-last.json` | Network |
@@ -408,6 +409,7 @@ What keeps the files small: `kept.json` is written only with a new part and up t
 | `state/minihost/restore-state.json` | restore, after each phase | restore | Never. A full restore on a converged Mac starts it again |
 | `state/minihost/runs.json` | `status`, `fleet status` | The same verbs | Runs after a day, a job that is gone after 30 days, never the file. `runs.json.lock` stays next to it |
 | `state/minihost/kept.json` | `status`, the slow parts that it read well | `status --json --kept` | The disks, the tailnet and the list of systems after 15 minutes, the steps and the programs of the jobs after 10, the internet and the checks after 5, and each one at once when what it depends on changed. The whole file when an answer is too large to keep. A damaged file, one from the future, of another version or of an earlier start of the Mac is ignored, and the next read writes over it. A part from before the clock was set is ignored too. `kept.json.lock` keeps two saves apart, and what another read saved in the meantime stays |
+| `state/minihost/storage.json` | `storage measure`, after each place | `storage` | A day after 8 days, and a place that is gone with the next measurement. A damaged file counts as none. `storage.json.lock` stays next to it. It has names of folders, so only this user can read it |
 | `state/minihost/net-speed-last.json` | `topology --speed-test` | `topology` | Never, the next test writes over it |
 | `<root file>.prev` | `estate-root` | `estate-root rollback <slot>` | The next install of that slot writes over it |
 | `state/noa/rollback/Mini Host.app.prev-*` | `install.sh --apply` | `install.sh`, when its check fails | Never |

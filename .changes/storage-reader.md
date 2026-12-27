@@ -1,0 +1,1 @@
+- cli: `minihost storage` tells what fills the inside disk, and `minihost storage measure` reads it once a day. Both only look. `[[storage.places]]` in the settings adds places of your own.

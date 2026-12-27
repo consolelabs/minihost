@@ -118,6 +118,14 @@ path = "~/.lume/test-mac"
 target = "/Volumes/Projects/lume/test-mac"
 note = "a virtual machine is too large for the inside disk"
 
+# Folders of your own that `minihost storage` shall measure too. It only looks. Developer caches, simulators, AI models and much more it knows by itself.
+[[storage.places]]
+name = "Test copies of projects"
+path = "~/site-check/copies"
+kind = "again" # again: it is made again, costly: it comes back with a long download, only: the only copy. Leave it out when you are not sure
+maker = "job: Site check" # job, bot or app, and its name. Leave it out for your own files
+copies = true # each folder in it is one copy
+
 # What must be installed. `minihost import` lists what is there now.
 [packages]
 # brewfile_source = "tools/home/Brewfile"
