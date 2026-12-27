@@ -39,17 +39,11 @@ const (
 
 // Part is a place, or one copy in it.
 type Part struct {
-	Path  string   `json:"path"`
-	Kind  string   `json:"kind"`
-	Bytes int64    `json:"bytes"`
-	Used  int64    `json:"used"`            // when something in it was last written or read, unix seconds
-	Holds bool     `json:"holds,omitempty"` // another place lies in it, and has its size and kind for itself
-	repos []string // the folders with a .git
-	inner []string // those that a tool put into its own folder of a repo
-	envs  []string // files named .env or .env.*, but those in packages
-	// Something in it was not seen, or a repo lies in another one, and so nobody is sure of it.
-	isDoubt bool
-	isLoose bool // a file lies in no repo
+	Path  string `json:"path"`
+	Kind  string `json:"kind"`
+	Bytes int64  `json:"bytes"`
+	Used  int64  `json:"used"`            // when something in it was last written or read, unix seconds
+	Holds bool   `json:"holds,omitempty"` // another place lies in it, or something that was not seen
 }
 
 func (e Env) denied(err error) string {
@@ -165,18 +159,14 @@ func (w *walker) skips(path string, s stat) bool {
 }
 
 func (w *walker) add(ctx context.Context, dir string) (Part, error) {
-	type folder struct {
-		path   string
-		inRepo bool
-	}
-	p, todo := Part{Path: dir}, []folder{{dir, false}}
+	p, todo := Part{Path: dir}, []string{dir}
 	if fi, err := os.Lstat(dir); err == nil {
 		if s, ok := statOf(fi); ok {
 			p.Bytes, p.Used = s.bytes, fi.ModTime().Unix()
 		}
 	}
 	for len(todo) > 0 {
-		at, inRepo := todo[len(todo)-1].path, todo[len(todo)-1].inRepo
+		at := todo[len(todo)-1]
 		todo = todo[:len(todo)-1]
 		if ctx.Err() != nil {
 			return p, ctx.Err()
@@ -184,40 +174,21 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 		list, err := os.ReadDir(at)
 		if err != nil && at == dir {
 			return p, err
-		} else if err != nil { // a folder that is closed: its size stays in all the rest
-			p.isDoubt = true
 		}
-		inGit, inTool := strings.Contains(at+"/", "/.git/"), strings.Contains(at+"/", "/node_modules/") || strings.Contains(at+"/", "/.build/")
-		if slices.ContainsFunc(list, isGit) {
-			if inRepo && inTool {
-				p.inner = append(p.inner, at)
-			} else {
-				p.repos, p.isDoubt = append(p.repos, at), p.isDoubt || inRepo
-			}
-			inRepo = true
-		}
+		p.Holds = p.Holds || err != nil // a folder that is closed: its size stays in all the rest
 		for _, e := range list {
 			fi, err := e.Info()
-			if errors.Is(err, fs.ErrNotExist) {
+			if err != nil {
 				continue // gone since
-			} else if err != nil {
-				p.isDoubt = true
-				continue
 			}
 			s, ok := statOf(fi)
 			path := at + "/" + e.Name()
 			if !ok || w.skips(path, s) {
-				p.isDoubt, p.Holds = true, p.Holds || ok && w.others[s.ino]
+				p.Holds = true
 				continue
 			}
-			if !fi.IsDir() && !inRepo && !(e.Name() == ".DS_Store" && fi.Mode().IsRegular()) { // that one is made by the Finder
-				p.isLoose = true
-			}
-			if (e.Name() == ".env" || strings.HasPrefix(e.Name(), ".env.")) && fi.Mode().IsRegular() && !inGit && !inTool {
-				p.envs = append(p.envs, path)
-			}
 			if fi.IsDir() {
-				todo = append(todo, folder{path, inRepo})
+				todo = append(todo, path)
 			} else if s.links > 1 {
 				if w.seen[s.ino] {
 					continue
@@ -226,7 +197,7 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 			}
 			p.Bytes += s.bytes
 			p.Used = max(p.Used, fi.ModTime().Unix())
-			if fi.Mode().IsRegular() && !inGit { // git itself reads its files when somebody asks it
+			if fi.Mode().IsRegular() {
 				p.Used = max(p.Used, s.read)
 			}
 		}
@@ -263,14 +234,4 @@ func (w *walker) parts(ctx context.Context, dir string, levels int) ([]Part, err
 		}
 	}
 	return all, nil
-}
-
-// FindGit gives a git that is really there. The one in /usr/bin opens a window when Apple's tools are missing.
-func FindGit() string {
-	for _, p := range []string{"/opt/homebrew/bin/git", "/usr/local/bin/git", "/Library/Developer/CommandLineTools/usr/bin/git", "/Applications/Xcode.app/Contents/Developer/usr/bin/git"} {
-		if fi, err := os.Stat(p); err == nil && fi.Mode()&0o111 != 0 {
-			return p
-		}
-	}
-	return ""
 }

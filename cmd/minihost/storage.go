@@ -37,14 +37,14 @@ func runStorage(verb string, args []string, stdout, stderr io.Writer, runner pro
 	if err != nil {
 		return fail(err)
 	}
-	const disk = "/System/Volumes/Data"
+	const disk = "/System/Volumes/Data" // where macOS keeps all that is not macOS
 	space := func() (int64, int64, error) { return storage.Space(disk) }
 	env := storage.Env{Home: home, Now: time.Now, Run: runner.Run, Disk: disk, Space: space, Limit: time.Minute, Places: storage.Places(cfg)}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	if verb == "storage measure" {
 		storage.BeQuiet()
-		env.FullAccess, env.Git = storage.HasFullAccess(home), storage.FindGit()
+		env.FullAccess = storage.HasFullAccess(home)
 		whole, cancel := context.WithCancel(ctx)
 		defer cancel()
 		go endsWithParent(whole, cancel)

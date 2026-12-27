@@ -80,7 +80,7 @@ public struct StorageCard: Sendable {
             text = (report.of == 0 ? "Nothing is measured yet." : "\(Self.gb(report.free)) of \(Self.gb(report.total)) are free.") + " The first look takes about 10 minutes, and you can keep working."
             progress = Double(report.done) / Double(max(1, report.of))
             bar = []
-            let ready = report.groups.map { Row(id: $0.id, sign: Self.sign($0.by, $0.maker), name: $0.name, detail: "\(Self.made($0.by, $0.maker)) \u{b7} \(Self.names[$0.kind] ?? Self.only)", value: Self.gb($0.bytes)) }
+            let ready = report.groups.map { Row(id: $0.id, sign: Self.sign($0.by, $0.maker), name: $0.name.tidy(60), detail: "\(Self.made($0.by, $0.maker)) \u{b7} \(Self.names[$0.kind] ?? Self.only)", value: Self.gb($0.bytes)) }
             parts = (ready.isEmpty ? [] : [Part(title: "Ready now", mark: nil, sum: "", rows: ready)])
                 + [Part(title: "Next", mark: nil, sum: "", rows: [Row(id: "next", sign: .unread, name: "What grew", detail: "Shows tomorrow, after the second look", value: "")])]
             return

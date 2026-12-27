@@ -119,6 +119,7 @@ target = "/Volumes/Projects/lume/test-mac"
 note = "a virtual machine is too large for the inside disk"
 
 # Folders of your own that `minihost storage` shall measure too. It only looks. Developer caches, simulators, AI models and much more it knows by itself.
+# When you call a place "again", Mini Host believes you and does not look for unsaved work in it.
 [[storage.places]]
 name = "Test copies of projects"
 path = "~/site-check/copies"

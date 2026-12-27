@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/consolelabs/minihost/internal/probe"
 )
 
 const (
@@ -95,9 +98,9 @@ func (e Env) openFolders(ctx context.Context) (all []string, ok bool) {
 
 var escaped = regexp.MustCompile(`\\x[0-9a-f]{2}`)
 
-// plain puts the bytes that lsof wrote as \xe1 back, in small letters. Both sides go through it, so a name that really has such letters still fits.
+// plain puts the bytes that lsof wrote as \xe1 back, as sameName does. Both sides go through it, so a name that really has such letters still fits.
 func plain(path string) string {
-	return strings.ToLower(escaped.ReplaceAllStringFunc(path, func(x string) string {
+	return sameName(escaped.ReplaceAllStringFunc(path, func(x string) string {
 		b, _ := hex.DecodeString(x[2:])
 		return string(b)
 	}))
@@ -150,11 +153,15 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 	}
 	open, isKnown := e.openFolders(ctx)
 	rep.IsUseKnown = isKnown
-	all, last := []Group{}, int64(0)
+	all, last, told := []Group{}, int64(0), map[string]bool{}
 	for _, p := range e.Places {
 		r := k.Places[p.ID]
-		if r == nil || r.Tried == "" {
+		if r == nil || r.Tried == "" || told[p.ID] { // the settings can name one folder twice
 			continue
+		}
+		told[p.ID] = true
+		for i, part := range r.Parts {
+			r.Parts[i].Holds = part.Holds || e.holdsPlace(part.Path)
 		}
 		if r.Why != "" {
 			u := Unread{Name: p.Name, By: p.By, Maker: p.Maker, Why: r.Why, Limit: r.Times * int(e.Limit.Seconds())}
@@ -183,11 +190,24 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 	return rep, nil
 }
 
+// holdsPlace says that a place of now lies in the folder, also one that the settings got after the measurement.
+func (e Env) holdsPlace(folder string) bool {
+	return slices.ContainsFunc(e.Places, func(p Place) bool {
+		return slices.ContainsFunc(p.Paths, func(path string) bool {
+			path = filepath.Clean(probe.ExpandPath(path, e.Home))
+			return isIn(path, folder) && !isIn(folder, path)
+		})
+	})
+}
+
 // groups puts the parts of one place together by their kind.
 func (p Place) groups(r *result, inUse func(Part) bool) (all []Group) {
 	for _, kind := range []string{Again, Costly, Only} {
 		g := Group{ID: p.ID + "/" + kind, Name: p.Name, By: p.By, Maker: p.Maker, Kind: kind}
 		for _, part := range r.Parts {
+			if p.Kind == Only { // the owner can say so after the measurement
+				part.Kind = Only
+			}
 			if part.Kind != kind {
 				continue
 			}
@@ -196,7 +216,7 @@ func (p Place) groups(r *result, inUse func(Part) bool) (all []Group) {
 				g.InUse++
 			} else if kind != Again {
 				g.Unused += part.Bytes
-			} else if !part.Holds { // else Finder would lead to a folder that also has something of another kind
+			} else if !part.Holds { // else Finder would lead to a folder that also has something else
 				g.Unused += part.Bytes
 				g.Paths = append(g.Paths, part.Path)
 			}

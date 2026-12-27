@@ -30,7 +30,6 @@ type Env struct {
 	Space      func() (total, free int64, err error)
 	Disk       string // a folder on the disk that is measured
 	FullAccess bool
-	Git        string        // empty when this Mac has none
 	Limit      time.Duration // for each place at its first try, see plan
 	Places     []Place
 }
@@ -245,9 +244,8 @@ func (e Env) measure(ctx context.Context, f found, dev uint64, others, seen map[
 		}
 		all = append(all, parts...)
 	}
-	// Git that gets no time any more leaves a doubt, and then it is the only copy.
 	for i := range all {
-		all[i].Kind = w.kind(ctx, f.Place, all[i])
+		all[i].Kind = f.Kind
 	}
 	maps.Copy(seen, w.seen)
 	return all, ""
