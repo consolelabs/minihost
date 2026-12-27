@@ -190,26 +190,20 @@ func wayOutPort(routes []route) string {
 			public += size
 		}
 	}
-	own, tunnel, tunnels := "", "", 0.0
+	top, tunnels := map[bool]string{}, 0.0 // the port with the most, of the tunnels and of the others
 	for port, size := range has {
-		if port == "" {
-			continue
-		} else if !isTunnel(port) {
-			if own == "" || size > has[own] {
-				own = port
-			}
-			continue
+		is := isTunnel(port)
+		if port != "" && size > has[top[is]] || port != "" && top[is] == "" {
+			top[is] = port
 		}
-		tunnels += size
-		if tunnel == "" || size > has[tunnel] {
-			tunnel = port
+		if is {
+			tunnels += size
 		}
 	}
-	switch {
-	case tunnel != "" && has[tunnel] > public*3/4:
-		return tunnel
-	case tunnels < public/10:
-		return own
+	if top[true] != "" && has[top[true]] > public*3/4 {
+		return top[true]
+	} else if tunnels < public/10 {
+		return top[false]
 	}
 	return ""
 }
