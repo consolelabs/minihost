@@ -6,21 +6,21 @@
 Command: go test -race -count=1 ./internal/storage ./internal/config ./cmd/minihost .
 Exit: 0
 Output:
-ok  	github.com/consolelabs/minihost/internal/storage	3.132s
-ok  	github.com/consolelabs/minihost/internal/config	4.290s
-ok  	github.com/consolelabs/minihost/cmd/minihost	30.996s
-ok  	github.com/consolelabs/minihost	1.057s
+ok  	github.com/consolelabs/minihost/internal/storage	2.760s
+ok  	github.com/consolelabs/minihost/internal/config	2.980s
+ok  	github.com/consolelabs/minihost/cmd/minihost	23.696s
+ok  	github.com/consolelabs/minihost	1.097s
 Verdict: PASS
 
-Command: go vet ./... && GOOS=darwin go vet ./internal/storage ./cmd/minihost && scripts/private-facts --shapes-only && bash scripts/check.sh
+Command: go vet ./... && GOOS=darwin go vet ./... && scripts/private-facts --shapes-only && bash scripts/check.sh
 Exit: 0
 Output:
-private-facts: 1687 files, 0 on the list, ok
+private-facts: 1712 files, 0 on the list, ok
 check: all clear
 Verdict: PASS
 ```
 
-All packages pass `go test -race ./...` too.
+All 32 packages pass `go test -race ./...` too, with the private networks of main in it.
 
 ## On two real systems
 
