@@ -143,7 +143,7 @@ public struct StorageCard: Sendable {
     }
 
     private static func row(_ group: CLIStorageReport.Group, isUseKnown: Bool, isOpen: Bool) -> Row {
-        let copies = group.copies ?? 0, inUse = isUseKnown ? group.inUse : nil, idle = copies - (inUse ?? 0), name = group.name.tidy(60)
+        let copies = group.copies ?? 0, inUse = isUseKnown ? group.inUse : nil, idle = copies == 0 ? 0 : group.paths?.count ?? 0, name = group.name.tidy(60)
         let use = inUse.map { $0 == 0 ? "" : copies == 0 ? "In use" : "\($0) of \(copies) in use" } ?? "Use not checked"
         var row = Row(id: group.id, sign: sign(group.by, group.maker), name: name, detail: made(group.by, group.maker), use: use, isUsed: (inUse ?? 0) > 0, value: gb(group.bytes), small: grew(group.change))
         guard isOpen else { return row }

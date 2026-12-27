@@ -55,7 +55,7 @@ type Group struct {
 	Copies int      `json:"copies,omitempty"`       // 0: one whole
 	InUse  int      `json:"in_use"`                 // copies, or 1 for the whole. All of them when is_use_known is false
 	Unused int64    `json:"unused_bytes"`
-	Paths  []string `json:"unused_paths,omitempty"` // only of what can be made again. They stay on this Mac
+	Paths  []string `json:"unused_paths,omitempty"` // only of what can be made again, and not when another place lies in it. They stay on this Mac
 }
 
 // Rest is what no row names: macOS, and the small groups.
@@ -194,7 +194,10 @@ func (p Place) groups(r *result, inUse func(Part) bool) (all []Group) {
 			g.Bytes += part.Bytes
 			if g.Copies++; inUse(part) {
 				g.InUse++
-			} else if g.Unused += part.Bytes; kind == Again {
+			} else if kind != Again {
+				g.Unused += part.Bytes
+			} else if !part.Holds { // else Finder would lead to a folder that also has something of another kind
+				g.Unused += part.Bytes
 				g.Paths = append(g.Paths, part.Path)
 			}
 		}

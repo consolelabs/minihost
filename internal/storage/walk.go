@@ -42,7 +42,8 @@ type Part struct {
 	Path  string   `json:"path"`
 	Kind  string   `json:"kind"`
 	Bytes int64    `json:"bytes"`
-	Used  int64    `json:"used"` // when something in it was last written or read, unix seconds
+	Used  int64    `json:"used"`            // when something in it was last written or read, unix seconds
+	Holds bool     `json:"holds,omitempty"` // another place lies in it, and has its size and kind for itself
 	repos []string // the folders with a .git
 	inner []string // those that a tool put into its own folder of a repo
 	envs  []string // files named .env or .env.*, but those in packages
@@ -206,7 +207,7 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 			s, ok := statOf(fi)
 			path := at + "/" + e.Name()
 			if !ok || w.skips(path, s) {
-				p.isDoubt = true
+				p.isDoubt, p.Holds = true, p.Holds || ok && w.others[s.ino]
 				continue
 			}
 			if !fi.IsDir() && !inRepo && !(e.Name() == ".DS_Store" && fi.Mode().IsRegular()) { // that one is made by the Finder

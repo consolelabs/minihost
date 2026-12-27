@@ -248,6 +248,22 @@ func TestGuardedPlaces(t *testing.T) {
 	}
 }
 
+func TestAPlaceThatHoldsAnotherOneIsNotShown(t *testing.T) {
+	m := newMac(t, Place{Name: "caches", Kind: Again, Paths: []string{"~/cache", "~/more"}}, Place{Name: "models", Kind: Costly, Paths: []string{"~/cache/deep/models"}},
+		Place{Name: "copies", Kind: Again, Paths: []string{"~/copies"}, Copies: 1}, Place{Name: "kept", Kind: Only, Paths: []string{"~/copies/b/kept"}})
+	for _, path := range []string{"cache/0", "cache/deep/models/0", "more/0", "copies/a/0", "copies/b/0", "copies/b/kept/0"} {
+		m.put(path, 2*mb)
+	}
+	r := m.measure()
+	for id, want := range map[string]string{"caches/again": "more", "copies/again": "copies/a"} {
+		g := r.group(id)
+		if near(t, id, g.Unused, 2*mb); !slices.Equal(g.Paths, []string{m.Home + "/" + want}) {
+			t.Errorf("%s: %q", id, g.Paths)
+		}
+		near(t, id, g.Bytes, 4*mb) // its size stays
+	}
+}
+
 func TestInUse(t *testing.T) {
 	m := newMac(t, Place{Name: "copies", Kind: Again, Paths: []string{"~/c"}, Copies: 1}, Place{Name: "whole", Kind: Again, Paths: []string{"~/w"}})
 	for _, name := range []string{"idle", "idle-2", "fresh", "old"} {
