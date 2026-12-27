@@ -47,7 +47,7 @@ struct StorageCardView: View {
     private func bar(_ t: MHTheme) -> some View {
         VStack(alignment: .trailing, spacing: 3) {
             GeometryReader { (space: GeometryProxy) in
-                let all = Double(card.bar.reduce(0) { $0 + $1.bytes }), wide = space.size.width - 1.5 * Double(max(0, card.bar.count - 1))
+                let all = card.bar.reduce(0) { $0 + Double($1.bytes) }, wide = space.size.width - 1.5 * Double(max(0, card.bar.count - 1))
                 HStack(spacing: 1.5) {
                     ForEach(Array(card.bar.enumerated()), id: \.offset) { _, piece in fill(piece.mark, t).frame(width: max(1, wide * Double(piece.bytes) / max(1, all))) }
                 }

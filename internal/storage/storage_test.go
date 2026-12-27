@@ -345,6 +345,19 @@ func TestAFolderWithAccentsIsInUse(t *testing.T) {
 	}
 }
 
+func TestTheSettingsWriteAnAccentInTheOtherWay(t *testing.T) {
+	m := newMac(t, Place{Name: "x", Kind: Again, Paths: []string{"~/th\u01b0/m\u1ee5c"}, Mine: true})
+	onDisk := "thu\u031b/mu\u0323c"
+	m.put(onDisk+"/0", 2*mb)
+	if _, err := os.Lstat(m.Home + "/th\u01b0"); err != nil {
+		t.Skip("on this disk these are two folders")
+	}
+	m.open = "p1\nfcwd\nn" + m.Home + "/" + onDisk + "\n"
+	if g := m.measure().group("x/again"); g.InUse != 1 || len(g.Paths) != 0 {
+		t.Errorf("a shell stands in it: %+v", g)
+	}
+}
+
 func TestAFileInTwoPlacesCountsOnce(t *testing.T) {
 	m := newMac(t, Place{Name: "one", Kind: Again, Paths: []string{"~/one"}}, Place{Name: "two", Kind: Costly, Paths: []string{"~/two"}})
 	m.put("two/own", 2*mb)

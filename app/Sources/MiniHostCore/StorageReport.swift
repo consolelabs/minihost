@@ -43,7 +43,7 @@ public struct CLIStorageReport: CLIReport {
         if let map, map.hasLevel { return map.isFull }
         // 0% means that `df` gave no number.
         if let status, status.isRead, status.usedPct ?? Int(status.linkText.prefix(while: \.isNumber)) ?? 0 > 0 { return !status.ok }
-        return total > 0 ? Double(total - free) / Double(total) >= 0.8 : nil
+        return total > 0 ? Double(total &- free) / Double(total) >= 0.8 : nil
     }
 }
 
@@ -103,7 +103,7 @@ public struct StorageCard: Sendable {
         parts.append(Part(title: "All the rest", mark: .rest, sum: "", rows: [Row(
             id: "rest", sign: .rest, name: rest.groups == 0 ? "macOS and what has no name here" : "macOS and \(HomeWords.many(rest.groups, "smaller group", "smaller groups"))",
             detail: rest.groups == 0 ? "" : rest.groups == 1 ? "It is under \(under)" : "Each group is under \(under)", value: Self.gb(rest.bytes), small: Self.grew(rest.change))]))
-        let last = report.notMeasured.reduce(0) { $0 + ($1.last ?? 0) }
+        let last = report.notMeasured.reduce(0) { $0 &+ ($1.last ?? 0) } // a damaged file must not stop the app
         if !report.notMeasured.isEmpty {
             let isLate = report.notMeasured.allSatisfy(\.getsMore)
             parts.append(Part(title: isLate ? "Gets more time tonight" : "Not measured", mark: .unread, sum: "", rows: Self.unread(report, now: now)))
@@ -123,7 +123,7 @@ public struct StorageCard: Sendable {
     /// "38 GB less than yesterday, 51 GB less than 7 days ago."
     private static func less(_ report: CLIStorageReport) -> String {
         upper(report.before.map { before in
-            let gone = round(before.free - report.free), day = before.daysAgo == 1 ? "yesterday" : "\(before.daysAgo) days ago"
+            let gone = round(before.free &- report.free), day = before.daysAgo == 1 ? "yesterday" : "\(before.daysAgo) days ago"
             return gone == 0 ? "as much as \(day)" : "\(abs(gone)) GB \(gone > 0 ? "less" : "more") than \(day)"
         }.joined(separator: ", ")) + "."
     }
@@ -131,7 +131,7 @@ public struct StorageCard: Sendable {
     /// "2 GB more in use since yesterday, 11 GB more in 7 days."
     private static func more(_ report: CLIStorageReport) -> String {
         upper(report.before.enumerated().map { index, before in
-            let more = round(before.free - report.free), day = before.daysAgo == 1 ? "since yesterday" : "in \(before.daysAgo) days"
+            let more = round(before.free &- report.free), day = before.daysAgo == 1 ? "since yesterday" : "in \(before.daysAgo) days"
             return (more == 0 ? "no change" : "\(abs(more)) GB \(more > 0 ? "more" : "less")\(index == 0 ? " in use" : "")") + " \(day)"
         }.joined(separator: ", ")) + "."
     }

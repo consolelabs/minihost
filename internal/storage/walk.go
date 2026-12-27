@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"unicode"
 
 	"github.com/consolelabs/minihost/internal/probe"
 )
@@ -97,12 +98,28 @@ func (e Env) look(path string, dev uint64, isMine bool) (r root, why string, ok 
 		if fi.Mode()&fs.ModeSymlink != 0 {
 			return root{path: path}, IsLink, true
 		}
+		at = onDisk(at, fi)
 	}
 	s, isRead := statOf(fi)
 	if !isRead || !fi.IsDir() || s.dev != dev {
 		return r, "", false
 	}
-	return root{path, s.ino}, "", true
+	return root{at, s.ino}, "", true
+}
+
+// onDisk gives the name as the disk has it. A letter with an accent can be written in two ways that are one folder on a Mac, and lsof
+// tells the way of the disk.
+func onDisk(path string, fi fs.FileInfo) string {
+	if !strings.ContainsFunc(filepath.Base(path), func(c rune) bool { return c > unicode.MaxASCII }) {
+		return path
+	}
+	names, _ := os.ReadDir(filepath.Dir(path))
+	for _, n := range names {
+		if other, err := n.Info(); err == nil && os.SameFile(fi, other) {
+			return filepath.Join(filepath.Dir(path), n.Name())
+		}
+	}
+	return path
 }
 
 // find gives the places of this Mac, each folder once.
