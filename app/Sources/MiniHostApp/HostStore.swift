@@ -293,7 +293,8 @@ final class HostStore: ObservableObject {
     }
 
     private func measureStorage() {
-        guard pollTask != nil, !isMeasuringStorage, storage?.isDue(now) == true, storageFailedAt.map({ now.timeIntervalSince($0) > 3600 }) != false else { return }
+        // A failure waits an hour. When the clock went back since, the time is negative and counts as over.
+        guard pollTask != nil, !isMeasuringStorage, storage?.isDue(now) == true, storageFailedAt.map({ (0 ... 3600).contains(now.timeIntervalSince($0)) }) != true else { return }
         isMeasuringStorage = true
         let c = client
         Task {
@@ -302,6 +303,7 @@ final class HostStore: ObservableObject {
             case .failure: storageFailedAt = now
             }
             isMeasuringStorage = false
+            if storageFailedAt != nil { readStorage() } // the kept report still says that one runs
         }
     }
 
@@ -315,7 +317,7 @@ final class HostStore: ObservableObject {
         objectWillChange.send()
         readAgentChange()
         measureStorage()
-        if storage == nil || isMeasuringStorage || selectedSection == .setup && things.window != .closed { readStorage() }
+        if storage?.isRunning != false || isMeasuringStorage || selectedSection == .setup && things.window != .closed { readStorage() }
         if !isRefreshing { readDue() }
     }
 

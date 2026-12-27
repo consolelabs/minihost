@@ -8,9 +8,11 @@ public struct CLIStorageReport: CLIReport {
     }
     public struct Group: Codable, Sendable {
         let id, name, by, kind: String, maker: String?
-        let bytes: Int64, change: Int64?, unused: Int64
+        let bytes: Int64, change: Int64?
         /// 0 or missing: one whole.
-        let copies: Int?, inUse: Int
+        let copies: Int?
+        /// Missing when nobody could ask which folders are open.
+        let inUse: Int?, unused: Int64?
         let paths: [String]?
         enum CodingKeys: String, CodingKey { case id, name, by, kind, maker, bytes, copies, change = "change_bytes", unused = "unused_bytes", inUse = "in_use", paths = "unused_paths" }
     }
@@ -35,6 +37,13 @@ public struct CLIStorageReport: CLIReport {
     var next: Date? { JobRunFormatting.parseDate(nextAt) }
     /// The one measurement of a day did not begin yet, or was stopped.
     public func isDue(_ now: Date) -> Bool { !isRunning && next.map { $0 <= now } == true }
+
+    /// As the map or the status says it, else from the free space here. Nil when nobody knows.
+    public func isFull(map: CLITopologyDisk?, status: CLIDiskStatus?) -> Bool? {
+        if let map, map.hasLevel { return map.isFull }
+        if let status, status.isRead { return !status.ok }
+        return total > 0 ? Double(total - free) / Double(total) >= 0.8 : nil
+    }
 }
 
 /// The card Storage of Setup, option B of docs/design/storage: the whole disk in one bar, then each colour as a list.
@@ -61,8 +70,8 @@ public struct StorageCard: Sendable {
     public let progress: Double?
     public let bar: [Piece], parts: [Part]
 
-    /// `isFull`: the disk needs a look, so there is a next step.
-    public init(_ report: CLIStorageReport, isFull: Bool, now: Date) {
+    /// `isFull`: the disk needs a look, so there is a next step. Nil: nobody knows, and then the card does not say that all is fine.
+    public init(_ report: CLIStorageReport, isFull: Bool?, now: Date) {
         let free = "\(Self.gb(report.free)) free of \(Self.gb(report.total))"
         let isFirst = report.before.isEmpty
         guard !isFirst || report.of > 0 && report.done >= report.of else {
@@ -76,10 +85,11 @@ public struct StorageCard: Sendable {
             return
         }
         (title, progress) = (free, nil)
-        text = isFirst ? "This is the first measurement. What grew shows tomorrow." : isFull ? Self.less(report) : Self.more(report)
+        text = isFirst ? "This is the first measurement. What grew shows tomorrow." : isFull == true ? Self.less(report) : Self.more(report) + (isFull == false ? " Nothing to do." : "")
 
         // The one next step is about the largest part that a program makes again and nobody uses.
-        let open = isFull && report.isUseKnown ? report.groups.filter { $0.kind == Mark.again.rawValue && Self.round($0.unused) > 0 && $0.paths?.isEmpty == false }.max { $0.unused < $1.unused }?.id : nil
+        let idle = report.groups.filter { $0.kind == Mark.again.rawValue && $0.inUse != nil && Self.round($0.unused ?? 0) > 0 && $0.paths?.isEmpty == false }
+        let open = isFull == true && report.isUseKnown ? idle.max { ($0.unused ?? 0) < ($1.unused ?? 0) }?.id : nil
         var bar: [Piece] = [], parts: [Part] = []
         for mark in [Mark.again, .costly, .only] {
             let groups = report.groups.filter { (Mark(rawValue: $0.kind) ?? .only) == mark }
@@ -117,12 +127,12 @@ public struct StorageCard: Sendable {
         }.joined(separator: ", ")) + "."
     }
 
-    /// "2 GB more in use since yesterday, 11 GB more in 7 days. Nothing to do."
+    /// "2 GB more in use since yesterday, 11 GB more in 7 days."
     private static func more(_ report: CLIStorageReport) -> String {
         upper(report.before.enumerated().map { index, before in
             let more = round(before.free - report.free), day = before.daysAgo == 1 ? "since yesterday" : "in \(before.daysAgo) days"
             return (more == 0 ? "no change" : "\(abs(more)) GB \(more > 0 ? "more" : "less")\(index == 0 ? " in use" : "")") + " \(day)"
-        }.joined(separator: ", ")) + ". Nothing to do."
+        }.joined(separator: ", ")) + "."
     }
 
     private static func sign(_ by: String, _ maker: String?) -> Sign { by == "job" ? .job : by == "bot" ? .bot : by == "app" ? .app(maker ?? "") : .you }
@@ -132,14 +142,14 @@ public struct StorageCard: Sendable {
     }
 
     private static func row(_ group: CLIStorageReport.Group, isUseKnown: Bool, isOpen: Bool) -> Row {
-        let copies = group.copies ?? 0, idle = copies - group.inUse, name = group.name.tidy(60)
-        let use = !isUseKnown ? "Use not checked" : group.inUse == 0 ? "" : copies == 0 ? "In use" : "\(group.inUse) of \(copies) in use"
-        var row = Row(id: group.id, sign: sign(group.by, group.maker), name: name, detail: made(group.by, group.maker), use: use, isUsed: isUseKnown && group.inUse > 0, value: gb(group.bytes), small: grew(group.change))
+        let copies = group.copies ?? 0, inUse = isUseKnown ? group.inUse : nil, idle = copies - (inUse ?? 0), name = group.name.tidy(60)
+        let use = inUse.map { $0 == 0 ? "" : copies == 0 ? "In use" : "\($0) of \(copies) in use" } ?? "Use not checked"
+        var row = Row(id: group.id, sign: sign(group.by, group.maker), name: name, detail: made(group.by, group.maker), use: use, isUsed: (inUse ?? 0) > 0, value: gb(group.bytes), small: grew(group.change))
         guard isOpen else { return row }
         let maker = group.maker?.tidy(40) ?? "", isOne = idle <= 1 // also a whole
         let title = copies == 0 ? "Next: look at \(name), which nobody uses" : isOne ? "Next: look at the copy that nobody uses" : "Next: look at the \(idle) copies that nobody uses"
         let again = maker.isEmpty ? "\(isOne ? "It" : "They") can be made again." : "\(maker) makes \(isOne ? "it" : "them") again when it needs \(isOne ? "it" : "them")."
-        row.step = Step(title: title, text: "\(again) \(isOne ? "It holds" : "They hold") \(gb(group.unused)).", paths: group.paths ?? [])
+        row.step = Step(title: title, text: "\(again) \(isOne ? "It holds" : "They hold") \(gb(group.unused ?? 0)).", paths: group.paths ?? [])
         return row
     }
 

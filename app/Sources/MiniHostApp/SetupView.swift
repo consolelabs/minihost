@@ -165,7 +165,7 @@ struct SetupView: View {
         let topoDisks = store.storage == nil ? all : all.filter { $0.volume != "/" }
         return VStack(alignment: .leading, spacing: 6) {
             if let storage = store.storage {
-                StorageCardView(card: StorageCard(storage, isFull: inside.map(\.isFull) ?? (store.status?.disks.first { $0.id == "internal" }?.ok == false), now: store.now), logos: store.logos)
+                StorageCardView(card: StorageCard(storage, isFull: storage.isFull(map: inside, status: store.status?.disks.first { $0.id == "internal" }), now: store.now), logos: store.logos)
                 if !topoDisks.isEmpty {
                     RowLine()
                     GroupTitle(title: "Other disks").padding(.top, 5)

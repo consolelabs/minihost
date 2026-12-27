@@ -3,7 +3,7 @@ import Foundation
 import XCTest
 
 /// The words of the card Storage in each state, from the drawn states of the home of Noa.
-final class StorageCardTests: XCTestCase {
+final class StorageCardTests: UTCTestCase {
     private let now = JobRunFormatting.parseDate("2026-12-23T07:50:00Z")!
 
     private func report(_ state: String, _ changes: [String: Any] = [:]) throws -> CLIStorageReport {
@@ -14,10 +14,8 @@ final class StorageCardTests: XCTestCase {
         all.merge(changes) { $1 }
         return try JSONDecoder().decode(CLIStorageReport.self, from: JSONSerialization.data(withJSONObject: all))
     }
-    private func card(_ state: String, isFull: Bool = true, _ changes: [String: Any] = [:]) throws -> StorageCard { StorageCard(try report(state, changes), isFull: isFull, now: now) }
+    private func card(_ state: String, isFull: Bool? = true, _ changes: [String: Any] = [:]) throws -> StorageCard { StorageCard(try report(state, changes), isFull: isFull, now: now) }
     private func lines(_ card: StorageCard) -> [String] { card.parts.flatMap { ["# \($0.title) \($0.sum)"] + $0.rows.map(\.spoken) } }
-    /// The next try stands in local time.
-    private var night: String { HumanNaming.clock(JobRunFormatting.parseDate("2026-12-23T19:00:00Z")!) }
 
     func testNearlyFull() throws {
         let card = try card("full")
@@ -28,7 +26,7 @@ final class StorageCardTests: XCTestCase {
             "# Costly to get back 282 GB", "AI models, App: Ollama, 186 GB, No change", "Phone simulators, App: Xcode, 96 GB, No change",
             "# Only copy 353 GB", "Photo library, You, 312 GB, +1 GB", "Session logs, Bot: Helper, 41 GB, +1 GB",
             "# All the rest ", "macOS and 23 smaller groups, Each group is under 12 GB, 121 GB, +1 GB",
-            "# Gets more time tonight ", "Virtual machines, Needs more than 60 seconds, next try \(night), Not measured, 36 GB yesterday",
+            "# Gets more time tonight ", "Virtual machines, Needs more than 60 seconds, next try 02:00, Not measured, 36 GB yesterday",
         ])
         XCTAssertEqual(card.bar.map(\.mark), [.again, .again, .costly, .costly, .only, .only, .rest, .unread, .free])
         XCTAssertEqual(card.bar.reduce(0) { $0 + $1.bytes }, 994_000_000_000, "the bar is the whole disk")
@@ -42,6 +40,19 @@ final class StorageCardTests: XCTestCase {
         let card = try card("full", ["is_use_known": false]), rows = card.parts.flatMap(\.rows)
         XCTAssertEqual(rows.compactMap(\.step), [])
         XCTAssertTrue(rows.prefix(6).allSatisfy { $0.use == "Use not checked" && !$0.isUsed })
+        // The reader leaves the three fields out then.
+        let kept = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(report("full"))) as? [String: Any])
+        let bare = try XCTUnwrap(kept["groups"] as? [[String: Any]]).map { (group: [String: Any]) -> [String: Any] in
+            var group = group
+            for name in ["in_use", "unused_bytes", "unused_paths"] { group[name] = nil }
+            return group
+        }
+        for isKnown in [false, true] {
+            let rows = try self.card("full", ["is_use_known": isKnown, "groups": bare]).parts.flatMap(\.rows)
+            XCTAssertEqual(rows.compactMap(\.step), [])
+            XCTAssertTrue(rows.prefix(6).allSatisfy { $0.use == "Use not checked" && !$0.isUsed })
+            XCTAssertEqual(rows[0].value, "64 GB")
+        }
     }
 
     func testTheStepOfOneCopyAndOfAWhole() throws {
@@ -76,15 +87,26 @@ final class StorageCardTests: XCTestCase {
         XCTAssertNil(try self.card("full", isFull: false).parts[0].rows[0].step, "a disk with room needs no step")
     }
 
+    func testFineIsOnlySaidWhenItIsKnown() throws {
+        func disk<T: Decodable>(_ object: [String: Any]) throws -> T { try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: object)) }
+        let map: CLITopologyDisk = try disk(["id": "internal", "volume": "/", "mount": "/", "tier": "hot", "bus": "NVMe", "link": "internal", "owners_enabled": true, "used_pct": 59, "ok": true])
+        let status: CLIDiskStatus = try disk(["id": "internal", "volume": "/", "bus": "NVMe", "link": "59% used", "ok": true, "mounted": true])
+        let full = try report("full"), fine = try report("fine")
+        XCTAssertEqual([full.isFull(map: nil, status: nil), fine.isFull(map: nil, status: nil)], [true, false], "the free space of the report is a fact")
+        XCTAssertEqual([full.isFull(map: map, status: nil), full.isFull(map: nil, status: status)], [false, false], "what the page says goes first")
+        XCTAssertNil(try report("full", ["total_bytes": 0]).isFull(map: nil, status: nil))
+        XCTAssertEqual(try card("fine", isFull: nil).text, "2 GB more in use since yesterday, 11 GB more in 7 days.")
+    }
+
     func testAPartIsNotMeasured() throws {
         let card = try card("unread"), rows = try XCTUnwrap(card.parts.last)
         XCTAssertEqual(rows.title, "Not measured", "more time does not help all of them")
-        XCTAssertEqual(rows.rows.map(\.spoken), ["Work folders, Needs more than 2 minutes, next try \(night), Not measured, 44 GB yesterday", "Virtual machines, Needs more than 8 minutes, Not measured, no size yet", "Documents, No access. Full Disk Access for Mini Host shows its size, Not measured, no size yet"])
+        XCTAssertEqual(rows.rows.map(\.spoken), ["Work folders, Needs more than 2 minutes, next try 02:00, Not measured, 44 GB yesterday", "Virtual machines, Needs more than 8 minutes, Not measured, no size yet", "Documents, No access. Full Disk Access for Mini Host shows its size, Not measured, no size yet"])
         XCTAssertFalse(rows.rows.contains { $0.spoken.contains(", 0 GB") })
         let closed = ["Photo library", "Documents", "Mail", "Trash"].map { ["name": $0, "by": "you", "why": "no_access"] }
         XCTAssertEqual(try self.card("unread", ["not_measured": closed]).parts.last?.rows.map(\.spoken), ["Photo library, Documents and 2 more, No access. Full Disk Access for Mini Host shows their sizes, Not measured, no size yet"])
         // The title promises more time only while there is more.
-        for (limit, title, detail) in [(60, "Gets more time tonight", "Needs more than 60 seconds, next try \(night)"), (240, "Gets more time tonight", "Needs more than 4 minutes, next try \(night)"), (480, "Not measured", "Needs more than 8 minutes")] {
+        for (limit, title, detail) in [(60, "Gets more time tonight", "Needs more than 60 seconds, next try 02:00"), (240, "Gets more time tonight", "Needs more than 4 minutes, next try 02:00"), (480, "Not measured", "Needs more than 8 minutes")] {
             let part = try XCTUnwrap(self.card("unread", ["not_measured": [["name": "x", "by": "you", "why": "time", "limit_seconds": limit] as [String: Any]]]).parts.last)
             XCTAssertEqual([part.title, part.rows[0].detail], [title, detail])
         }
