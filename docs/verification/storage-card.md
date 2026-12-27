@@ -9,6 +9,15 @@ Output:
 (nothing, no finding)
 Verdict: PASS
 
+Command: go test -race -count=1 ./internal/storage ./internal/config ./cmd/minihost .
+Exit: 0
+Output:
+ok  	github.com/consolelabs/minihost/internal/storage	26.493s
+ok  	github.com/consolelabs/minihost/internal/config	6.109s
+ok  	github.com/consolelabs/minihost/cmd/minihost	29.720s
+ok  	github.com/consolelabs/minihost	1.375s
+Verdict: PASS
+
 Command: swift build --package-path app
 Exit: 0
 Output:
@@ -38,11 +47,11 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out DIR --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 16221538 bytes of 16290000, window program 6320560, helper 9648160
+build.sh: size: 16238290 bytes of 16290000, window program 6320560, helper 9664912
 Verdict: PASS
 ```
 
-Before both pull requests the same build had 16029873 bytes. A signed app is about 54858 bytes larger. That is a calculation, nobody signed this build. The final number comes after the last change of the reader. The icon is 46 KB smaller, and every pixel of it is the same.
+Before both pull requests the same build had 16029873 bytes. A signed app is about 54858 bytes larger. That is a calculation, nobody signed this build. With it this build would have 16293148 bytes. The final number and the limit come after the last change of the reader. The icon is 46 KB smaller, and every pixel of it is the same.
 
 ## What the tests hold
 
@@ -54,6 +63,14 @@ Before both pull requests the same build had 16029873 bytes. A signed app is abo
 - "See What Fills the Disk" opens the card, and not the settings of macOS.
 
 The drawn states (`storage-full`, `storage-first`, `storage-fine`, `storage-unread`, `storage-home`) were drawn off screen on a virtual machine with the made-up home, and looked at.
+
+## On a real Mac
+
+The joined reader measured one Mac twice, read only, as a normal user without Full Disk Access.
+
+- Three groups match `du -skx` within 0.1 percent.
+- `lsof` finds a shell that stands in a folder with a Vietnamese name, once with composed and once with separate accents, also without a language in the environment. A third such folder that nobody uses is not found.
+- The permission log of macOS was recorded during the whole second run. It has no request from the reader. The first entry came 13 seconds after the start, so the recording may miss the first moments. An earlier proof took the log after the run, and macOS keeps only its last seconds, so that one showed less than it said.
 
 ## Negative control
 
@@ -78,6 +95,20 @@ Output:
 testAFailedMeasurementIsTriedAgainAfterAnHour : failed - waited 20 seconds for: a read after the failure, and another one runs still
 testAFailedMeasurementIsTriedAgainAfterAnHour : failed - waited 20 seconds for: the second try
 (paths and the other lines are cut)
+Verdict: RED, as expected
+```
+
+A folder that holds another place is shown as unused (`!part.Holds` became `true` in `report.go`):
+
+```
+Command: go test -count=1 -run TestAPlaceThatHoldsAnotherOneIsNotShown ./internal/storage
+Exit: 1
+Output:
+--- FAIL: TestAPlaceThatHoldsAnotherOneIsNotShown (0.01s)
+    storage_test.go:260: caches/again: got 4005888, want about 2000000
+    storage_test.go:260: copies/again: got 4005888, want about 2000000
+(two lines with paths are cut)
+FAIL
 Verdict: RED, as expected
 ```
 
