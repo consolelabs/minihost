@@ -31,7 +31,7 @@ func tailnet(state, org, suffix, self string, peers ...string) string {
 const (
 	lanRoutes = "default 192.0.2.1 UGScg en1\n192.0.2 link#14 UCS en1\n198.51.100.10 198.51.100.10 UH utun5\n"
 	gone      = "not here"
-	family    = "family.ts.net"
+	family    = "home-example.ts.net"
 )
 
 // networksOf gives the block of topology for the answers of both clients, the VPN list and the routes. The rest is the healthy home of Noa.
@@ -94,9 +94,9 @@ func vpn(state, app, name string) string {
 func TestPrivateNetworks(t *testing.T) {
 	const tunnel = "default link#27 UCSg utun7\ndefault 192.0.2.1 UGScIg en1\n192.0.2 link#14 UCS en1\n"
 	one := tailnet("Running", "Family", family, "198.51.100.10", "noa-air 198.51.100.12")
-	work := tailnet("Running", "Work", "work.ts.net", "198.51.100.11", "print-server 198.51.100.40", "build 198.51.100.41")
+	work := tailnet("Running", "Work", "work-team.ts.net", "198.51.100.11", "print-server 198.51.100.40", "build 198.51.100.41")
 	exit := strings.Replace(one, `"Online":true`, `"ExitNode":true,"Online":true`, 1)
-	wire, nord := vpn("Connected", "com.wireguard.macos", "Parents home"), vpn("Connected", "com.example.vpn", "Example VPN")
+	wire, nord := vpn("Connected", "com.example.wireguard", "Parents home"), vpn("Connected", "com.example.vpn", "Example VPN")
 	for what, c := range map[string]struct{ brew, app, vpns, routes, want string }{
 		"none":                      {gone, gone, "", lanRoutes, "own"},
 		"the client does not run":   {"quit", gone, "", lanRoutes, "own"},
@@ -116,7 +116,7 @@ func TestPrivateNetworks(t *testing.T) {
 		"a tunnel of nobody":        {gone, gone, "", tunnel, "vpn VPN on out | private"},
 		"two tunnels: no guess":     {gone, gone, wire + nord, tunnel, "wireguard Parents home on | vpn Example VPN on | not_known"},
 		"no routes":                 {gone, gone, "", "", "not_known"},
-		"tailscale in the VPN list": {one, gone, vpn("Connected", "io.tailscale.ipn.macos", "Tailscale"), lanRoutes, "tailscale Family on 2 | own"},
+		"tailscale in the VPN list": {one, gone, vpn("Connected", "com.example.tailscale", "Tailscale"), lanRoutes, "tailscale Family on 2 | own"},
 	} {
 		if all, way, _ := networksOf(t, c.brew, c.app, c.vpns, c.routes); brief(all, way) != c.want {
 			t.Errorf("%s: got %q, want %q", what, brief(all, way), c.want)
@@ -158,8 +158,8 @@ func TestAnAddressOfAPersonIsToldNowhere(t *testing.T) {
 func TestMembersOfANetwork(t *testing.T) {
 	st := tailnet("Running", "Family", family, "198.51.100.10",
 		"near 198.51.100.21 192.0.2.40:41641", "far 198.51.100.22 192.0.3.9:1", "farther 198.51.100.23 192.0.3.9:2", "relayed 198.51.100.24", "asleep 198.51.100.25 off",
-		"other-lan 198.51.100.26 10.9.8.7:1", "behind 198.51.100.27 203.0.113.42:1", "rented.mullvad 198.51.100.28")
-	st = strings.Replace(st, "rented.mullvad."+family, "rented.mullvad.ts.net", 1)
+		"other-lan 198.51.100.26 10.9.8.7:1", "behind 198.51.100.27 203.0.113.42:1", "rented.mullvad 198.51.100.28") // private-data: allow a made-up address of another LAN
+	st = strings.Replace(st, "rented.mullvad."+family, "rented.mullvad.ts.net", 1) // private-data: allow the public name of rented exit nodes
 	st = strings.Replace(st, `"Peer":{`, `"Peer":{"guest":{"DNSName":"guest.example.ts.net.","ShareeNode":true,"TailscaleIPs":["198.51.100.29"]},`, 1)
 	all, _, raw := networksOf(t, gone, st, "", strings.ReplaceAll(lanRoutes, "en1", testCfg(t).Host.LANInterface)) // the fake answers only the pings of the app
 	got := []string{}

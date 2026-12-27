@@ -265,7 +265,7 @@ func membersOf(st tsStatusRaw, mine map[string]bool, nb *NetworkBlock, routes []
 	peers := []NetworkMember{}
 	for _, p := range st.Peer {
 		ip := ipv4Of(p)
-		if mine[ip] || p.ShareeNode || hasTag(p.Tags, "tag:mullvad-exit-node") || strings.HasSuffix(strings.TrimSuffix(p.DNSName, "."), ".mullvad.ts.net") {
+		if mine[ip] || p.ShareeNode || hasTag(p.Tags, "tag:mullvad-exit-node") || strings.HasSuffix(strings.TrimSuffix(p.DNSName, "."), ".mullvad.ts.net") { // private-data: allow the public name of the exit nodes that Tailscale rents out
 			continue
 		}
 		m := NetworkMember{Node: tsShortName(p), Online: p.Online, OS: p.OS, ip: ip}
