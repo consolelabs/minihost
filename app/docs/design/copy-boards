@@ -10,12 +10,13 @@ They are a page of their own on the live canvas. canvas.json and plan.json name 
 import json
 import re
 import sys
-from importlib.machinery import SourceFileLoader
 from pathlib import Path
+
+from load_script import load
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
-wb = SourceFileLoader("wide_boards", str(HERE / "wide-boards")).load_module()
+wb = load("wide_boards", HERE / "wide-boards")
 sb, esc, btn, cd, two, sh, ic, dev = wb.sb, wb.esc, wb.btn, wb.cd, wb.two, wb.sh, wb.ic, wb.dev
 OUT, CLOSED, ENTRY = HERE / "copy", "Mini Host cannot set up a real Mac yet", "I have a file from another Mac"
 
@@ -139,7 +140,7 @@ def boards():
 def main():
     if sys.argv[1:] not in ([], ["--check"]):
         sys.exit(__doc__)
-    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    sync = load("sync", HERE / "sync")
     tokens = json.loads((HERE / "tokens.json").read_text())
     logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])
     bad, new = [], {}

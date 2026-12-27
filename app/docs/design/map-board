@@ -14,8 +14,9 @@ The flow of a thing at home (sm-thing) stands on no map yet, because nothing of 
 import json
 import re
 import sys
-from importlib.machinery import SourceFileLoader
 from pathlib import Path
+
+from load_script import load
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -24,7 +25,7 @@ sys.path.insert(0, str(HERE.parents[2] / "sim"))
 import flow_boards  # noqa: E402
 import flow_map  # noqa: E402
 
-screens = SourceFileLoader("screen_boards", str(HERE / "screen-boards")).load_module()
+screens = load("screen_boards", HERE / "screen-boards")
 CANVAS, END = screens.CANVAS, screens.END
 DRAWN, BUILT, FILMED = "drawn", "in the app", "in the video"
 KIND = {DRAWN: "mute", BUILT: "", FILMED: "run"}
@@ -38,7 +39,7 @@ def words(titles):
     """board -> (its title, drawn, in the app or in the video)"""
     filmed = set()
     if titles["BrandDemoVideo"].endswith(": recorded"):
-        scenes = SourceFileLoader("flow_boards_script", str(HERE / "flow-boards")).load_module().VIDEO
+        scenes = load("flow_boards_script", HERE / "flow-boards").VIDEO
         filmed = {frame[0] for scene in scenes for frame in scene[1:3] if frame}
     return {n: (t.partition(": ")[0], FILMED if n in filmed else BUILT if t.endswith(": in the app") else DRAWN) for n, t in titles.items()}
 
@@ -94,7 +95,7 @@ def render(name, titles, plan, journeys):
 
 
 def board(name, titles, plan, journeys):
-    sync = SourceFileLoader("sync", str(HERE / "sync")).load_module()
+    sync = load("sync", HERE / "sync")
     title, body, w, h = render(name, titles, plan, journeys)
     tokens = json.loads((HERE / "tokens.json").read_text())
     logo = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE / "logo.svg").read_text(), re.S)[1])

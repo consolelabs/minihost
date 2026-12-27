@@ -188,8 +188,9 @@ def main():
     if sys.argv[1:] not in ([], ["--check"]):
         sys.exit(__doc__)
     sys.dont_write_bytecode = True
-    from importlib.machinery import SourceFileLoader
-    sync = SourceFileLoader("sync", str(HERE.parent / "sync")).load_module()
+    sys.path.insert(0, str(HERE.parent))
+    from load_script import load
+    sync = load("sync", HERE.parent / "sync")
     tokens = json.loads((HERE.parent / "tokens.json").read_text())
     drawing = re.sub(r">\s+<", "><", re.search(r"<svg[^>]*>\s*(.*?)\s*</svg>", (HERE.parent / "logo.svg").read_text(), re.S).group(1))
     differ = []
