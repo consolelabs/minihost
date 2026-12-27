@@ -90,10 +90,11 @@ final class StorageCardTests: UTCTestCase {
     func testFineIsOnlySaidWhenItIsKnown() throws {
         func disk<T: Decodable>(_ object: [String: Any]) throws -> T { try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: object)) }
         let map: CLITopologyDisk = try disk(["id": "internal", "volume": "/", "mount": "/", "tier": "hot", "bus": "NVMe", "link": "internal", "owners_enabled": true, "used_pct": 59, "ok": true])
-        let status: CLIDiskStatus = try disk(["id": "internal", "volume": "/", "bus": "NVMe", "link": "59% used", "ok": true, "mounted": true])
+        func status(_ used: Int) throws -> CLIDiskStatus { try disk(["id": "internal", "volume": "/", "bus": "NVMe", "owners_enabled": true, "link": "\(used)% used", "ok": true, "mounted": true]) }
         let full = try report("full"), fine = try report("fine")
         XCTAssertEqual([full.isFull(map: nil, status: nil), fine.isFull(map: nil, status: nil)], [true, false], "the free space of the report is a fact")
-        XCTAssertEqual([full.isFull(map: map, status: nil), full.isFull(map: nil, status: status)], [false, false], "what the page says goes first")
+        XCTAssertEqual([full.isFull(map: map, status: nil), full.isFull(map: nil, status: try status(59))], [false, false], "what the page says goes first")
+        XCTAssertEqual(full.isFull(map: nil, status: try status(0)), true, "a status without a number knows nothing")
         XCTAssertNil(try report("full", ["total_bytes": 0]).isFull(map: nil, status: nil))
         XCTAssertEqual(try card("fine", isFull: nil).text, "2 GB more in use since yesterday, 11 GB more in 7 days.")
     }

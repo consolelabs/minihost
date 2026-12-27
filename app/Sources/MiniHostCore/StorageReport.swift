@@ -41,7 +41,8 @@ public struct CLIStorageReport: CLIReport {
     /// As the map or the status says it, else from the free space here. Nil when nobody knows.
     public func isFull(map: CLITopologyDisk?, status: CLIDiskStatus?) -> Bool? {
         if let map, map.hasLevel { return map.isFull }
-        if let status, status.isRead { return !status.ok }
+        // 0% means that `df` gave no number.
+        if let status, status.isRead, status.usedPct ?? Int(status.linkText.prefix(while: \.isNumber)) ?? 0 > 0 { return !status.ok }
         return total > 0 ? Double(total - free) / Double(total) >= 0.8 : nil
     }
 }
