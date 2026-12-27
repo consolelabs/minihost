@@ -152,18 +152,22 @@ struct HomeView: View {
                 tray(t) { Text(text).padding(.horizontal, 13) }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 16)
             case .looking(let part)?:
                 tray(t) { progress(part, t).padding(.horizontal, 13) }.padding(.bottom, 16)
-            case .bar(let text, let act)?:
-                tray(t) {
-                    HStack(spacing: 14) {
-                        if !text.isEmpty { Text(text).padding(.leading, 13) }
-                        SecondaryActionButton(title: act.title) { press(act, "") }
-                    }
-                    .padding(5)
-                }
-                .padding(.horizontal, 16).padding(.bottom, 6)
+            case .bar(let text, let act)?: bar(text, act.title, t) { press(act, "") }
+            case .disk(let text)?: bar(text, "Show", t) { host.openSetup(.storage) }
             default: EmptyView()
             }
         }
+    }
+
+    private func bar(_ text: String, _ button: String, _ t: MHTheme, _ press: @escaping () -> Void) -> some View {
+        tray(t) {
+            HStack(spacing: 14) {
+                if !text.isEmpty { Text(text).padding(.leading, 13) }
+                SecondaryActionButton(title: button, action: press)
+            }
+            .padding(5)
+        }
+        .padding(.horizontal, 16).padding(.bottom, 6)
     }
 
     private func tray<Content: View>(_ t: MHTheme, @ViewBuilder _ content: () -> Content) -> some View {

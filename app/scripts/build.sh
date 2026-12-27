@@ -26,7 +26,7 @@ PUBLIC_SOURCE=0 # 1: About links to the repo of the product
 RELEASE=0 # 1: for other people, see release.sh. No fact of this Mac goes in, and Apple's clock stamps each signature
 VERSION="$(cat "$PKG_DIR/../VERSION")" # the one place for the version, the CLI reads it too
 BUILD="$(date -u +%Y%m%d.%H%M%S)" # grows with each build, so macOS and Homebrew see which app is newer
-MAX_SIZE=16100000 # bytes of all files of the app together. 16,068,443 on 27 December, because a failed job now says what it means and how to fix it. The goal is 14000000. Lower it when the app gets smaller, and raise it only in the change that needs it, with the reason
+MAX_SIZE=16290000 # bytes of all files of the app together. 16,276,268 on 27 December, because Setup shows what fills the disk: 118 KB for its reader and 120 KB for its card, less 46 KB of a smaller icon. The goal is 14000000. Lower it when the app gets smaller, and raise it only in the change that needs it, with the reason
 
 cleanup() {
   if [ -n "$CLI_TMP" ] && [ -e "$CLI_TMP" ]; then

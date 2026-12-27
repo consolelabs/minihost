@@ -14,6 +14,7 @@ import MiniHostCore
 ///   fleetError   the fleet command broke twice. `scroll`   how far down the page is
 ///   things   a scene of Fixtures/noa/scenes.json, for a page about the home. Such a state is drawn in light only. Without it only the name of the Mac is known
 ///   cards   the cards of Setup that are open, for example "storage"
+///   storage   keys that replace the ones in storage.json, what fills the inside disk. Without it nobody asked. `size` of the window, for a long card
 ///   logos, logoSearch   what the person chose, by the id of the job, and the picker with its search
 ///   home   what is open on Home, see `HomeSamples`. The section `copy` has keys of its own, see `CopySamples.swift`
 ///   agentChange   what an agent prepared. The section `agent` has keys of its own, see `AgentSamples.swift`
@@ -27,6 +28,7 @@ struct StateFixture {
     let fixtures: URL
 
     var scroll: CGFloat { raw["scroll"] as? CGFloat ?? 0 }
+    var size: CGSize { (raw["size"] as? [CGFloat]).map { CGSize(width: $0[0], height: $0[1]) } ?? CGSize(width: 1060, height: 720) }
     var isMenu: Bool { raw["section"] as? String == "menu" }
     var isWide: Bool { raw["things"] != nil }
     /// The menu is drawn in light only too.
@@ -149,6 +151,7 @@ struct StateFixture {
             jobNames: ["so.console.watchkeeper.user": "com.noa.host.watchkeeper-checks", "so.console.runnerpool.tunnel": "com.noa.host.runnerpool-tunnel-serve"], watchAutomation: "watch") }
         if raw["tab"] as? String == "routes" { store.openRoutes() }
         store.agentChange = try raw["agentChange"].flatMap { AgentChange(try JSONSerialization.data(withJSONObject: $0)) }
+        store.storage = raw["storage"] == nil ? nil : try report("storage", base: "storage.json")
         store.things.openedCards = Set((raw["cards"] as? [String] ?? []).compactMap { (name: String) in SetupRow.Card(rawValue: name) })
         store.fleet = raw["fleet"] == nil ? nil : try report("fleet", base: "fleet.json")
         if raw["fleetError"] != nil { for _ in 0 ..< 2 { store.fleetTrouble.ended(CLIError("x", exitCode: 124, kind: .timedOut), hadNodes: true) } }

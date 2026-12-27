@@ -16,7 +16,7 @@ struct SetupCards<Card: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if row.id != rows.first?.id { RowLine().padding(.leading, 56) }
                     SetupRowView(row: row, isOpen: isOpen) { things.openedCards.formSymmetricDifference([row.card]) }
-                    if isOpen { card(row.card).padding(.bottom, 8) }
+                    if isOpen { card(row.card) }
                 }
             }
         }

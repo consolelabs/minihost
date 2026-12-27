@@ -129,6 +129,31 @@ final class HostStoreTests: XCTestCase {
         XCTAssertEqual(store.rollbackPreview?.planID, "plan-new")
     }
 
+    func testOneMeasurementADayAndNeverBecauseTheCardOpened() async throws {
+        let store = store(), now = JobRunFormatting.parseDate("2026-12-23T07:50:00Z")!
+        store.fixedNow = now
+        store.start()
+        await until("the kept sizes") { self.cli.count("storage") == 1 }
+        cli.answer("storage", nth: 0, try text("storage.json"))
+        await until("the answer") { store.storage != nil }
+        let row = try XCTUnwrap(JSONDecoder().decode(CLIStatusSnapshot.self, from: Data(text("status.json").utf8)).groups.first?.rows.first)
+        store.press(.storage, row)
+        XCTAssertEqual([store.selectedSection == .setup, store.things.openedCards.contains(.storage)], [true, true], "the card, and not the settings of macOS")
+        store.readStorage()
+        await until("the card asks again") { self.cli.count("storage") == 2 }
+        cli.answer("storage", nth: 1, try text("storage.json"))
+        store.tick()
+        await settle()
+        XCTAssertEqual(cli.count("storage", "measure"), 0)
+        store.fixedNow = now + 86400
+        store.tick()
+        await until("the one of the day") { self.cli.count("storage", "measure") == 1 }
+        cli.answer("storage", "measure", nth: 0, exit: 4, "")
+        await settle()
+        store.tick(); await settle()
+        XCTAssertEqual(cli.count("storage", "measure"), 1, "one that failed waits an hour")
+    }
+
     func testAStatusReadAfterAFailureWaitsForTheOneThatRuns() async throws {
         let store = store()
         store.refreshStatusOnly()

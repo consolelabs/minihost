@@ -21,6 +21,9 @@ final class HostStore: ObservableObject {
     /// The logos, with the programs that earlier reads saw.
     private var list = Signs.catalog
     @Published var devices: CLIDeviceListReport?
+    /// What fills the inside disk, as it was measured last.
+    @Published var storage: CLIStorageReport?
+    private var isReadingStorage = false, isMeasuringStorage = false, storageFailedAt: Date? // one that failed waits an hour
     @Published var plan: CLIPlanReport?
     @Published var applyDryRun: CLIApplyResult?
     @Published var lastApplyResult: CLIApplyResult?
@@ -274,7 +277,32 @@ final class HostStore: ObservableObject {
         poll()
         read(dueParts, byItself: false)
         readCLIVersion()
+        readStorage()
         things.start()
+    }
+
+    /// The kept sizes. When the one measurement of a day is due, it starts here too, and never because somebody opened the card.
+    func readStorage() {
+        guard pollTask != nil, !isReadingStorage else { return }
+        isReadingStorage = true
+        let c = client
+        Task {
+            if case .success(let answer) = await Blocking(priority: .utility, operation: { c.fetchStorage() }).value { storage = answer.value }
+            isReadingStorage = false
+        }
+    }
+
+    private func measureStorage() {
+        guard pollTask != nil, !isMeasuringStorage, storage?.isDue(now) == true, storageFailedAt.map({ now.timeIntervalSince($0) > 3600 }) != false else { return }
+        isMeasuringStorage = true
+        let c = client
+        Task {
+            switch await Blocking(priority: .background, operation: { c.measureStorage() }).value {
+            case .success(let answer): (storage, storageFailedAt) = (answer.value, nil)
+            case .failure: storageFailedAt = now
+            }
+            isMeasuringStorage = false
+        }
     }
 
     private func poll() {
@@ -286,6 +314,8 @@ final class HostStore: ObservableObject {
         // Numbers get old by the clock too, also when no read ends.
         objectWillChange.send()
         readAgentChange()
+        measureStorage()
+        if storage == nil || isMeasuringStorage || selectedSection == .setup && things.window != .closed { readStorage() }
         if !isRefreshing { readDue() }
     }
 
@@ -1054,7 +1084,9 @@ final class HostStore: ObservableObject {
 
     func press(_ button: FixStep.Button, _ row: CLIJobRow) {
         switch button {
-        case .storage: openSettings("com.apple.settings.Storage")
+        case .storage:
+            if isOnOtherNode { pickNode(nil) } // the card is about this Mac
+            openSetup(.storage)
         case .privacy: openSettings("com.apple.preference.security?Privacy_AllFiles")
         case .network: selectedSection = .network
         case .runAgain: requestRun(for: row)

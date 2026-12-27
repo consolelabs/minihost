@@ -200,3 +200,5 @@ for z in 16 32 128 256 512; do
 done
 iconutil -c icns -o AppIcon.icns /tmp/AppIcon.iconset
 ```
+
+The file in git is half as large: each PNG in it went through `oxipng -o max --strip safe`, which keeps every pixel.

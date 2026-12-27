@@ -21,14 +21,14 @@ struct SetupView: View {
                 if nodes.hasColumn { nodesCard(nodes.others, nodes.miniVersion) } // not under "This Mac"
                 VStack(alignment: .leading, spacing: 6) {
                     GroupTitle(title: "This Mac")
-                    let rows = SetupRow.all(store.reads, dryRun: store.applyDryRun, change: store.changeState, hasOthers: nodes.hasOthers, now: store.now)
+                    let rows = SetupRow.all(store.reads, dryRun: store.applyDryRun, change: store.changeState, hasOthers: nodes.hasOthers, storage: store.storage != nil && store.things.openedCards.contains(.storage), now: store.now)
                     SetupCards(things: store.things, rows: rows, scroll: scroll) { (card: SetupRow.Card) in
                         switch card {
-                        case .plan: planCard(t)
+                        case .plan: planCard(t).padding(.bottom, 8)
                         case .storage: storageCard(t)
-                        case .tailnets: tailnetsCard(t)
-                        case .doctor: doctorCard(t)
-                        case .checks: checksCard(t)
+                        case .tailnets: tailnetsCard(t).padding(.bottom, 8)
+                        case .doctor: doctorCard(t).padding(.bottom, 8)
+                        case .checks: checksCard(t).padding(.bottom, 8)
                         }
                     }
                 }
@@ -160,9 +160,18 @@ struct SetupView: View {
     }
 
     private func storageCard(_ t: MHTheme) -> some View {
-        let topoDisks = store.topology?.disks ?? []
+        let all = store.topology?.disks ?? [], inside = all.first { $0.volume == "/" }
+        // The card says more about the inside disk. The others keep their rows below it.
+        let topoDisks = store.storage == nil ? all : all.filter { $0.volume != "/" }
         return VStack(alignment: .leading, spacing: 6) {
-            InsetGroupCard {
+            if let storage = store.storage {
+                StorageCardView(card: StorageCard(storage, isFull: inside.map(\.isFull) ?? (store.status?.disks.first { $0.id == "internal" }?.ok == false), now: store.now), logos: store.logos)
+                if !topoDisks.isEmpty {
+                    RowLine()
+                    GroupTitle(title: "Other disks").padding(.top, 5)
+                }
+            }
+            if store.storage == nil || !topoDisks.isEmpty { InsetGroupCard {
                 if !topoDisks.isEmpty {
                     ForEach(Array(topoDisks.enumerated()), id: \.element.id) { idx, d in
                         if idx > 0 { RowLine() }
@@ -194,7 +203,9 @@ struct SetupView: View {
                     }
                 }
             }
+            .padding(.bottom, 8) }
         }
+        .onAppear { store.readStorage() }
     }
 
     private func tailnetsCard(_ t: MHTheme) -> some View {

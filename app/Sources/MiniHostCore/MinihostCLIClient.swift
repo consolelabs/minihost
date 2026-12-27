@@ -153,6 +153,12 @@ public struct MinihostCLIClient: Sendable {
         runJSON(["things", "sample", "--json", "--timeout", cliDuration(for: timeout, margin: 10)], timeout: timeout)
     }
 
+    /// What is kept about the inside disk, with the free space of now. It measures no place.
+    public func fetchStorage() -> Result<CLIResponse<CLIStorageReport>, CLIError> { runJSON(["storage", "--json"], timeout: 20) }
+
+    /// The one measurement of a day. The CLI gives each place 60 seconds, takes them one after the other, and ends when this app is gone.
+    public func measureStorage() -> Result<CLIResponse<CLIStorageReport>, CLIError> { runJSON(["storage", "measure", "--json"], timeout: 2 * 3600) }
+
     public func fetchDevices(live: Bool = true, timeout: TimeInterval = 30) -> Result<CLIResponse<CLIDeviceListReport>, CLIError> {
         var args = ["device", "list"]
         if live { args.append("--live") }
