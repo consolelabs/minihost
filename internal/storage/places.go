@@ -3,6 +3,8 @@
 package storage
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -159,19 +161,37 @@ func isIn(path, folder string) bool {
 	return strings.HasPrefix(sameName(path)+"/", sameName(folder)+"/")
 }
 
-// isGuarded says that a look into path could make macOS ask, or shows what Apple's own programs keep.
+// isGuarded says that a look into path could make macOS ask, or shows what Apple's own programs keep. It is asked for each file, so it makes
+// each name once.
 func isGuarded(path, home string) bool {
-	if strings.Contains(strings.ToLower(path)+"/", ".photoslibrary/") || isIn(path, home+"/library") && strings.Contains(strings.ToLower(path), "/com.apple.") {
+	path = sameName(path) + "/"
+	if strings.Contains(path, ".photoslibrary/") {
 		return true
 	}
-	return slices.ContainsFunc(guarded, func(g string) bool { return isIn(path, home+"/"+g) })
+	rest, isHome := strings.CutPrefix(path, sameName(home)+"/")
+	if !isHome {
+		return false
+	}
+	return strings.HasPrefix(rest, "library/") && strings.Contains(rest, "/com.apple.") || slices.ContainsFunc(guarded, func(g string) bool { return strings.HasPrefix(rest, g) && strings.HasPrefix(rest[len(g):], "/") })
 }
 
-// HasFullAccess says that this program may already look everywhere. macOS never asks about this one file, it only says no.
+// HasFullAccess says that this program may already look everywhere. macOS never asks about its own lists of permissions, it only says no.
+// The list of the person is gone since macOS 27. Where it is there, it must open too.
 func HasFullAccess(home string) bool {
-	f, err := os.Open(filepath.Join(home, "Library/Application Support/com.apple.TCC/TCC.db"))
+	const list = "Library/Application Support/com.apple.TCC/TCC.db"
+	return opens("/"+list) && (opens(filepath.Join(home, list)) || !isThere(filepath.Join(home, list)))
+}
+
+func opens(path string) bool {
+	f, err := os.Open(path)
 	if err == nil {
 		f.Close()
 	}
 	return err == nil
+}
+
+// isThere is true too when nobody can say it.
+func isThere(path string) bool {
+	_, err := os.Lstat(path)
+	return !errors.Is(err, fs.ErrNotExist)
 }

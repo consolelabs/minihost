@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -247,6 +249,69 @@ func TestGuardedPlaces(t *testing.T) {
 	}
 }
 
+func TestAPlaceThatHoldsAnotherOneIsNotShown(t *testing.T) {
+	m := newMac(t, Place{Name: "caches", Kind: Again, Paths: []string{"~/cache", "~/more"}}, Place{Name: "models", Kind: Costly, Paths: []string{"~/cache/deep/models"}},
+		Place{Name: "copies", Kind: Again, Paths: []string{"~/copies"}, Copies: 1}, Place{Name: "kept", Kind: Only, Paths: []string{"~/copies/b/kept"}})
+	for _, path := range []string{"cache/0", "cache/deep/models/0", "more/0", "copies/a/0", "copies/b/0", "copies/b/kept/0"} {
+		m.put(path, 2*mb)
+	}
+	r := m.measure()
+	for id, want := range map[string]string{"caches/again": "more", "copies/again": "copies/a"} {
+		g := r.group(id)
+		if near(t, id, g.Unused, 2*mb); !slices.Equal(g.Paths, []string{m.Home + "/" + want}) {
+			t.Errorf("%s: %q", id, g.Paths)
+		}
+		near(t, id, g.Bytes, 4*mb) // its size stays
+	}
+}
+
+// The word of the owner is about the place, and not about what else lies in it.
+func TestAPlaceOfTheSettingsWithSomethingElseInIt(t *testing.T) {
+	mine := func(name, path string, copies int) Place {
+		return Place{Name: name, Kind: Again, Paths: []string{path}, Copies: copies, Mine: true}
+	}
+	m := newMac(t, mine("logs in it", "~/a", 0), mine("costly in it", "~/b", 0), mine("a copy with logs", "~/c", 1), mine("guarded in it", "~/d", 0), mine("closed in it", "~/e", 0),
+		mine("later", "~/f", 0), mine("free", "~/g", 0), mine("not entered", "~/h", 0), Place{Name: "logs", Kind: Only, Paths: []string{"~/a/x/logs", "~/c/one/logs"}, Logs: true}, Place{Name: "models", Kind: Costly, Paths: []string{"~/b/models"}})
+	for _, path := range []string{"a/0", "a/x/logs/0", "b/0", "b/models/0", "c/one/0", "c/one/logs/0", "c/two/0", "d/0", "d/Photos.photoslibrary/0", "e/0", "e/closed/0", "f/0", "f/new/0", "g/0", "h/0", "h/listed/0"} {
+		m.put(path, 2*mb)
+	}
+	for path, mode := range map[string]fs.FileMode{"/e/closed": 0, "/h/listed": 0o444} {
+		must(t, os.Chmod(m.Home+path, mode))
+		t.Cleanup(func() { _ = os.Chmod(m.Home+path, 0o755) })
+	}
+	must(t, m.Measure(context.Background()))
+	m.Places = append(m.Places, Place{ID: "new", Name: "new", Kind: Costly, Paths: []string{"~/F/new/"}, Mine: true}) // named after the measurement
+	k, err := m.load()
+	must(t, err)
+	got := map[string][]string{}
+	for _, p := range m.Places[:8] {
+		r := k.Places[p.ID]
+		for i, part := range r.Parts {
+			r.Parts[i].Holds = part.Holds || m.holdsPlace(part.Path)
+		}
+		for _, g := range p.groups(r, func(Part) bool { return false }) {
+			for _, path := range g.Paths {
+				got[p.Name] = append(got[p.Name], strings.TrimPrefix(path, m.Home+"/"))
+			}
+		}
+	}
+	want := map[string][]string{"a copy with logs": {"c/two"}, "free": {"g"}}
+	if os.Getuid() == 0 {
+		want["closed in it"], want["not entered"] = []string{"e"}, []string{"h"} // root may read all
+	}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("shown in Finder: %v, want %v", got, want)
+	}
+}
+
+func TestOneFolderTwiceInTheSettingsCountsOnce(t *testing.T) {
+	m := newMac(t, Place{Name: "x", Kind: Again, Paths: []string{"~/x"}, Mine: true}, Place{Name: "x", Kind: Again, Paths: []string{"~/x"}, Mine: true})
+	m.put("x/0", 5*mb)
+	if r := m.measure(); len(r.Groups) != 1 {
+		t.Errorf("%+v", r.Groups)
+	}
+}
+
 func TestInUse(t *testing.T) {
 	m := newMac(t, Place{Name: "copies", Kind: Again, Paths: []string{"~/c"}, Copies: 1}, Place{Name: "whole", Kind: Again, Paths: []string{"~/w"}})
 	for _, name := range []string{"idle", "idle-2", "fresh", "old"} {
@@ -283,6 +348,46 @@ func TestAFolderWithAccentsIsInUse(t *testing.T) {
 	}
 }
 
+func TestTheSettingsWriteAnAccentInTheOtherWay(t *testing.T) {
+	m := newMac(t, Place{Name: "x", Kind: Again, Paths: []string{"~/th\u01b0/m\u1ee5c"}, Mine: true})
+	onDisk := "thu\u031b/mu\u0323c"
+	m.put(onDisk+"/0", 2*mb)
+	if _, err := os.Lstat(m.Home + "/th\u01b0"); err != nil {
+		t.Skip("on this disk these are two folders")
+	}
+	m.open = "p1\nfcwd\nn" + m.Home + "/" + onDisk + "\n"
+	if g := m.measure().group("x/again"); g.InUse != 1 || len(g.Paths) != 0 {
+		t.Errorf("a shell stands in it: %+v", g)
+	}
+}
+
+// macOS can write the home folder in another way than its disk, and the settings in both.
+func TestAHomeFolderWithAnAccentKeepsItsGuard(t *testing.T) {
+	m := newMac(t)
+	disk, env := m.Home+"/Ngo\u0323c", m.Home+"/Ng\u1ecdc"
+	must(t, os.Mkdir(disk, 0o755))
+	if _, err := os.Lstat(env); err != nil {
+		t.Skip("on this disk these are two folders")
+	}
+	for _, home := range []string{env, disk} {
+		m.Home = home
+		m.put("Documents/0", 8*mb)
+		m.put("code/0", 2*mb)
+		for path, want := range map[string]int64{"~/": 2 * mb, env: 2 * mb, disk: 2 * mb, disk + "/code": 2 * mb, env + "/code": 2 * mb, disk + "/Documents": 0, env + "/Documents": 0} {
+			m.Places, m.now = []Place{{ID: "x", Name: "x", Kind: Again, Paths: []string{path}, Mine: true}}, m.now.AddDate(0, 0, 1)
+			m.open = "p1\nfcwd\nn" + disk + "/code\n"
+			r := m.measure()
+			if g := r.group("x/again"); want > 0 && (g.InUse != 1 || len(g.Paths) != 0) {
+				t.Errorf("%+q in %+q: a shell stands in it: %+v", path, home, g)
+			}
+			near(t, fmt.Sprintf("%+q in %+q", path, home), r.group("x/again").Bytes, want)
+			if want == 0 && (len(r.NotMeasured) != 1 || r.NotMeasured[0].Why != NoAccess) {
+				t.Errorf("%+q in %+q: %+v", path, home, r.NotMeasured)
+			}
+		}
+	}
+}
+
 func TestAFileInTwoPlacesCountsOnce(t *testing.T) {
 	m := newMac(t, Place{Name: "one", Kind: Again, Paths: []string{"~/one"}}, Place{Name: "two", Kind: Costly, Paths: []string{"~/two"}})
 	m.put("two/own", 2*mb)
@@ -290,6 +395,15 @@ func TestAFileInTwoPlacesCountsOnce(t *testing.T) {
 	r := m.measure()
 	near(t, "two", r.group("two/costly").Bytes, 2*mb)
 	near(t, "rest", r.Rest.Bytes, 53*mb)
+}
+
+// inHome leaves out what lies in the real folders of the Mac that runs the test.
+func inHome(cfg *config.Config) []Place {
+	all := Places(cfg)
+	for i := range all {
+		all[i].Paths = slices.DeleteFunc(slices.Clone(all[i].Paths), func(path string) bool { return !strings.HasPrefix(path, "~/") })
+	}
+	return all
 }
 
 // Mini Host believes the owner of the Mac, but for logs of agents.
@@ -300,7 +414,7 @@ func TestTheKindOfAPlace(t *testing.T) {
 	} {
 		m, cfg := newMac(t), config.BuiltIn("mac")
 		cfg.Storage.Places = []config.StoragePlaceSpec{{Name: "Mine", Path: one.path, Kind: one.says}}
-		m.Places = Places(cfg)
+		m.Places = inHome(cfg)
 		m.put(strings.TrimPrefix(one.path, "~/")+"/repo/new", 2*mb)
 		m.put(strings.TrimPrefix(one.path, "~/")+"/repo/.git/HEAD", 1)
 		if r := m.measure(); r.group("mine:"+one.path+"/"+one.want).Bytes < 2*mb {
@@ -312,7 +426,7 @@ func TestTheKindOfAPlace(t *testing.T) {
 		}
 	}
 	m := newMac(t)
-	m.Places = Places(config.BuiltIn("mac"))
+	m.Places = inHome(config.BuiltIn("mac"))
 	for _, path := range []string{".codex/worktrees/a", ".cursor/worktrees/a/b", "conductor/workspaces/a/b", "orca/workspaces/a/b"} {
 		m.put(path+"/file", 2*mb)
 	}

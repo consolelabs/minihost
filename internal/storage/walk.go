@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"unicode"
 
 	"github.com/consolelabs/minihost/internal/probe"
 )
@@ -42,7 +43,8 @@ type Part struct {
 	Path  string `json:"path"`
 	Kind  string `json:"kind"`
 	Bytes int64  `json:"bytes"`
-	Used  int64  `json:"used"` // when something in it was last written or read, unix seconds
+	Used  int64  `json:"used"`            // when something in it was last written or read, unix seconds
+	Holds bool   `json:"holds,omitempty"` // another place lies in it, or something that was not seen
 }
 
 func (e Env) denied(err error) string {
@@ -84,9 +86,13 @@ func (e Env) look(path string, dev uint64, isMine bool) (r root, why string, ok 
 	if strings.HasPrefix(path, e.Home+"/") {
 		at = e.Home // a link above the home folder is not of this person
 	}
+	home, _ := os.Stat(e.Home)
 	var fi fs.FileInfo
 	for _, name := range strings.Split(strings.Trim(strings.TrimPrefix(path, at), "/"), "/") {
 		at = filepath.Join(at, name)
+		if !e.FullAccess && isGuarded(at, e.Home) { // the settings wrote the home folder in another way
+			return root{path: path}, NoAccess, true
+		}
 		var err error
 		if fi, err = os.Lstat(at); errors.Is(err, fs.ErrPermission) {
 			return root{path: path}, e.denied(err), true
@@ -96,12 +102,30 @@ func (e Env) look(path string, dev uint64, isMine bool) (r root, why string, ok 
 		if fi.Mode()&fs.ModeSymlink != 0 {
 			return root{path: path}, IsLink, true
 		}
+		if at = onDisk(at, fi); home != nil && os.SameFile(home, fi) {
+			at = e.Home // the guarded folders are known by this name
+		}
 	}
 	s, isRead := statOf(fi)
 	if !isRead || !fi.IsDir() || s.dev != dev {
 		return r, "", false
 	}
-	return root{path, s.ino}, "", true
+	return root{at, s.ino}, "", true
+}
+
+// onDisk gives the name as the disk has it. A letter with an accent can be written in two ways that are one folder on a Mac, and lsof
+// tells the way of the disk.
+func onDisk(path string, fi fs.FileInfo) string {
+	if !strings.ContainsFunc(filepath.Base(path), func(c rune) bool { return c > unicode.MaxASCII }) {
+		return path
+	}
+	names, _ := os.ReadDir(filepath.Dir(path))
+	for _, n := range names {
+		if other, err := n.Info(); err == nil && os.SameFile(fi, other) {
+			return filepath.Join(filepath.Dir(path), n.Name())
+		}
+	}
+	return path
 }
 
 // find gives the places of this Mac, each folder once.
@@ -173,15 +197,20 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 		list, err := os.ReadDir(at)
 		if err != nil && at == dir {
 			return p, err
-		} // else a folder that is closed: its size stays in all the rest
+		}
+		p.Holds = p.Holds || err != nil // a folder that is closed: its size stays in all the rest
 		for _, e := range list {
 			fi, err := e.Info()
-			if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
 				continue // gone since
+			} else if err != nil {
+				p.Holds = true
+				continue
 			}
 			s, ok := statOf(fi)
 			path := at + "/" + e.Name()
 			if !ok || w.skips(path, s) {
+				p.Holds = true
 				continue
 			}
 			if fi.IsDir() {

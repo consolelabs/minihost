@@ -619,7 +619,7 @@ Tells what fills the inside disk. It only looks: no command here deletes, moves 
 - `not_measured` has the reason (`time` with the `limit_seconds` it had, `no_access` where Full Disk Access helps, `closed` where it does not, `link`, `error`) and the last known size with its time. The next try is `next_at`. It is never 0.
 - `rest` is used space minus what has a row and minus the last known sizes. A folder that could not be opened inside a place stays in it.
 - `groups` has up to three of each kind, each at least 1% of the disk. `before` is empty on the first day.
-- `unused_paths` are names of folders. They are for the app on this Mac: the text for a person does not have them.
+- `unused_paths` are names of folders that can be made again. One is not there when another place lies in it, such as `~/.cache` with AI models, or something that could not be seen, and `unused_bytes` does not count it then. They are for the app on this Mac: the text for a person does not have them.
 - Exit `0` with an answer, `2` for wrong use or settings, `4` when a measurement was stopped or another one runs.
 
 State, only for this user: `~/.local/state/minihost/storage.json`, 8 days.

@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/consolelabs/minihost/internal/probe"
 )
 
 const (
@@ -55,7 +58,7 @@ type Group struct {
 	Copies int      `json:"copies,omitempty"`       // 0: one whole
 	InUse  int      `json:"in_use"`                 // copies, or 1 for the whole. All of them when is_use_known is false
 	Unused int64    `json:"unused_bytes"`
-	Paths  []string `json:"unused_paths,omitempty"` // only of what can be made again. They stay on this Mac
+	Paths  []string `json:"unused_paths,omitempty"` // only of what can be made again, and not when another place lies in it. They stay on this Mac
 }
 
 // Rest is what no row names: macOS, and the small groups.
@@ -84,9 +87,21 @@ func (e Env) openFolders(ctx context.Context) (all []string, ok bool) {
 	// -b: it asks the kernel only about programs and touches no file. It ends with 1 for a program that ended meanwhile.
 	// In another language than UTF-8 it writes each letter with an accent as bytes.
 	res := e.Run(ctx, "/usr/bin/env", "LC_ALL=en_US.UTF-8", "/usr/sbin/lsof", "-b", "-w", "-n", "-P", "-u", strconv.Itoa(os.Getuid()), "-Fn")
+	home, disk := plain(e.Home), "" // lsof writes the home folder as the disk does
+	for _, name := range strings.Split(strings.Trim(e.Home, "/"), "/") {
+		disk += "/" + name
+		if fi, err := os.Lstat(disk); err == nil {
+			disk = onDisk(disk, fi)
+		}
+	}
+	disk = plain(disk)
 	for _, l := range strings.Split(res.Stdout, "\n") {
 		if strings.HasPrefix(l, "n/") {
-			all = append(all, plain(l[1:]))
+			path := plain(l[1:])
+			if rest, ok := strings.CutPrefix(path+"/", disk+"/"); ok {
+				path = strings.TrimSuffix(home+"/"+rest, "/")
+			}
+			all = append(all, path)
 		}
 	}
 	slices.Sort(all)
@@ -150,11 +165,15 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 	}
 	open, isKnown := e.openFolders(ctx)
 	rep.IsUseKnown = isKnown
-	all, last := []Group{}, int64(0)
+	all, last, told := []Group{}, int64(0), map[string]bool{}
 	for _, p := range e.Places {
 		r := k.Places[p.ID]
-		if r == nil || r.Tried == "" {
+		if r == nil || r.Tried == "" || told[p.ID] { // the settings can name one folder twice
 			continue
+		}
+		told[p.ID] = true
+		for i, part := range r.Parts {
+			r.Parts[i].Holds = part.Holds || e.holdsPlace(part.Path)
 		}
 		if r.Why != "" {
 			u := Unread{Name: p.Name, By: p.By, Maker: p.Maker, Why: r.Why, Limit: r.Times * int(e.Limit.Seconds())}
@@ -183,6 +202,16 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 	return rep, nil
 }
 
+// holdsPlace says that a place of now lies in the folder, also one that the settings got after the measurement.
+func (e Env) holdsPlace(folder string) bool {
+	return slices.ContainsFunc(e.Places, func(p Place) bool {
+		return slices.ContainsFunc(p.Paths, func(path string) bool {
+			path = filepath.Clean(probe.ExpandPath(path, e.Home))
+			return isIn(path, folder) && !isIn(folder, path)
+		})
+	})
+}
+
 // groups puts the parts of one place together by their kind.
 func (p Place) groups(r *result, inUse func(Part) bool) (all []Group) {
 	for _, kind := range []string{Again, Costly, Only} {
@@ -197,7 +226,10 @@ func (p Place) groups(r *result, inUse func(Part) bool) (all []Group) {
 			g.Bytes += part.Bytes
 			if g.Copies++; inUse(part) {
 				g.InUse++
-			} else if g.Unused += part.Bytes; kind == Again {
+			} else if kind != Again {
+				g.Unused += part.Bytes
+			} else if !part.Holds { // else Finder would lead to a folder that also has something else
+				g.Unused += part.Bytes
 				g.Paths = append(g.Paths, part.Path)
 			}
 		}
