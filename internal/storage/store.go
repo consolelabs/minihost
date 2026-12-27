@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -106,6 +107,11 @@ func (e Env) load() (*kept, error) {
 	if json.Unmarshal(b, k) != nil || k.Schema != schema || k.Places == nil {
 		k = &kept{Schema: schema, Places: map[string]*result{}}
 	}
+	for i := range k.Days {
+		if k.Days[i].Groups == nil {
+			k.Days[i].Groups = map[string]int64{}
+		}
+	}
 	return k, nil
 }
 
@@ -187,7 +193,8 @@ func (e Env) Measure(ctx context.Context) error {
 			others[r.id] = true
 		}
 	}
-	k.Places = places // one that is gone, or no place any more, has no size
+	seen := map[uint64]bool{} // files with more than one name, in the places that are measured
+	k.Places = places         // one that is gone, or no place any more, has no size
 	for _, f := range all {
 		r := places[f.ID]
 		if r.Tried == today {
@@ -199,7 +206,7 @@ func (e Env) Measure(ctx context.Context) error {
 		r.Times = max(1, r.Next)
 		began, limited := time.Now(), e
 		limited.Limit *= time.Duration(r.Times)
-		parts, why := limited.measure(ctx, f, disk.dev, others)
+		parts, why := limited.measure(ctx, f, disk.dev, others, seen)
 		if ctx.Err() != nil {
 			return ctx.Err() // it was stopped, so this one was not tried
 		}
@@ -220,13 +227,13 @@ func (e Env) Measure(ctx context.Context) error {
 }
 
 // measure reads one place in its time.
-func (e Env) measure(ctx context.Context, f found, dev uint64, others map[uint64]bool) (all []Part, why string) {
+func (e Env) measure(ctx context.Context, f found, dev uint64, others, seen map[uint64]bool) (all []Part, why string) {
 	if f.why != "" {
 		return nil, f.why
 	}
 	ctx, stop := context.WithTimeout(ctx, e.Limit)
 	defer stop()
-	w := &walker{e, dev, others, map[uint64]bool{}}
+	w := &walker{e, dev, others, maps.Clone(seen)}
 	for _, r := range f.roots {
 		parts, err := w.parts(ctx, r.path, f.Copies)
 		if ctx.Err() != nil {
@@ -240,7 +247,8 @@ func (e Env) measure(ctx context.Context, f found, dev uint64, others map[uint64
 	}
 	// Git that gets no time any more leaves a doubt, and then it is the only copy.
 	for i := range all {
-		all[i].Kind = e.kind(ctx, f.Place, all[i])
+		all[i].Kind = w.kind(ctx, f.Place, all[i])
 	}
+	maps.Copy(seen, w.seen)
 	return all, ""
 }

@@ -40,7 +40,7 @@ func newMac(t *testing.T, places ...Place) *mac {
 		Home: home, Disk: home, Limit: time.Minute, Places: places, Now: func() time.Time { return m.now },
 		Space: func() (int64, int64, error) { return 100 * mb, m.free, nil },
 		Run: func(ctx context.Context, name string, args ...string) probe.CmdResult {
-			if strings.HasSuffix(name, "lsof") {
+			if strings.Contains(name+strings.Join(args, " "), "/usr/sbin/lsof") {
 				return probe.CmdResult{Stdout: m.open, ExitCode: 1}
 			}
 			return (&probe.OSRunner{}).Run(ctx, name, args...)
@@ -240,7 +240,8 @@ func TestGuardedPlaces(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 	near(t, "caches", r.group("caches/again").Bytes, 6*mb)
-	for path, want := range map[string]bool{"/Users/noa/Library/Mail": true, "/Users/noa/library/mail/V10": true, "/Users/noa/Library/Mailbox": false, "/Users/noa/Library": false, "/Users/noa/code": false} {
+	for path, want := range map[string]bool{"/Users/noa/Library/Mail": true, "/Users/noa/library/mail/V10": true, "/Users/noa/Library/Mailbox": false, "/Users/noa/Library": false, "/Users/noa/code": false,
+		"/System/Volumes/Data/Users/noa/Documents": true, "/system/volumes/data/users/noa/library/mail": true, "/System/Volumes/Data/Users/noa/code": false, "/Users/noa/a.photoslibrary/b": true} {
 		if isGuarded(path, "/Users/noa") != want {
 			t.Errorf("%s: want %v", path, want)
 		}
@@ -265,9 +266,31 @@ func TestInUse(t *testing.T) {
 	if w := r.group("whole/again"); w.InUse != 1 || w.Copies != 0 || w.Unused != 0 || len(w.Paths) != 0 {
 		t.Errorf("%+v", w)
 	}
-	if m.open = ""; m.report().IsUseKnown {
-		t.Error("lsof gave no answer, so nobody knows the use")
+	m.open = ""
+	r = m.report()
+	if g, w := r.group("copies/again"), r.group("whole/again"); r.IsUseKnown || g.InUse != 4 || w.InUse != 1 || g.Unused+w.Unused != 0 || len(g.Paths)+len(w.Paths) != 0 {
+		t.Errorf("lsof gave no answer, so nothing says that nobody uses it: %+v %+v", g, w)
 	}
+}
+
+func TestAFolderWithAccentsIsInUse(t *testing.T) {
+	m := newMac(t, Place{Name: "copies", Kind: Again, Paths: []string{"~/c"}, Copies: 1})
+	m.put("c/dự-án/0", mb)
+	for _, name := range []string{"dự-án", `d\xe1\xbb\xb1-\xc3\xa1n`} {
+		m.open = "p1\nn" + m.Home + "/c/" + name + "\n"
+		if g := m.measure().group("copies/again"); g.InUse != 1 || len(g.Paths) != 0 {
+			t.Errorf("%s: %+v", name, g)
+		}
+	}
+}
+
+func TestAFileInTwoPlacesCountsOnce(t *testing.T) {
+	m := newMac(t, Place{Name: "one", Kind: Again, Paths: []string{"~/one"}}, Place{Name: "two", Kind: Costly, Paths: []string{"~/two"}})
+	m.put("two/own", 2*mb)
+	must(t, os.Link(m.put("one/file", 5*mb), m.Home+"/two/file"))
+	r := m.measure()
+	near(t, "two", r.group("two/costly").Bytes, 2*mb)
+	near(t, "rest", r.Rest.Bytes, 53*mb)
 }
 
 func TestWorkThatIsNowhereElseIsTheOnlyCopy(t *testing.T) {
@@ -279,24 +302,16 @@ func TestWorkThatIsNowhereElseIsTheOnlyCopy(t *testing.T) {
 		Place{Name: "added", Kind: Again, Paths: []string{"~/added"}, Copies: 1, Work: true, Mine: true}, Place{Name: "logs", Kind: Only, Paths: []string{"~/logs"}, Logs: true},
 		Place{Name: "in logs", Kind: Again, Paths: []string{"~/logs/x"}, Mine: true})
 	m.Git = git
-	do := func(args ...string) {
-		t.Helper()
-		cmd := exec.Command(git, append([]string{"-c", "user.name=Noa", "-c", "user.email=noa@example.com", "-c", "init.defaultBranch=main"}, args...)...)
-		cmd.Dir = m.Home
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %s", args, out)
-		}
-	}
+	do := m.do
 	do("init", "-q", "--bare", "far.git")
 	do("clone", "-q", "far.git", "work/saved")
 	m.put("work/saved/file", 2*mb)
-	do("-C", "work/saved", "add", ".")
-	do("-C", "work/saved", "commit", "-qm", "one")
-	do("-C", "work/saved", "push", "-q", "origin", "HEAD")
+	m.commit("work/saved")
 	for _, name := range []string{"work/unsaved", "work/unpushed", "work/stash", "added/saved", "added/unsaved"} {
 		do("clone", "-q", "far.git", name)
 	}
-	do("-C", "work/saved", "worktree", "add", "-q", "--detach", "../tree", "HEAD")
+	do("clone", "-q", "far.git", "main")
+	do("-C", "main", "worktree", "add", "-q", "--detach", "../work/tree", "HEAD")
 	m.put("work/unsaved/new", mb)
 	m.put("added/unsaved/new", mb)
 	for name, files := range map[string][]string{"work/env": {".env"}, "work/env-deep": {"api/.env.test"}, "work/log": {"x.log", "node_modules/a/.env"}, "work/tracked": {"x.log", ".env.example"}} {
@@ -370,4 +385,8 @@ func TestKeptFileIsPrivate(t *testing.T) {
 	if r := m.report(); r.Of != 0 || r.NextAt != r.CheckedAt {
 		t.Errorf("a damaged file is as good as none: %+v", r)
 	}
+	must(t, os.WriteFile(m.path(), []byte(`{"schema_version":1,"days":[{"day":"2026-12-20"}],"places":{}}`), 0o600))
+	m.Places = []Place{{ID: "x", Kind: Again, Paths: []string{"~/x"}}}
+	m.put("x/0", 2*mb)
+	near(t, "a day without groups", m.measure().group("x/again").Bytes, 2*mb)
 }
