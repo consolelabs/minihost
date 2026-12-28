@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -91,6 +92,17 @@ type StorageSymlinkSpec struct {
 	Target string `json:"target"`
 	Note   string `json:"note"`
 }
+
+// StoragePlaceSpec is a folder of this Mac that `storage` measures too. Only its owner knows it, so no code holds it.
+type StoragePlaceSpec struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Kind   string `json:"kind"`   // again, costly or only. Empty is only: nobody said that it can go
+	Maker  string `json:"maker"`  // "job: Site check", "bot: Helper" or "app: Ollama", empty for the person
+	Copies bool   `json:"copies"` // each folder in it is one copy
+}
+
+var storageMaker = regexp.MustCompile(`^((job|bot|app): \S.*)?$`)
 
 type BrewFormulaOpt struct {
 	Args           []string `json:"args"`
@@ -219,6 +231,7 @@ type Config struct {
 			PassphraseRef           string `json:"passphrase_ref"`
 		}
 		Symlinks []StorageSymlinkSpec `json:"symlinks"`
+		Places   []StoragePlaceSpec   `json:"places"`
 	}
 	Network struct {
 		Tailscale struct {
@@ -661,6 +674,14 @@ func validate(c *Config) error {
 		}
 		if d.MaxUsedPct < 0 || d.MaxUsedPct > 100 {
 			return fmt.Errorf("storage.external[%d] max_used_pct must be 1 to 100", i)
+		}
+	}
+	for i, p := range c.Storage.Places {
+		if p.Name == "" || !filepath.IsAbs(p.Path) && !strings.HasPrefix(p.Path, "~/") {
+			return fmt.Errorf("storage.places[%d] requires name, and path that starts with / or ~/", i)
+		}
+		if !slices.Contains([]string{"", "again", "costly", "only"}, p.Kind) || !storageMaker.MatchString(p.Maker) {
+			return fmt.Errorf("storage.places[%d]: kind is again, costly or only, and maker is as \"job: Name\", \"bot: Name\" or \"app: Name\"", i)
 		}
 	}
 	for i, n := range c.Network.Tailscale.Nodes {
