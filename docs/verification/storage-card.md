@@ -12,10 +12,10 @@ Verdict: PASS
 Command: go test -race -count=1 ./internal/storage ./internal/config ./cmd/minihost .
 Exit: 0
 Output:
-ok  	github.com/consolelabs/minihost/internal/storage	2.760s
-ok  	github.com/consolelabs/minihost/internal/config	2.980s
-ok  	github.com/consolelabs/minihost/cmd/minihost	23.696s
-ok  	github.com/consolelabs/minihost	1.097s
+ok  	github.com/consolelabs/minihost/internal/storage	4.671s
+ok  	github.com/consolelabs/minihost/internal/config	3.537s
+ok  	github.com/consolelabs/minihost/cmd/minihost	24.145s
+ok  	github.com/consolelabs/minihost	1.334s
 Verdict: PASS
 
 Command: swift build --package-path app
@@ -47,11 +47,11 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out DIR --team TEAM --new-starter
 Exit: 0
 Output:
-build.sh: size: 16532156 bytes of 16550000, window program 6527328, helper 9733456
+build.sh: size: 16548748 bytes of 16550000, window program 6527328, helper 9750048
 Verdict: PASS
 ```
 
-This is measured on a signed build, not calculated. The build of main before it had 16340452 bytes, so both pull requests of Storage together add 191704: 119760 in the window program and 117632 in the helper, less 45663 of a smaller icon, and 25 in small files. Every pixel of the icon is the same. The app was not installed.
+This is measured on a signed build, not calculated. The build of main before it had 16340452 bytes, so both pull requests of Storage together add 208296: 119760 in the window program and 134224 in the helper, less 45663 of a smaller icon, and 25 in small files. Every pixel of the icon is the same. The app was not installed.
 
 All 32 packages pass `go test -race ./...` when it runs alone. One earlier run, at the same time as the Swift tests, was red: `TestOneSourceBad` in `internal/things/inside` got "it did not answer in time" in place of "it could not be started". That test gives a program 50 ms. Storage does not change that package.
 
