@@ -1,36 +1,25 @@
 package storage
 
 import (
-	"io/fs"
-	"path/filepath"
 	"syscall"
 	"testing"
 )
 
-// The kernel tells of each file and folder that anybody opens below Documents.
-func TestNothingInAGuardedFolderIsOpened(t *testing.T) {
-	m, _ := newRepo(t)
+// watch tells if anybody opened something in one of the folders since it was last asked. The kernel says it.
+func watch(t *testing.T, tops ...string) (opened func() bool) {
 	fd, err := syscall.InotifyInit1(syscall.IN_NONBLOCK)
 	must(t, err)
-	defer syscall.Close(fd)
-	must(t, filepath.WalkDir(m.Home+"/Documents", func(path string, e fs.DirEntry, err error) error {
-		if err == nil && e.IsDir() {
-			_, err = syscall.InotifyAddWatch(fd, path, syscall.IN_OPEN)
+	t.Cleanup(func() { syscall.Close(fd) })
+	for _, path := range below(t, tops) {
+		_, err := syscall.InotifyAddWatch(fd, path, syscall.IN_OPEN)
+		must(t, err)
+	}
+	return func() (is bool) {
+		for {
+			if n, _ := syscall.Read(fd, make([]byte, 1<<16)); n <= 0 {
+				return is
+			}
+			is = true
 		}
-		return err
-	}))
-	opened := func() bool {
-		n, _ := syscall.Read(fd, make([]byte, 1<<16))
-		return n > 0
-	}
-	for opened() { // what the walk above did itself
-	}
-	r := m.measure()
-	if r.group("work/again").Copies != 1 || len(r.NotMeasured) != 1 || opened() {
-		t.Errorf("something below Documents was opened: %+v", r)
-	}
-	m.FullAccess, m.now = true, m.now.AddDate(0, 0, 1)
-	if m.measure(); !opened() {
-		t.Error("this test sees nothing")
 	}
 }

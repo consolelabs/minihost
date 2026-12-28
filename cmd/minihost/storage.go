@@ -25,11 +25,12 @@ func runStorage(verb string, args []string, stdout, stderr io.Writer, runner pro
 		fmt.Fprintln(stderr, "usage: minihost storage [measure] [--json] [--config path]")
 		return 2
 	}
-	home, err := os.UserHomeDir()
+	home, _ := os.UserHomeDir() // New says no to none
+	env, err := storage.New(home, runner.Run)
 	if err != nil {
-		return fail(fmt.Errorf("the home folder of this user is not known"))
+		return fail(err)
 	}
-	path, isSet, err := config.ResolvePath(*cfgPath, home)
+	path, isSet, err := config.ResolvePath(*cfgPath, env.Home)
 	if err != nil {
 		return fail(err)
 	}
@@ -37,14 +38,12 @@ func runStorage(verb string, args []string, stdout, stderr io.Writer, runner pro
 	if err != nil {
 		return fail(err)
 	}
-	const disk = "/System/Volumes/Data" // where macOS keeps all that is not macOS
-	space := func() (int64, int64, error) { return storage.Space(disk) }
-	env := storage.Env{Home: home, Now: time.Now, Run: runner.Run, Disk: disk, Space: space, Limit: time.Minute, Places: storage.Places(cfg)}
+	env.Places = storage.Places(cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	if verb == "storage measure" {
 		storage.BeQuiet()
-		env.FullAccess = storage.HasFullAccess(home)
+		env.FullAccess = storage.HasFullAccess(env.Home)
 		whole, cancel := context.WithCancel(ctx)
 		defer cancel()
 		go endsWithParent(whole, cancel)

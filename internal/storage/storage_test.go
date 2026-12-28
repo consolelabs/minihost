@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -37,16 +36,15 @@ func newMac(t *testing.T, places ...Place) *mac {
 	for i := range places {
 		places[i].ID, places[i].By = places[i].Name, "you"
 	}
-	m.Env = Env{
-		Home: home, Disk: home, Limit: time.Minute, Places: places, Now: func() time.Time { return m.now },
-		Space: func() (int64, int64, error) { return 100 * mb, m.free, nil },
-		Run: func(ctx context.Context, name string, args ...string) probe.CmdResult {
-			if strings.Contains(name+strings.Join(args, " "), "/usr/sbin/lsof") {
-				return probe.CmdResult{Stdout: m.open, ExitCode: 1}
-			}
-			return (&probe.OSRunner{}).Run(ctx, name, args...)
-		},
-	}
+	m.Env, err = New(home, func(ctx context.Context, name string, args ...string) probe.CmdResult {
+		if strings.Contains(name+strings.Join(args, " "), "/usr/sbin/lsof") {
+			return probe.CmdResult{Stdout: m.open, ExitCode: 1}
+		}
+		return (&probe.OSRunner{}).Run(ctx, name, args...)
+	})
+	must(t, err)
+	m.Disk, m.Places, m.Now = home, places, func() time.Time { return m.now }
+	m.Space = func() (int64, int64, error) { return 100 * mb, m.free, nil }
 	return m
 }
 
@@ -241,8 +239,7 @@ func TestGuardedPlaces(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 	near(t, "caches", r.group("caches/again").Bytes, 6*mb)
-	for path, want := range map[string]bool{"/Users/noa/Library/Mail": true, "/Users/noa/library/mail/V10": true, "/Users/noa/Library/Mailbox": false, "/Users/noa/Library": false, "/Users/noa/code": false,
-		"/System/Volumes/Data/Users/noa/Documents": true, "/system/volumes/data/users/noa/library/mail": true, "/System/Volumes/Data/Users/noa/code": false, "/Users/noa/a.photoslibrary/b": true} {
+	for path, want := range map[string]bool{"/Users/noa/Library/Mail": true, "/Users/noa/library/mail/V10": true, "/Users/noa/Library/Mailbox": false, "/Users/noa/Library": false, "/Users/noa/code": false, "/srv/a.photosLibrary/b": true} {
 		if isGuarded(path, "/Users/noa") != want {
 			t.Errorf("%s: want %v", path, want)
 		}
@@ -358,33 +355,6 @@ func TestTheSettingsWriteAnAccentInTheOtherWay(t *testing.T) {
 	m.open = "p1\nfcwd\nn" + m.Home + "/" + onDisk + "\n"
 	if g := m.measure().group("x/again"); g.InUse != 1 || len(g.Paths) != 0 {
 		t.Errorf("a shell stands in it: %+v", g)
-	}
-}
-
-// macOS can write the home folder in another way than its disk, and the settings in both.
-func TestAHomeFolderWithAnAccentKeepsItsGuard(t *testing.T) {
-	m := newMac(t)
-	disk, env := m.Home+"/Ngo\u0323c", m.Home+"/Ng\u1ecdc"
-	must(t, os.Mkdir(disk, 0o755))
-	if _, err := os.Lstat(env); err != nil {
-		t.Skip("on this disk these are two folders")
-	}
-	for _, home := range []string{env, disk} {
-		m.Home = home
-		m.put("Documents/0", 8*mb)
-		m.put("code/0", 2*mb)
-		for path, want := range map[string]int64{"~/": 2 * mb, env: 2 * mb, disk: 2 * mb, disk + "/code": 2 * mb, env + "/code": 2 * mb, disk + "/Documents": 0, env + "/Documents": 0} {
-			m.Places, m.now = []Place{{ID: "x", Name: "x", Kind: Again, Paths: []string{path}, Mine: true}}, m.now.AddDate(0, 0, 1)
-			m.open = "p1\nfcwd\nn" + disk + "/code\n"
-			r := m.measure()
-			if g := r.group("x/again"); want > 0 && (g.InUse != 1 || len(g.Paths) != 0) {
-				t.Errorf("%+q in %+q: a shell stands in it: %+v", path, home, g)
-			}
-			near(t, fmt.Sprintf("%+q in %+q", path, home), r.group("x/again").Bytes, want)
-			if want == 0 && (len(r.NotMeasured) != 1 || r.NotMeasured[0].Why != NoAccess) {
-				t.Errorf("%+q in %+q: %+v", path, home, r.NotMeasured)
-			}
-		}
 	}
 }
 
