@@ -81,6 +81,8 @@ R="$T/repo"
 mkdir -p "$R/app/docs/design" "$R/docs/ops" "$R/.changes" "$T/home/.config/minihost-release"
 cp -R "$HERE" "$SRC/app/starter" "$R/app/"; cp "$SRC/app/.gitignore" "$R/app/"; rm -rf "$R/app/starter/released" "$R"/app/scripts/test-*.sh
 cp -R "$SRC/scripts" "$SRC"/{VERSION,LICENSE,NOTICE,THIRD_PARTY_NOTICES.md} "$R/"; rm -rf "$R/scripts/tests" # they hold the made-up words
+mkdir "$R/.repokit"; cp "$SRC/.repokit/run" "$R/.repokit/" # release-notes.sh starts Repokit with it
+export REPOKIT_CACHE="${REPOKIT_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/repokit}" # the copy of this machine, HOME is another one below
 cp -R "$SRC/app/docs/design/AppIcon.icns" "$SRC/app/docs/design/signs" "$R/app/docs/design/"
 cp "$SRC/docs/ops/mini-host.rb" "$R/docs/ops/"
 printf '# Changelog\n\n## [Unreleased]\n' >"$R/CHANGELOG.md"; echo '- app: a map of the home of Noa.' >"$R/.changes/map.md"

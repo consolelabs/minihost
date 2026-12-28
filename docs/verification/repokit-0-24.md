@@ -1,6 +1,6 @@
 # Verification: Repokit 0.24.0 with short files
 
-The scripts and git hooks of Repokit in `scripts/` and `.githooks/` are short files now. They run the released Repokit 0.24.0 through `.repokit/run`, which holds one exact version and its checksums. `repokit.yml` and `repokit-docs.yml` call the shared actions in [consolelabs/releases](https://github.com/consolelabs/releases/tree/main/repokit), pinned to one commit. No file of the app, the command or their tests changed.
+The scripts and git hooks of Repokit in `scripts/` and `.githooks/` are short files now. They run the released Repokit 0.24.0 through `.repokit/run`, which holds one exact version and its checksums. `repokit.yml` and `repokit-docs.yml` call the shared actions in [consolelabs/releases](https://github.com/consolelabs/releases/tree/main/repokit), pinned to one commit. No file of the app or the command changed. One test did: `app/scripts/test-release.sh` builds a small copy of this repo, and that copy needs `.repokit/run` now.
 
 ## Green run
 
@@ -16,6 +16,10 @@ Exit: 0
 Output:
 Ran 21 tests
 OK
+Command: bash app/scripts/test-release.sh, with the Repokit of this machine and with an empty cache
+Exit: 0
+Output:
+PASS=67 FAIL=0
 Command: .repokit/run --or-stop version, a machine with an empty cache
 Exit: 0
 Output:
@@ -84,6 +88,19 @@ Output:
 Verdict: RED, as expected
 ```
 
+The release test without `.repokit/run` in its copy of the repo, as the first commit of this pull request had it:
+
+```
+Command: bash app/scripts/test-release.sh
+Exit: 1
+Output:
+PASS=36 FAIL=31
+Verdict: RED, as expected
+```
+
 ## Not proven
+
+`app/scripts/release.sh` was not run for real. It reads its notes from `scripts/release-notes.sh`, so a release needs the network or a Repokit that is already on the Mac. Without both it stops.
+
 
 The short `repokit.yml` judges the first pull request after this one, because `pr-checks` always runs the file of the default branch. The app was not built or started for this change; CI builds and tests it.
