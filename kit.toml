@@ -27,12 +27,17 @@ runner_labels = []
 # secret_scan_exclude = ["tests/fixtures/"]
 # Files that `repokit sync` must not write here, because nothing uses them: no scheduled test run
 # (main tests what no pull request tested), no package per pull request, no release so far,
-# and no Go cache kept on the runners. Take a line out to get the file at the next sync.
+# and no Go cache kept on the runners. docs/FEATURES.md is a list of phases here, not the table that
+# check-features-sync.sh reads. Take a line out to get the file at the next sync.
+# The two workflows of Repokit are short files that call consolelabs/releases, and one holds a step of this repo.
 sync_exclude = [
+  ".github/workflows/repokit.yml",
+  ".github/workflows/repokit-docs.yml",
   ".github/workflows/regression.yml",
   ".github/workflows/package-size.yml",
   ".github/workflows/release-card.yml",
   "scripts/go-cache.sh",
+  "scripts/check-features-sync.sh",
 ]
 
 # [repo.ci]
