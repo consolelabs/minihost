@@ -62,16 +62,17 @@ type Thing struct {
 
 // Folder is one folder of a thing. It goes as a whole or not at all.
 type Folder struct {
-	Thing string `json:"thing"`
-	Path  string `json:"path"`
-	Dev   uint64 `json:"dev"`
-	Ino   uint64 `json:"ino"`
-	Bytes int64  `json:"bytes"`
-	Used  int64  `json:"used"` // when something in it was last written or read, unix seconds
-	State string `json:"state"`
-	Held  string `json:"held,omitempty"` // its name in the folder `cleaning`
-	At    int64  `json:"at,omitempty"`   // when it was moved there
-	Late  bool   `json:"late,omitempty"` // it was ready in the list and stays
+	Thing   string `json:"thing"`
+	Path    string `json:"path"`
+	Dev     uint64 `json:"dev"`
+	Ino     uint64 `json:"ino"`
+	Bytes   int64  `json:"bytes"`
+	Used    int64  `json:"used"` // when something in it was last written or read, unix seconds
+	State   string `json:"state"`
+	Held    string `json:"held,omitempty"`    // its name in the folder `cleaning`
+	At      int64  `json:"at,omitempty"`      // when it was moved there
+	Checked bool   `json:"checked,omitempty"` // it passed the look after the move too, so its removal began
+	Late    bool   `json:"late,omitempty"`    // it was ready in the list and stays
 }
 
 // Clean is a list, and later what a run did with it.
@@ -155,7 +156,6 @@ type cleaner struct {
 	folders []Folder
 	offered []string // the paths of the folders
 	others  map[uint64]bool
-	program string // git
 }
 
 // begin takes the lock, and reads the record and the places.
@@ -173,11 +173,6 @@ func (e Env) begin() (free func(), r record, c *cleaner, err error) {
 
 func (e Env) cleaner(r record) (*cleaner, error) {
 	readQuietly(true)
-	for _, v := range os.Environ() {
-		if name, _, _ := strings.Cut(v, "="); strings.HasPrefix(name, "GIT_") {
-			os.Unsetenv(name) // a git of the caller would answer about its own repo
-		}
-	}
 	e.FullAccess = false // what macOS guards is never cleaned, also when this program may look there
 	fi, err := os.Stat(e.Disk)
 	if err != nil {
@@ -187,8 +182,7 @@ func (e Env) cleaner(r record) (*cleaner, error) {
 	}
 	never := []string{e.state("")}
 	for _, p := range known() {
-		// Photos and most chats are guarded. The rest that can never go, whatever the settings call it.
-		if p.Logs || p.Name == "AI models" || p.Name == "Data of apps" {
+		if p.isFixed() { // find knows them by name, and this by what they are, also behind a link
 			never = append(never, p.Paths...)
 		}
 	}
@@ -199,7 +193,7 @@ func (e Env) cleaner(r record) (*cleaner, error) {
 		}
 	}
 	disk, _ := statOf(fi)
-	c := &cleaner{Env: e, dev: disk.dev, places: map[string]Place{}, others: map[uint64]bool{}, program: gitProgram()}
+	c := &cleaner{Env: e, dev: disk.dev, places: map[string]Place{}, others: map[uint64]bool{}}
 	all := e.find(c.dev)
 	for _, f := range all {
 		for _, r := range f.roots {
@@ -215,7 +209,7 @@ func (e Env) cleaner(r record) (*cleaner, error) {
 			c.add(f.ID, r.path, f.Copies)
 		}
 	}
-	c.places[leftID] = Place{ID: leftID, Name: "Left from last time", Kind: Again, By: "app", Next: "It was on its way out when the last run ended"}
+	c.places[leftID] = Place{ID: leftID, Name: "Left from last time", Kind: Again, By: "app", Mine: true, Next: "It was on its way out when the last run ended"}
 	list, _ := os.ReadDir(e.state("cleaning"))
 	for _, one := range list {
 		c.add(leftID, filepath.Join(e.state("cleaning"), one.Name()), 0)
@@ -223,8 +217,8 @@ func (e Env) cleaner(r record) (*cleaner, error) {
 		f.Held = one.Name()
 		for _, run := range r.Runs {
 			for _, was := range run.Folders {
-				if was.Held == f.Held && was.At > f.At {
-					f.At = was.At
+				if was.Held == f.Held && was.At > f.At && was.Dev == f.Dev && was.Ino == f.Ino {
+					f.At, f.Checked = was.At, was.Checked
 				}
 			}
 		}
@@ -283,10 +277,11 @@ func (c *cleaner) inside(ctx context.Context, p Place, f *Folder, at string) (st
 	if err != nil { // the size of the list is better than half of one
 		return Unsure, nil
 	}
-	if f.Bytes, f.Used = part.Bytes, part.Used; part.Holds {
+	if f.Bytes, f.Used = part.Bytes, part.Used; part.Holds || o.isOther {
 		return Unsure, nil
-	} else if p.ID == leftID { // a file that is younger than the move is of a program that still wrote
-		if f.At == 0 || o.wrote >= f.At {
+	} else if p.ID == leftID {
+		// Nothing in it was this young at the check before the move, so a program wrote it since. Our own removal changes only folders.
+		if young := o.changed; f.At == 0 || !f.Checked && young >= f.At-p.idle() || o.wrote >= f.At-p.idle() {
 			return Unsure, nil
 		}
 	} else if part.Used >= c.Now().Unix()-p.idle() {
@@ -310,7 +305,7 @@ func (c *cleaner) check(ctx context.Context, f *Folder, asked func() ([]string, 
 		return HasMoved
 	}
 	why, o := c.inside(ctx, p, f, f.Path)
-	if why == "" && p.ID != leftID {
+	if why == "" && !f.Checked {
 		git, stop := context.WithTimeout(ctx, c.Limit)
 		why = c.unsaved(git, p, o)
 		stop()
@@ -384,6 +379,8 @@ type CanGo struct {
 	Bytes  int64       `json:"bytes"`
 	Things []CleanSoon `json:"things"`  // the largest first
 	HasGit bool        `json:"has_git"` // the last list found work that is saved nowhere else, and it is not in Bytes
+	// A list or a run looked into the folders in the last 24 hours. Before that nobody knows if one of them has unsaved work.
+	IsChecked bool `json:"is_checked"`
 }
 
 // CleanSoon is a thing of which nobody uses a part.
@@ -397,21 +394,22 @@ type CleanSoon struct {
 }
 
 // stays are the folders that the last list or run could not take, for a reason that a report does not see.
-func (e Env) stays() map[string]string {
+func (e Env) stays() (all map[string]string, isChecked bool) {
 	r, _ := e.record()
-	all, last := map[string]string{}, r.List
+	last := r.List
+	all = map[string]string{}
 	if last == nil && len(r.Runs) > 0 {
 		last = &r.Runs[0]
 	}
 	if last == nil || e.Now().Sub(last.At) > 24*time.Hour {
-		return all
+		return all, false
 	}
 	for _, f := range last.Folders {
 		if slices.Contains([]string{HasGit, HasEnv, Refused, Left}, f.State) || f.State == Unsure && last.IsUseKnown {
 			all[f.Path] = f.State
 		}
 	}
-	return all
+	return all, true
 }
 
 // takes adds what of a place can go.
@@ -517,7 +515,7 @@ func (c *cleaner) one(ctx context.Context, way string, f *Folder, name string, k
 			f.State, f.Held, f.At = Stopped, "", at
 			return err
 		}
-		f.State = c.remove(context.WithoutCancel(ctx), f)
+		f.State = c.remove(context.WithoutCancel(ctx), f, keep)
 	}
 	return keep()
 }
@@ -528,15 +526,23 @@ func (c *cleaner) toTrash(ctx context.Context, f *Folder) string {
 	if !c.isSame(f) { // lsof took a moment
 		return HasMoved
 	}
-	res := c.Run(ctx, c.trash(), "-s", f.Path)
-	if _, err := os.Lstat(f.Path); res.Err != nil || res.ExitCode != 0 || !errors.Is(err, fs.ErrNotExist) {
+	dir, err := os.Open(f.Path) // it leads to the folder wherever it goes
+	if err != nil {
 		return Refused
 	}
-	return InTrash
+	defer dir.Close()
+	res := c.Run(ctx, c.trash(), "-s", f.Path)
+	// Where the folder is says more than how the program ended.
+	if c.isSame(f) && isThere(f.Path) {
+		return Refused
+	} else if at := placeOf(dir); strings.Contains(at, "/.Trash") || at == "" && res.Err == nil && res.ExitCode == 0 {
+		return InTrash
+	}
+	return HasMoved
 }
 
 // remove moves the folder in one step to where no program looks for it, checks it once more, and only then removes it. So no program sees half a folder.
-func (c *cleaner) remove(ctx context.Context, f *Folder) string {
+func (c *cleaner) remove(ctx context.Context, f *Folder, keep func() error) string {
 	dir, ask := c.state("cleaning"), func() ([]string, bool) { return c.ask(ctx) }
 	held := filepath.Join(dir, f.Held)
 	if f.Path != held {
@@ -545,18 +551,23 @@ func (c *cleaner) remove(ctx context.Context, f *Folder) string {
 			f.Held, f.At = "", 0
 			return Refused
 		}
-		why, _ := c.inside(ctx, c.places[f.Thing], f, held)
-		if why == "" {
-			why = isFree(ask, f.Path, held)
+	}
+	why, _ := c.inside(ctx, c.places[f.Thing], f, held)
+	if why == "" {
+		why = isFree(ask, f.Path, held)
+	}
+	if wasChecked := f.Checked; why == "" {
+		if f.Checked = true; keep() != nil {
+			f.Checked, why = wasChecked, Stopped
 		}
-		if why != "" { // back to its place, when no program made a new one there
-			if isThere(f.Path) || os.Rename(held, f.Path) != nil {
-				return Left
-			}
-			f.Held, f.At = "", 0
-			return why
+	}
+	if why != "" && f.Path != held { // back to its place, when no program made a new one there
+		if isThere(f.Path) || os.Rename(held, f.Path) != nil {
+			return Left
 		}
-	} else if why := isFree(ask, held); why != "" {
+		f.Held, f.At = "", 0
+	}
+	if why != "" {
 		return why
 	}
 	root, err := os.OpenRoot(held)

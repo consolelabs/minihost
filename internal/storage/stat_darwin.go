@@ -1,6 +1,8 @@
 package storage
 
 import (
+	"os"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -10,6 +12,16 @@ import (
 func more(st *syscall.Stat_t) (read int64, isAway, isFixed bool) {
 	const immutable, appendOnly, restricted, noUnlink = 0x20002, 0x40004, 0x80000, 0x100000
 	return st.Atimespec.Sec, st.Flags&0x40000000 != 0, st.Flags&(immutable|appendOnly|restricted|noUnlink) != 0
+}
+
+// placeOf tells where an open folder is now. Empty: nobody knows.
+func placeOf(f *os.File) string {
+	b := make([]byte, 1024)
+	if _, _, err := syscall.Syscall(syscall.SYS_FCNTL, f.Fd(), syscall.F_GETPATH, uintptr(unsafe.Pointer(&b[0]))); err != 0 {
+		return ""
+	}
+	path, _, _ := strings.Cut(string(b), "\x00")
+	return path
 }
 
 // readQuietly keeps the time of the last read as it is for all that this process and git read from now on. Else the check before a clean-up

@@ -17,14 +17,14 @@ import (
 	"github.com/consolelabs/minihost/internal/probe"
 )
 
-// cleanMac is a made-up home with a place `work` of copies and a place `cache` that is one whole. Its Trash is the folder `bin`.
+// cleanMac is a made-up home with a place `work` of copies and a place `cache` that is one whole. Its Trash is empty.
 type cleanMac struct {
 	*mac
 	users []string // the folders that a program has open
 	asked int      // how often lsof ran since the last list
 	then  func(asked int)
-	bad   *probe.CmdResult // what lsof says in place of its answer
-	noBin bool
+	bad   *probe.CmdResult                  // what lsof says in place of its answer
+	bin   func(path string) probe.CmdResult // what `trash` does, when it does not simply work
 	ctx   context.Context
 }
 
@@ -34,15 +34,15 @@ func newCleanMac(t *testing.T) *cleanMac {
 		Place{Name: "cache", Kind: Again, Paths: []string{"~/cache"}, Next: "It downloads again what it needs"})}
 	run := m.Run
 	m.TrashProgram = m.Home + "/trash-tool"
-	must(t, errors.Join(os.WriteFile(m.TrashProgram, nil, 0o755), os.Mkdir(m.Home+"/bin", 0o755)))
+	must(t, errors.Join(os.WriteFile(m.TrashProgram, nil, 0o755), os.Mkdir(m.Home+"/.Trash", 0o755)))
 	m.Run = func(ctx context.Context, name string, args ...string) probe.CmdResult {
 		if name == Trash {
 			t.Fatal("the real Trash")
 		} else if name == m.TrashProgram {
-			if m.noBin {
-				return probe.CmdResult{ExitCode: 1}
+			if m.bin != nil {
+				return m.bin(args[1])
 			}
-			must(t, os.Rename(args[1], m.Home+"/bin/"+filepath.Base(args[1])))
+			must(t, os.Rename(args[1], m.Home+"/.Trash/"+filepath.Base(args[1])))
 			return probe.CmdResult{}
 		} else if !strings.Contains(strings.Join(args, " "), "/usr/sbin/lsof") {
 			return run(ctx, name, args...)
@@ -65,6 +65,14 @@ func newCleanMac(t *testing.T) *cleanMac {
 	m.put("cache/0", 4*mb)
 	m.put("keep/0", mb)
 	return m
+}
+
+// allOld says of everything in a folder, links too, that nobody touched it for a week.
+func allOld(t *testing.T, path string) {
+	t.Helper()
+	if out, err := exec.Command("/usr/bin/find", path, "-exec", "touch", "-h", "-t", "202612130000", "{}", "+").CombinedOutput(); err != nil {
+		t.Fatalf("%s", out)
+	}
 }
 
 func (m *cleanMac) list(way string) *Clean {
@@ -171,14 +179,27 @@ func TestTheTrash(t *testing.T) {
 	m := newCleanMac(t)
 	run := m.clean(m.list(ToTrash))
 	m.want(run, "cache trashed", "work/a trashed", "work/b trashed")
-	m.there("bin/a/0", "bin/b/deep/0", "bin/cache/0", "!work/a")
+	m.there(".Trash/a/0", ".Trash/b/deep/0", ".Trash/cache/0", "!work/a")
 	m.put("work/c/0", mb)
-	m.noBin = true
+	m.bin = func(string) probe.CmdResult { return probe.CmdResult{ExitCode: 1} }
 	run = m.clean(m.list(ToTrash))
 	m.want(run, "work/c refused")
 	if m.there("work/c/0"); !run.IsPartly() {
 		t.Error("it is partly done")
 	}
+	// The record says where the folder is, however the program ended.
+	for to, bad := range map[string]probe.CmdResult{"/.Trash/c": {ExitCode: 1}, "/.Trash/slow": {ExitCode: 2, Err: context.DeadlineExceeded}, "/elsewhere": {ExitCode: 0}} {
+		m.put("work/c/0", mb)
+		m.bin = func(path string) probe.CmdResult {
+			must(t, os.Rename(path, m.Home+to))
+			m.put("work/c/new", mb)
+			return bad
+		}
+		want := map[bool]string{true: "work/c trashed", false: "work/c changed"}[strings.HasPrefix(to, "/.Trash")]
+		m.want(m.clean(m.list(ToTrash)), want)
+		must(t, os.RemoveAll(m.Home+"/work/c"))
+	}
+	m.put("work/c/0", mb)
 	must(t, os.Remove(m.TrashProgram))
 	if _, err := m.CleanList(m.ctx, ToTrash); !errors.Is(err, ErrRefused) {
 		t.Errorf("no program for the Trash: %v", err)
@@ -188,10 +209,7 @@ func TestTheTrash(t *testing.T) {
 func TestNothingOutsideIsTouched(t *testing.T) {
 	m := newCleanMac(t)
 	must(t, errors.Join(os.Symlink(m.Home+"/keep", m.Home+"/work/a/out"), os.Symlink(m.Home+"/keep/0", m.Home+"/work/a/file"), os.Symlink(m.Home+"/keep", m.Home+"/work/link")))
-	if out, err := exec.Command("/usr/bin/touch", "-h", "-t", "202612130000", m.Home+"/work/a/out", m.Home+"/work/a/file").CombinedOutput(); err != nil {
-		t.Fatalf("%s", out)
-	}
-	m.age(m.Home + "/work/a")
+	allOld(t, m.Home+"/work")
 	l := m.list(AtOnce)
 	m.want(l, "cache ready", "work/a ready", "work/b ready")
 	must(t, errors.Join(os.Rename(m.Home+"/work/b", m.Home+"/b"), os.Symlink(m.Home+"/keep", m.Home+"/work/b"))) // a link in place of the folder
@@ -305,17 +323,17 @@ func TestTheHomeIsNeverATarget(t *testing.T) {
 	m := newCleanMac(t)
 	top, home := m.Home, m.Home+"/noa"
 	m.Home = home
-	for _, path := range []string{"Documents/x/0", "Library/Messages/0", "Library/Application Support/Chat/0", ".claude/projects/x/0", ".ollama/models/0", ".local/state/minihost/0", "code/0", "Pictures/A.photoslibrary/0"} {
+	for _, path := range []string{"Documents/x/0", "Library/Messages/0", "Library/Application Support/Chat/0", ".claude/projects/x/0", ".ollama/models/0", ".local/state/minihost/0", "code/0", "Pictures/A.photoslibrary/0", "stuff/B.photoslibrary/0", "Library/Caches/com.apple.x/0", "big/0"} {
 		m.put(path, mb)
 	}
-	must(t, errors.Join(os.Symlink(home, top+"/link"), os.Symlink(home+"/Documents", home+"/docs")))
+	must(t, errors.Join(os.Symlink(home, top+"/link"), os.Symlink(home+"/Documents", home+"/docs"), os.Mkdir(home+"/.lmstudio", 0o755), os.Symlink(home+"/big", home+"/.lmstudio/models")))
 	offered := false
 	for _, way := range []string{home, home + "/", top + "/x/../noa", top + "/link"} {
 		env, err := New(way, m.Run)
 		must(t, err)
 		m.Home, m.FullAccess = env.Home, true // it may look everywhere, and that must not help
 		for _, below := range []string{"", "/", "/..", "/code", "/Documents", "/Documents/x", "/docs/x", "/Library", "/Library/Messages", "/Library/Application Support", "/Library/Application Support/Chat", "/.claude",
-			"/.claude/projects", "/.claude/projects/x", "/.ollama", "/.ollama/models", "/.local", "/.local/state", "/.local/state/minihost", "/Pictures/A.photoslibrary"} {
+			"/.claude/projects", "/.claude/projects/x", "/.ollama", "/.ollama/models", "/.local", "/.local/state", "/.local/state/minihost", "/Pictures/A.photoslibrary", "/stuff", "/stuff/B.photoslibrary", "/Library/Caches/com.apple.x", "/big"} {
 			for _, base := range []string{home, top + "/link", "~"} {
 				m.Places = append([]Place{{ID: "x", Name: "x", Kind: Again, Paths: []string{base + below}, Mine: true, Next: "n"}}, known()...)
 				for _, f := range m.list(AtOnce).Folders {
@@ -383,6 +401,22 @@ func TestAProgramOpensItLater(t *testing.T) {
 	m.there("work/a/new")
 }
 
+// lsof writes some letters in its own way. These are the answers of macOS 27.
+func TestAnOpenFolderWithAStrangeName(t *testing.T) {
+	names := map[string]string{`a\b`: `a\\b`, `c\xe1`: `c\\xe1`, "d\te": `d\te`, "f\ng": `f\ng`, "h\x01": `h^A`, "i\x7f": `i\x7f`, "j^A": `j^A`, "k\u00e9": `k\xc3\xa9`, "l\u00e9": "l\u00e9"}
+	m := newCleanMac(t)
+	must(t, errors.Join(os.RemoveAll(m.Home+"/work"), os.RemoveAll(m.Home+"/cache")))
+	for name, written := range names {
+		m.put("work/"+name+"/0", mb)
+		m.users = append(m.users, m.Home+"/work/"+written+"/0")
+	}
+	for _, f := range m.list(AtOnce).Folders {
+		if f.State != IsInUse {
+			t.Errorf("%q: %s", filepath.Base(f.Path), f.State)
+		}
+	}
+}
+
 func TestSomethingWritesInItDuringTheMove(t *testing.T) {
 	m := newCleanMac(t)
 	l := m.list(AtOnce)
@@ -396,8 +430,11 @@ func TestSomethingWritesInItDuringTheMove(t *testing.T) {
 }
 
 func TestWithoutLsofNothingGoes(t *testing.T) {
-	for what, bad := range map[string]probe.CmdResult{"missing": {ExitCode: 2, Err: os.ErrNotExist}, "slow": {ExitCode: 2, Err: context.DeadlineExceeded}, "empty": {ExitCode: 1}, "in part": {Stdout: "p1\nn/\nn/dev/null\n"}} {
+	for what, bad := range map[string]probe.CmdResult{"missing": {ExitCode: 2, Err: os.ErrNotExist}, "slow": {ExitCode: 2, Err: context.DeadlineExceeded}, "empty": {ExitCode: 1}, "in part": {Stdout: "p1\nn/\nn/dev/null\n"}, "killed": {ExitCode: -1}} {
 		m := newCleanMac(t)
+		if what == "killed" { // it named the lock already
+			bad.Stdout = "p1\nn" + m.path() + ".lock\n"
+		}
 		l := m.list(AtOnce)
 		m.bad = &bad
 		m.want(m.clean(l), "cache unsure", "work/a unsure", "work/b unsure")
@@ -460,6 +497,79 @@ func TestAKillInTheMiddle(t *testing.T) {
 	m.want(m.list(AtOnce), "cache ready", "left unsure", "work/b ready")
 }
 
+// After the last look the removal began, so a kill in the middle of it leaves young folders, and they can still go.
+func TestAKillDuringTheRemoval(t *testing.T) {
+	for _, isLate := range []bool{false, true} { // a program that still had a way in writes a file
+		m := newCleanMac(t)
+		m.put("work/a/1", mb)
+		l := m.list(AtOnce)
+		held := m.state("cleaning/" + l.ID + "-0")
+		write, lines := writeFile, 0
+		writeFile = func(path string, b []byte) error {
+			err := write(path, b)
+			if lines++; lines == 4 { // it says that the folder was checked after the move
+				must(t, os.Remove(held+"/0"))
+				if isLate {
+					must(t, os.WriteFile(held+"/late", nil, 0o600))
+				}
+				panic("killed")
+			}
+			return err
+		}
+		func() {
+			defer func() { _, writeFile = recover(), write }()
+			m.clean(l, "work")
+		}()
+		if l = m.list(AtOnce); isLate {
+			m.want(l, "cache ready", "left unsure", "work/b ready")
+		} else {
+			m.want(m.clean(l, leftID), "cache kept", "left removed", "work/b kept")
+		}
+	}
+}
+
+// What came into the folder after the last check stays, also when a kill follows on the move.
+func TestAKillKeepsWhatCameLate(t *testing.T) {
+	for _, how := range []string{"written", "swapped", "moved in", "work in git"} {
+		m := newCleanMac(t)
+		l := m.list(AtOnce)
+		m.then = func(asked int) {
+			if asked != 1 {
+				return
+			}
+			switch how {
+			case "swapped":
+				must(t, os.Rename(m.Home+"/work/a", m.Home+"/moved"))
+				m.put("work/a/notes", mb)
+			case "moved in": // an old file, so only the folder around it is young
+				must(t, os.Rename(m.put("notes", mb), m.Home+"/work/a/notes"))
+			case "work in git": // nothing in it is young
+				m.put("work/a/notes", mb)
+				m.put("work/a/.git/HEAD", 1)
+			default:
+				at := m.now.Add(-2 * time.Second)
+				must(t, errors.Join(os.WriteFile(m.Home+"/work/a/notes", nil, 0o600), os.Chtimes(m.Home+"/work/a/notes", at, at)))
+			}
+		}
+		write, lines := writeFile, 0
+		writeFile = func(path string, b []byte) error {
+			err := write(path, b)
+			if lines++; lines == 3 { // the line before the move stands
+				must(t, errors.Join(os.Mkdir(m.state("cleaning"), 0o700), os.Rename(m.Home+"/work/a", m.state("cleaning/"+l.ID+"-0"))))
+				panic("killed")
+			}
+			return err
+		}
+		func() {
+			defer func() { _, writeFile = recover(), write }()
+			m.clean(l, "work")
+		}()
+		m.then = nil
+		m.want(m.list(AtOnce), "cache ready", "left unsure", "work/b ready")
+		m.there(".local/state/minihost/cleaning/" + l.ID + "-0/notes")
+	}
+}
+
 func TestNoRecordNoRemoval(t *testing.T) {
 	m := newCleanMac(t)
 	write := writeFile
@@ -473,8 +583,8 @@ func TestNoRecordNoRemoval(t *testing.T) {
 	}
 	m.want(m.clean(l, "work"), "cache kept", "work/a removed", "work/b removed") // the bytes that were put aside make room
 
-	for allowed, way := range []string{AtOnce, AtOnce, AtOnce, ToTrash, ToTrash} { // the disk is full at the first, second and third line of the record
-		allowed %= 3
+	for allowed, way := range []string{AtOnce, AtOnce, AtOnce, AtOnce, ToTrash, ToTrash} { // the disk is full at the first, second, third and fourth line of the record
+		allowed %= 4
 		writeFile = write
 		m.put("work/a/0", mb)
 		m.put("work/b/0", mb)
@@ -487,7 +597,7 @@ func TestNoRecordNoRemoval(t *testing.T) {
 			return write(path, b)
 		}
 		run, err := m.Clean(m.ctx, l.ID, way, []string{"work"}, func(Folder) {})
-		if !errors.Is(err, ErrRefused) || (run == nil) != (allowed == 0) {
+		if !errors.Is(err, ErrRefused) || (run == nil) != (allowed == 0) || m.asked > max(1, allowed-1) {
 			t.Errorf("line %d: %v, %+v", allowed, err, run)
 		}
 		m.there("work/a/0", "work/b/0")
@@ -541,8 +651,13 @@ func TestTheCardKnowsWhatCanGo(t *testing.T) {
 	m.put("work/a/.env", 1) // the list finds it, and then the card knows it too
 	m.want(m.list(AtOnce), "cache ready", "work/a env", "work/b open")
 	near(t, "after the list", m.report().Clean.Bytes, 4*mb)
+	if r.IsChecked || !m.report().Clean.IsChecked {
+		t.Error("it is checked after a list, and not before")
+	}
 	m.now = m.now.AddDate(0, 0, 2)
-	near(t, "two days later", m.report().Clean.Bytes, 6*mb)
+	if near(t, "two days later", m.report().Clean.Bytes, 6*mb); m.report().Clean.IsChecked {
+		t.Error("a list of two days ago says nothing of now")
+	}
 }
 
 func TestWhatIsOfferedOnAnyMac(t *testing.T) {

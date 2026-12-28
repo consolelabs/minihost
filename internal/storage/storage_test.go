@@ -378,8 +378,8 @@ func inHome(cfg *config.Config) []Place {
 
 // Mini Host believes the owner of the Mac, but for logs of agents.
 func TestTheKindOfAPlace(t *testing.T) {
-	for _, one := range []struct{ path, says, want string }{
-		{"~/.codex/worktrees/one", "", Only}, {"~/.codex/worktrees", Again, Again}, {"~/copies", Again, Again}, {"~/copies", Costly, Costly}, {"~/copies", "", Only},
+	for _, one := range []struct{ path, says, want string }{ // what Mini Host itself calls costly or the only copy is never "again"
+		{"~/.codex/worktrees/one", "", Only}, {"~/.codex/worktrees", Again, Only}, {"~/.codex/worktrees/one", Again, Only}, {"~/.tart/vms", Again, Only}, {"~/.ollama/models/x", Again, Costly}, {"~/.ollama", Again, Again}, {"~/copies", Again, Again}, {"~/copies", Costly, Costly}, {"~/copies", "", Only},
 		{"~/.claude/projects", Again, Only}, {"~/.claude/projects/x", Again, Only},
 	} {
 		m, cfg := newMac(t), config.BuiltIn("mac")
