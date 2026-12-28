@@ -5,7 +5,7 @@
   "rows": [
    {
     "name": "Open choices",
-    "note": "Nothing is open. The six screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
+    "note": "One thing is open: Clean Up, on the page 4 Mac: storage and clean-up. Then the screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
     "boards": [
      "Decide"
     ]
@@ -311,6 +311,48 @@
   ]
  },
  {
+  "id": "p-storage",
+  "name": "4 Mac: storage and clean-up",
+  "rows": [
+   {
+    "name": "The card Storage",
+    "note": "On Setup. ../storage-boards writes every board of this page.",
+    "boards": [
+     "StorageCard"
+    ]
+   },
+   {
+    "name": "Clean Up, one flow",
+    "note": "Open: it waits for the yes of the owner. The list always comes first. Only what a program makes again can go.",
+    "boards": [
+     "CleanCard",
+     "CleanReview",
+     "CleanWorking",
+     "|",
+     "CleanDone",
+     "CleanPartly",
+     "CleanNothing"
+    ]
+   },
+   {
+    "name": "The other way: the Trash",
+    "note": "A setting. The default is to remove at once.",
+    "boards": [
+     "CleanSettings",
+     "CleanReviewTrash",
+     "CleanDoneTrash"
+    ]
+   },
+   {
+    "name": "The rules",
+    "note": "In full: ../storage/RULES.md.",
+    "boards": [
+     "CleanRules"
+    ]
+   }
+  ]
+ },
+ {
   "id": "p-needs",
   "name": "5 Needs you",
   "rows": [
@@ -343,13 +385,6 @@
   "id": "p-nodes",
   "name": "6 More than one Mac",
   "rows": [
-   {
-    "name": "Decided",
-    "note": "By the owner on 22 Dec.",
-    "boards": [
-     "DecideNodes"
-    ]
-   },
    {
     "name": "Pick a machine",
     "boards": [
@@ -879,11 +914,9 @@
   "name": "10 Wider: how it works",
   "rows": [
    {
-    "name": "The journey, the places, the devices",
-    "note": "The words of the first two come from ../wide/PLACES.md. The rules of the devices stand there too, under Device signs.",
+    "name": "The devices",
+    "note": "The rules stand in ../wide/PLACES.md, under Device signs.",
     "boards": [
-     "WideJourney",
-     "WideWhere",
      "WideDevices"
     ]
    },
@@ -1000,13 +1033,6 @@
      "DetailSheetLog",
      "StateParts",
      "TodayStrip"
-    ]
-   },
-   {
-    "name": "What the app does today in each state",
-    "note": "Read from the Swift code. How each state looks stands on the pages before this one.",
-    "boards": [
-     "StatesMatrix"
     ]
    }
   ]
@@ -1408,10 +1434,7 @@
     "note": "Nothing on this page is current. A look with Apple parts only, as a reference. The owner kept the own look on 22 Dec.",
     "boards": [
      "AppleAudit",
-     "AppleTokens",
-     "|",
-     "AppleChoiceIcon",
-     "AppleChoiceSystem"
+     "|"
     ]
    }
   ]

@@ -3,5 +3,12 @@
  "TechUsers": "the users and rights of one home",
  "TechBackup": "the backup of one home",
  "TechDeployMac": "what runs where in one home",
- "TechDeployNetwork": "the network of one home"
+ "TechDeployNetwork": "the network of one home",
+ "AppleTokens": "an option that the owner did not pick on 22 December: native colours and text styles",
+ "AppleChoiceIcon": "an option that the owner did not pick on 22 December: another app icon",
+ "AppleChoiceSystem": "a choice for a native build that is not planned: the oldest macOS",
+ "StatesMatrix": "what the code did in each state on 22 December, before the page body of today, with line numbers that are gone",
+ "DecideNodes": "five choices of 22 December. Each one is drawn on the boards of the page 6 More than one Mac",
+ "WideJourney": "a table of wide/PLACES.md with a curve that was a guess. No screen of the app",
+ "WideWhere": "a table of wide/PLACES.md. No screen of the app"
 }

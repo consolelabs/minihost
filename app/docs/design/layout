@@ -7,7 +7,7 @@
 plan.json is [{"id", "name", "rows": [{"name", "note", "boards": ["Name", "|", ...]}]}]. The name of a row, and its note,
 stand above it. The boards of a row run from left to right and wrap; "|" starts a new line. A row with no board keeps its
 place. Title and size of a board come from its own file. A board taller than TALLEST is refused: cut it in two.
-So is a page with more than MOST boards, and a plan with more than FULL: the canvas takes 512 files.
+So is a page with more than MOST boards, and a plan with more than FULL: the canvas takes 512 files, also those of ../copy and ../agent.
 retired.json names the boards that left the plan, with the reason. The file of such a board may stay or be missing.
 """
 import json
@@ -16,7 +16,9 @@ import sys
 from pathlib import Path
 
 CANVAS = Path(__file__).resolve().parent / "canvas"
-GAP, WIDE, ROW_GAP, TALLEST, MOST, FULL = 120, 5400, 320, 1480, 20, 505
+GAP, WIDE, ROW_GAP, TALLEST, MOST = 120, 5400, 320, 1480, 20
+# The canvas takes 512 files: canvas.json, the boards of ../copy and ../agent, which get a page each when it is published, and these
+FULL = 511 - sum(len(json.loads(p.read_text())["boards"]) for p in (CANVAS.parent / d / "canvas.json" for d in ("copy", "agent")) if p.exists())
 
 
 def read(name):
@@ -54,7 +56,7 @@ def main():
     if bad:
         sys.exit(f"layout: placed twice, not in plan.json, or without a file: {', '.join(bad)}")
     if len(placed) > FULL:
-        sys.exit(f"layout: {len(placed)} boards, the canvas takes 512 files, so stop at {FULL}: retire a page, see canvas/README.md")
+        sys.exit(f"layout: {len(placed)} boards, the canvas takes 512 files, so stop at {FULL}: retire boards of an old look, see canvas/README.md")
     sizes = {b: read(b) for b in placed}
     tall = [f"{b} ({h})" for b, (_, _, h) in sizes.items() if h > TALLEST]
     if tall:
