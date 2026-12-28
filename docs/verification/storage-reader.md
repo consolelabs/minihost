@@ -36,7 +36,7 @@ After these runs the guard of the protected folders was made new, see below, and
 
 ## The protected folders
 
-`pass` in `walk.go` is asked before any folder is opened. It knows the home folder and each protected folder by disk and file number, so it does not matter how a path is written. The table in `TestNoWayToWriteAPathOpensAGuardedFolder` has the same home as `HOME` and as a place: plain, a slash at the end, `//`, `.`, `..`, other letter case, the accent in the other way, a link, `/System/Volumes/Data`, `/.nofollow` and the folder above. On macOS the time of the last listing shows if a folder was opened, on Linux the kernel says it. The code before this change failed 390 rows on macOS.
+`pass` in `walk.go` is asked before any folder is opened. It knows the home folder and each protected folder by disk and file number, so it does not matter how a path is written. The table in `TestNoWayToWriteAPathOpensAGuardedFolder` has the same home as `HOME` and as a place: plain, a slash at the end, `//`, `.`, `..`, other letter case, the accent in the other way, a link, `/System/Volumes/Data`, `/.nofollow` and the folder above, the last two only as a place. On macOS the time of the last listing shows if a folder was opened, on Linux the kernel says it. When the table was first written, the code before this change opened a protected folder in 390 of its rows on macOS.
 
 One real run on macOS 27.3, read only and with the guard on, although the Mac gives this program Full Disk Access: `HOME` with and without a slash at the end gave the same 34 places, the same 6 rows and the same 11 places "no access". The sizes of each place over 1 GB are within 0.1 percent. Each run took 2:40 minutes.
 
