@@ -23,6 +23,8 @@ enum OffscreenSnapshotRenderer {
                     let store = try state.reportsStore(in: fixtureDir) ?? state.store()
                     if store.applyFlow.isOpen {
                         try render(sheetOverlay(store: store, scheme: scheme) { ApplyConfirmSheetView(store: store) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
+                    } else if store.cleanUp.isOpen {
+                        try render(sheetOverlay(store: store, scheme: scheme) { CleanUpSheetView(store: store) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
                     } else if let run = store.pendingJobRun {
                         try render(sheetOverlay(store: store, scheme: scheme) { JobRunConfirmSheetView(presentation: run, onCancel: {}, onConfirm: {}) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
                     } else if store.rollbackFlow.isOpen {

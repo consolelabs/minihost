@@ -102,6 +102,13 @@ final class HostStore: ObservableObject {
     private var seesPorts: AnyCancellable?
     @Published private(set) var showsProblemCount: Bool
     @Published private(set) var readEvery: ReadEvery
+    @Published private(set) var cleanUpWay: CleanUpWay
+    /// The sheet of Clean Up, see CleanUpView.
+    @Published var cleanUp = CleanUpFlow()
+    var cleanStop: CommandStop?
+    /// The folder that is on its way out gets its time after a Stop. Only then the command is killed.
+    var cleanRunner: (CommandStop) -> CommandRunning = { SystemProcessRunner(grace: 1800, stop: $0) }
+    func cleaner(_ stop: CommandStop) -> MinihostCLIClient { MinihostCLIClient(binaryPath: client.binaryPath, configPath: client.configPath, home: client.home, runner: cleanRunner(stop)) }
     private let preferences: AppPreferences
     /// The pages about the whole home, and what they read.
     let things: ThingsStore
@@ -162,7 +169,7 @@ final class HostStore: ObservableObject {
     ) {
         (self.preferences, self.things) = (preferences, things ?? .empty())
         logoChoices = LogoChoices(preferences.logos, folder: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("Mini Host/Logos"))
-        (showsProblemCount, readEvery) = (preferences.showsProblemCount, preferences.readEvery)
+        (showsProblemCount, readEvery, cleanUpWay) = (preferences.showsProblemCount, preferences.readEvery, preferences.cleanUpWay)
         self.things.readEvery = TimeInterval(preferences.readEvery.rawValue)
         self.things.measure(preferences.measuresUse)
         self.client = client
@@ -376,6 +383,8 @@ final class HostStore: ObservableObject {
         if pollTask != nil { poll() }
     }
 
+    /// A list that is open keeps the way it was made for.
+    func setCleanUpWay(_ value: CleanUpWay) { (cleanUpWay, preferences.cleanUpWay) = (value, value) }
     func setShowsProblemCount(_ value: Bool) { (showsProblemCount, preferences.showsProblemCount) = (value, value) }
 
     /// The one list that every page asks for a logo.

@@ -1290,14 +1290,14 @@ def reports():
 
 # ---------- the first page of the canvas: what is open
 NEXT = (  # the board, what is new, what the app does today, what the owner decides
-    ("CleanReview", "Clean Up: free the disk from the card Storage", "The list comes first. A setting says: remove at once, or the Trash.", "Nothing yet, it is only drawn.", "are these screens right? All of them: page 4 Mac: storage and clean-up."),
-    ("StorageCard", "Setup: what fills the disk", "The whole disk in one bar, then what can be made again, and what not.", "As drawn. It measures once a day and removes nothing.", ""),
+    ("CleanReview", "Clean Up: free the disk from the card Storage", "The list comes first. A setting says: remove at once, or the Trash.", "As drawn. Each folder is checked again right before it goes. Nothing is cleaned by itself.", ""),
+    ("StorageCard", "Setup: what fills the disk", "The whole disk in one bar, then what can be made again, and what not.", "As drawn. It measures once a day. Only Clean Up removes something.", ""),
     ("WideReportMonth", "Reports: a month, and what is usual", "Press Month. The page says what is usual and which day was odd.", "It works on Summary, Network and Use of each part. A day that nobody measured has a broken frame.", ""),
     ("WidePorts", "Ports: is this new port fine?", "A new port is marked. Say that it is fine, or see how to close it. Mini Host closes nothing by itself.", "It marks a new port and keeps the answer. It gives the way to close it as text, and closes nothing.", ""),
     ("WideReportNetwork", "Reports: the laptop too", "Each Mac has its own line. The laptop counts for itself, also when it is away.", "Each Mac that is measured has its row. The owner turns it on for the laptop, in Terminal.", ""),
     ("WideStops", "If this stops: what goes on", "The panel also says what goes on, and which machines depend on it.", "The panel says what stops, what may stop as a guess, and what goes on. What nobody read stands under Not read.", ""),
 )
-LIGHTER = (("Space of the app", "16.8 MB", "16.5 MB with the card Storage, and the build stops above 16.55"), ("Processor of the helpers, closed window", "1.6% of one core", "about 1%, worked out"), ("Memory of the app", "35 MB", "38 MB, no growth in a test with the answers of 24 hours"),
+LIGHTER = (("Space of the app", "16.8 MB", "16.9 MB with the card Storage and Clean Up, and the build stops above 16.87"), ("Processor of the helpers, closed window", "1.6% of one core", "about 1%, worked out"), ("Memory of the app", "35 MB", "38 MB, no growth in a test with the answers of 24 hours"),
            ("Memory of the largest helper", "124 MB for a second", "about 50 MB, and 124 after a change of Homebrew"), ("Measurements", "2.5 MB a day", "1.4 MB a day, old days get small, always under 16 MB"), ("Files of the repo", "about 55 MB", "about 36 MB"), ("Installer", "none, only a build on this Mac", "still none. It waits until the app goes out"))
 WAITS = (("The first real change by Mini Host", "The plan has one step today, to free the inside disk, and that one is for a person."), ("The order when the power is out", "This home has no battery that a Mac can read."), ("The rooms behind the hub", "The hub does not say them without its account."),
          ("Mini Host for other people", "Drawn on the pages 8. It waits until the app goes out."))
@@ -1327,7 +1327,7 @@ def decide():
     waits = "".join(f'<p style="font-size:13.5px;line-height:1.45;margin:0 0 9px"><b style="font-weight:600">{esc(a)}.</b> <span style="color:var(--i3)">{esc(b)}</span></p>' for a, b in WAITS)
     head = lambda text: f'<div style="font-size:17px;font-weight:600;margin:0 0 10px">{esc(text)}</div>'
     foot = grid("1.75fr 1fr", f'<div>{head("Lighter and cleaner")}{lighter}</div>', f'<div>{head("Waits, with the reason")}{waits}</div>', gap="60px")
-    return paper("1 thing is open: Clean Up in the card Storage", "Number 1 needs a yes, the other five are in the app. The pictures are the drawings, below each stands what the app does. Say a number to change it.", f'<style>.small .side *{{font-size:0!important}}.small.disk{{{so_css(disk)}}}</style>{cards}<div style="height:24px"></div>{foot}', 1900, 1470)
+    return paper("Nothing is open", "All six are in the app. The pictures are the drawings, below each stands what the app does. Say a number to change it.", f'<style>.small .side *{{font-size:0!important}}.small.disk{{{so_css(disk)}}}</style>{cards}<div style="height:24px"></div>{foot}', 1900, 1470)
 
 
 # ---------- write, check, and break on purpose

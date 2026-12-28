@@ -43,6 +43,9 @@ struct MainWindowView: View {
         .sheet(isPresented: Binding(get: { store.rollbackFlow.isOpen }, set: { if !$0 { store.rollbackFlow.cancel() } })) {
             RollbackConfirmSheetView(store: store)
         }
+        .sheet(isPresented: Binding(get: { store.cleanUp.isOpen }, set: { if !$0 { store.closeCleanUp() } })) {
+            CleanUpSheetView(store: store)
+        }
         .sheet(item: Binding(
             get: { store.pendingJobRun },
             set: { if $0 == nil { store.cancelJobRun() } }

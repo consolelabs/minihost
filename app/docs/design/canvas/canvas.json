@@ -186,7 +186,7 @@
       "y": 0,
       "w": 1900,
       "h": 1470,
-      "title": "1 thing is open: Clean Up in the card Storage",
+      "title": "Nothing is open",
       "page": "p-review"
     },
     "MapFlows.dc.html": {
@@ -1026,7 +1026,7 @@
       "y": 1265,
       "w": 1060,
       "h": 945,
-      "title": "Clean Up, the button in the card Storage: drawn, not in the app yet",
+      "title": "Clean Up, the button in the card Storage: in the app",
       "page": "p-storage"
     },
     "CleanReview.dc.html": {
@@ -1034,7 +1034,7 @@
       "y": 1265,
       "w": 1060,
       "h": 720,
-      "title": "Clean Up, the list: remove at once: drawn, not in the app yet",
+      "title": "Clean Up, the list: remove at once: in the app",
       "page": "p-storage"
     },
     "CleanWorking.dc.html": {
@@ -1042,7 +1042,7 @@
       "y": 1265,
       "w": 1060,
       "h": 720,
-      "title": "Clean Up, working: drawn, not in the app yet",
+      "title": "Clean Up, working: in the app",
       "page": "p-storage"
     },
     "CleanDone.dc.html": {
@@ -1050,7 +1050,7 @@
       "y": 2330,
       "w": 1060,
       "h": 720,
-      "title": "Clean Up, done: drawn, not in the app yet",
+      "title": "Clean Up, done: in the app",
       "page": "p-storage"
     },
     "CleanPartly.dc.html": {
@@ -1058,7 +1058,7 @@
       "y": 2330,
       "w": 1060,
       "h": 720,
-      "title": "Clean Up, one thing is left: drawn, not in the app yet",
+      "title": "Clean Up, one thing is left: in the app",
       "page": "p-storage"
     },
     "CleanNothing.dc.html": {
@@ -1066,7 +1066,7 @@
       "y": 2330,
       "w": 1060,
       "h": 905,
-      "title": "Clean Up, nothing to clean right now: drawn, not in the app yet",
+      "title": "Clean Up, nothing to clean right now: in the app",
       "page": "p-storage"
     },
     "CleanSettings.dc.html": {
@@ -1074,7 +1074,7 @@
       "y": 3555,
       "w": 1060,
       "h": 750,
-      "title": "Settings, how Clean Up removes: drawn, not in the app yet",
+      "title": "Settings, how Clean Up removes: in the app",
       "page": "p-storage"
     },
     "CleanReviewTrash.dc.html": {
@@ -1082,7 +1082,7 @@
       "y": 3555,
       "w": 1060,
       "h": 720,
-      "title": "Clean Up, the list: move to the Trash: drawn, not in the app yet",
+      "title": "Clean Up, the list: move to the Trash: in the app",
       "page": "p-storage"
     },
     "CleanDoneTrash.dc.html": {
@@ -1090,7 +1090,7 @@
       "y": 3555,
       "w": 1060,
       "h": 720,
-      "title": "Clean Up, done: moved to the Trash: drawn, not in the app yet",
+      "title": "Clean Up, done: moved to the Trash: in the app",
       "page": "p-storage"
     },
     "CleanRules.dc.html": {
@@ -1098,7 +1098,7 @@
       "y": 4625,
       "w": 1500,
       "h": 930,
-      "title": "Clean Up, its states and rules: drawn, not in the app yet",
+      "title": "Clean Up, its states and rules: in the app",
       "page": "p-storage"
     },
     "NeedsYouLight.dc.html": {
@@ -4616,7 +4616,7 @@
     "row-p-review-0": {
       "x": 0,
       "y": -154,
-      "text": "Open choices\nOne thing is open: Clean Up, on the page 4 Mac: storage and clean-up. Then the screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
+      "text": "Open choices\nNothing is open. The screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
       "page": "p-review",
       "kind": "note",
       "maxW": 900
@@ -4840,7 +4840,7 @@
     "row-p-storage-1": {
       "x": 0,
       "y": 1135,
-      "text": "Clean Up, one flow\nOpen: it waits for the yes of the owner. The list always comes first. Only what a program makes again can go.",
+      "text": "Clean Up, one flow\nIn the app. The list always comes first. Only what a program makes again can go.",
       "page": "p-storage",
       "kind": "note",
       "maxW": 900

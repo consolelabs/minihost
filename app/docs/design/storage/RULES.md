@@ -1,6 +1,6 @@
 # Clean Up in the Storage card: the rules
 
-The command line is built, the screens are not in the app yet. The screens are on the canvas page "4 Mac: storage and clean-up", [storage-boards](../storage-boards) writes them.
+In the app. The screens are on the canvas page "4 Mac: storage and clean-up", [storage-boards](../storage-boards) writes them.
 
 ```text
  card --Clean Up...--> [reading] --list--> [review] --the button-------> [working] --all gone--> [done]
@@ -58,4 +58,4 @@ The owner decided on 28 December: a person can choose, and "Remove at once" is t
 
 ## Size of the code
 
-An estimate: 470 lines of Go, 420 of Swift, 540 of tests. Measured against the storage reader and its card, that is about 180 KB in the app. MAX_SIZE in `app/scripts/build.sh` has 1,252 bytes left, so the build would stop. The change must raise it to about 16,740,000 with the measured number and the reason, or first take 180 KB out elsewhere.
+Measured with a real signature on 28 December: the command adds 101 KB to the helper, and the screens 220 KB to the window program. The app has 16,869,308 bytes. The estimate before was 180 KB.

@@ -6,6 +6,8 @@ import SwiftUI
 struct StorageCardView: View {
     let card: StorageCard
     let logos: SignCatalog
+    /// Opens the sheet of Clean Up. It checks everything again, so it also stands behind Check Again.
+    var onClean: () -> Void = {}
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -26,10 +28,10 @@ struct StorageCardView: View {
                     Text(part.sum).font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink3)
                 }
                 .padding(.horizontal, 12).padding(.top, 11).padding(.bottom, 2)
+                if let step = part.step { next(step, t) }
                 ForEach(part.rows) { (row: StorageCard.Row) in
-                    if row.id != part.rows.first?.id, part.rows.first?.step == nil || row.id != part.rows.dropFirst().first?.id, row.step == nil { RowLine(leading: 68) }
+                    if row.id != part.rows.first?.id { RowLine(leading: 68) }
                     line(row, t)
-                    if let step = row.step { next(step, t) }
                 }
             }
         }
@@ -83,7 +85,7 @@ struct StorageCardView: View {
 
     private func line(_ row: StorageCard.Row, _ t: MHTheme) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            tile(row.sign).padding(.vertical, 3).frame(width: 46) // the columns of the closed rows
+            StorageSign(sign: row.sign, logos: logos).padding(.vertical, 3).frame(width: 46) // the columns of the closed rows
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1)
                 HStack(spacing: 6) {
@@ -102,18 +104,26 @@ struct StorageCardView: View {
             }
         }
         .monospacedDigit().lineLimit(1)
-        .padding(.horizontal, row.step == nil ? 12 : 8).padding(.top, 8).padding(.bottom, 9)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(row.step == nil ? .clear : t.subtleBG))
-        .padding(.horizontal, row.step == nil ? 0 : 4)
+        .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 9)
         .accessibilityElement(children: .ignore).accessibilityLabel(row.spoken)
     }
 
     private func next(_ step: StorageCard.Step, _ t: MHTheme) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let words = VStack(alignment: .leading, spacing: 2) {
             Text(step.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.ink1)
-            Text(step.text).font(.system(size: 12.5)).foregroundStyle(t.ink2).padding(.bottom, 7)
-            SecondaryActionButton(title: "Show in Finder", symbol: "magnifyingglass", primary: true) {
-                NSWorkspace.shared.activateFileViewerSelecting(step.paths.map { URL(fileURLWithPath: $0) })
+            Text(step.text).font(.system(size: 12.5)).foregroundStyle(t.ink2).fixedSize(horizontal: false, vertical: true)
+        }
+        return Group {
+            if step.paths.isEmpty {
+                HStack(spacing: 16) { words; Spacer(minLength: 0); SecondaryActionButton(title: "Check Again", action: onClean) }
+            } else {
+                VStack(alignment: .leading, spacing: 9) {
+                    words
+                    HStack(spacing: 8) {
+                        SecondaryActionButton(title: "Clean Up\u{2026}", primary: true, action: onClean)
+                        SecondaryActionButton(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(step.paths.map { URL(fileURLWithPath: $0) }) }
+                    }
+                }
             }
         }
         .monospacedDigit().padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 12)
@@ -121,10 +131,15 @@ struct StorageCardView: View {
         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(t.windowBG))
         .padding(4)
     }
+}
 
-    /// Who made it: a known app has its logo, all others a gray line sign, as in front of a job.
-    @ViewBuilder
-    private func tile(_ sign: StorageCard.Sign) -> some View {
+/// Who made it: a known app has its logo, all others a gray line sign, as in front of a job.
+struct StorageSign: View {
+    let sign: StorageCard.Sign
+    let logos: SignCatalog
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
         switch sign {
         case .job: kind(#"<circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2 7.3 9.9 10.5 6.4"/>"#)
         case .bot: kind(#"<path d="M3 5.5h10v7H3zM8 5.5V3M6 9h.1M10 9h.1"/>"#)

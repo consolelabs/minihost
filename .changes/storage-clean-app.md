@@ -1,0 +1,1 @@
+- app: Clean Up in the card Storage frees the disk. It shows a list first, removes only what a program makes again and nobody uses, and says what the disk gained. Settings has the choice to remove at once or to move to the Trash.

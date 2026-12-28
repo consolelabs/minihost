@@ -30,15 +30,15 @@ final class StorageCardTests: UTCTestCase {
         ])
         XCTAssertEqual(card.bar.map(\.mark), [.again, .again, .costly, .costly, .only, .only, .rest, .unread, .free])
         XCTAssertEqual(card.bar.reduce(0) { $0 + $1.bytes }, 994_000_000_000, "the bar is the whole disk")
-        let steps = card.parts.flatMap(\.rows).compactMap(\.step)
-        XCTAssertEqual(steps.map(\.title), ["Next: look at the 12 copies that nobody uses"], "one next step")
-        XCTAssertEqual(steps.map(\.text), ["Site check makes them again when it needs them. They hold 55 GB."])
+        let steps = card.parts.compactMap(\.step)
+        XCTAssertEqual(steps.map(\.title), ["71 GB can be cleaned now"], "one next step")
+        XCTAssertEqual(steps.map(\.text), ["12 test copies of projects that nobody uses, and 3 smaller things. Programs make all of it again when they need it."])
         XCTAssertEqual(steps.first?.paths.count, 12)
     }
 
     func testNobodyIsCalledIdleWhenNobodyCouldLook() throws {
         let card = try card("full", ["is_use_known": false]), rows = card.parts.flatMap(\.rows)
-        XCTAssertEqual(rows.compactMap(\.step), [])
+        XCTAssertEqual(card.parts.compactMap(\.step), [])
         XCTAssertTrue(rows.prefix(6).allSatisfy { $0.use == "Use not checked" && !$0.isUsed })
         // The reader leaves the three fields out then.
         let kept = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(report("full"))) as? [String: Any])
@@ -49,22 +49,28 @@ final class StorageCardTests: UTCTestCase {
         }
         for isKnown in [false, true] {
             let rows = try self.card("full", ["is_use_known": isKnown, "groups": bare]).parts.flatMap(\.rows)
-            XCTAssertEqual(rows.compactMap(\.step), [])
             XCTAssertTrue(rows.prefix(6).allSatisfy { $0.use == "Use not checked" && !$0.isUsed })
             XCTAssertEqual(rows[0].value, "64 GB")
         }
     }
 
-    func testTheStepOfOneCopyAndOfAWhole() throws {
-        func step(_ changes: [String: Any]) throws -> StorageCard.Step? {
-            let group: [String: Any] = ["id": "x", "name": "JavaScript packages", "by": "app", "maker": "npm", "kind": "again", "bytes": 9_000_000_000, "in_use": 0, "unused_bytes": 9_000_000_000, "unused_paths": ["/x"]]
-            return try card("full", ["groups": [group.merging(changes) { $1 }]]).parts[0].rows[0].step
+    func testWhatCanBeCleaned() throws {
+        func step(_ clean: [String: Any]?, _ again: [[String: Any]] = [["maker": "npm", "in_use": 1]]) throws -> StorageCard.Step? {
+            let groups = again.map { ["id": "x", "name": "x", "by": "app", "kind": "again", "bytes": 9_000_000_000].merging($0) { $1 } }
+            return try card("full", ["groups": groups, "clean": clean ?? NSNull()]).parts.compactMap(\.step).first
         }
-        XCTAssertEqual(try step([:]), .init(title: "Next: look at JavaScript packages, which nobody uses", text: "npm makes it again when it needs it. It holds 9 GB.", paths: ["/x"]))
-        XCTAssertEqual(try step(["copies": 3, "in_use": 2, "maker": ""])?.title, "Next: look at the copy that nobody uses")
-        XCTAssertEqual(try step(["copies": 3, "in_use": 2, "maker": ""])?.text, "It can be made again. It holds 9 GB.")
-        XCTAssertNil(try step(["unused_bytes": 0]))
-        XCTAssertNil(try step(["kind": "costly"]), "only what a program makes again")
+        func clean(_ bytes: Int, _ things: Int, copies: Int = 0) -> [String: Any] {
+            ["bytes": bytes, "has_git": false, "things": Array(repeating: ["name": "Build files", "copies": copies, "paths": ["/x"]] as [String: Any], count: things)]
+        }
+        XCTAssertEqual(try step(clean(9_000_000_000, 1)), .init(title: "9 GB can be cleaned now", text: "Build files, which nobody uses. Programs make all of it again when they need it.", paths: ["/x"]))
+        XCTAssertEqual(try step(clean(9_000_000_000, 2, copies: 2), [])?.text, "2 build files that nobody uses, and 1 smaller thing. Programs make all of it again when they need it.", "also when no group is large")
+        XCTAssertNil(try step(nil), "an older command does not say it")
+        let none = clean(400_000_000, 1)
+        XCTAssertNil(try step(none, []))
+        XCTAssertEqual(try step(none), .init(title: "Nothing to clean right now", text: "All of this is in use. It can be cleaned when npm is done with it.", paths: []))
+        XCTAssertEqual(try step(none, [["maker": "npm", "in_use": 1], ["in_use": 1]])?.text, "All of this is in use. It can be cleaned when nobody uses it.")
+        XCTAssertEqual(try step(none, [["copies": 3, "in_use": 2]])?.text, "What nobody uses here is not something that Clean Up takes.")
+        XCTAssertEqual(try step(none.merging(["has_git": true]) { $1 }, [["in_use": 0]])?.text, "What nobody uses here has work in git that is saved nowhere else.")
     }
 
     func testFirstLook() throws {
@@ -84,7 +90,7 @@ final class StorageCardTests: UTCTestCase {
         XCTAssertEqual([card.title, card.text], ["412 GB free of 994 GB", "2 GB more in use since yesterday, 11 GB more in 7 days. Nothing to do."])
         XCTAssertEqual(lines(card), ["# Costly to get back 98 GB", "AI models, App: Ollama, 98 GB, No change", "# Only copy 309 GB", "Photo library, You, 309 GB, +1 GB", "# All the rest ", "macOS and 27 smaller groups, Each group is under 10 GB, 175 GB, +1 GB"])
         XCTAssertEqual(try self.card("fine", isFull: false, ["before": [["days_ago": 3, "free_bytes": 412_000_000_000]]]).text, "No change in 3 days. Nothing to do.")
-        XCTAssertNil(try self.card("full", isFull: false).parts[0].rows[0].step, "a disk with room needs no step")
+        XCTAssertEqual(try self.card("full", isFull: false).parts.compactMap(\.step), [], "a disk with room needs no step")
     }
 
     func testFineIsOnlySaidWhenItIsKnown() throws {

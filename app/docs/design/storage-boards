@@ -232,7 +232,7 @@ def rules():
             + part("When something is in the way", rows(("macOS says no", "The folder stays as it was, and the others go on. Then it says Partly done."), ("The Trash cannot be used", "The folder stays. It is never removed at once instead. Before macOS 15 the choice is gray."),
                                                          ("The power fails", "The record knows which folder was under way. The next list shows what is left of it."), ("The disk is full", "Mini Host keeps 1 MB for its record, so it can still clean. No record, no removal.")), "wide2")
             + part("Always", items("ul", "The list comes first. One press removes only what it shows.", "No schedule. Nothing is cleaned by itself.", "Mini Host never empties the Trash.", "Photos, session logs, chats and AI models are never offered.", "The last 20 runs are kept on this Mac: each folder, its size and what happened.")))
-    return sb.paper(f"Clean Up, its states and rules: {TODO}", "From the button on the card to the measured result. The same flow for both ways. In full: storage/RULES.md in the repo.", flow() + f'<div class="rules">{body}</div>', 1500, 930)
+    return sb.paper("Clean Up, its states and rules: in the app", "From the button on the card to the measured result. The same flow for both ways. In full: storage/RULES.md in the repo.", flow() + f'<div class="rules">{body}</div>', 1500, 930)
 
 
 # ---------- write and check
@@ -244,7 +244,7 @@ def window(card_, sheet_=""):
 
 def boards():
     """name -> title, body, width, height"""
-    new = lambda title, body, h=720: (f"{title}: {TODO}", body, 1060, h)
+    new = lambda title, body, h=720: (f"{title}: in the app", body, 1060, h)
     over = lambda title, sheet_: new(title, window(ready(), sheet_))
     return {"StorageCard": ("Storage, what fills the disk: in the app", window(as_built(so.option_b())), 1060, 945),
             "CleanCard": new("Clean Up, the button in the card Storage", window(ready()), 945), "CleanReview": over("Clean Up, the list: remove at once", review("remove")), "CleanWorking": over("Clean Up, working", working()),
