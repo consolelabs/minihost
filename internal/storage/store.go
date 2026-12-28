@@ -34,6 +34,8 @@ type Env struct {
 	Limit      time.Duration // for each place at its first try, see plan
 	Places     []Place
 
+	TrashProgram string // empty: the one of macOS
+
 	self   id          // the home folder
 	closed map[id]bool // the guarded folders
 }
@@ -161,20 +163,27 @@ func next(round string, loc *time.Location) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day()+1, atHour, 0, 0, 0, loc)
 }
 
-// ErrBusy says that another measurement runs.
-var ErrBusy = errors.New("another measurement runs")
+// ErrBusy says that somebody else has the lock.
+var ErrBusy = errors.New("another measurement or clean-up runs")
 
-// Measure reads each place that was not tried today, one after the other, and keeps each size at once. So one that was stopped goes on later.
-func (e Env) Measure(ctx context.Context) error {
+// hold takes the lock. A report has it for a moment, to see if a measurement runs.
+func (e Env) hold() (free func(), err error) {
 	free, isBusy, err := e.lock()
-	for i := 0; isBusy && i < 20; i++ { // a report holds the lock for a moment, to see if one runs
+	for i := 0; isBusy && i < 20; i++ {
 		time.Sleep(50 * time.Millisecond)
 		free, isBusy, err = e.lock()
 	}
+	if isBusy {
+		return nil, ErrBusy
+	}
+	return free, err
+}
+
+// Measure reads each place that was not tried today, one after the other, and keeps each size at once. So one that was stopped goes on later.
+func (e Env) Measure(ctx context.Context) error {
+	free, err := e.hold()
 	if err != nil {
 		return err
-	} else if isBusy {
-		return ErrBusy
 	}
 	defer free()
 	k, err := e.load()
@@ -249,7 +258,7 @@ func (e Env) measure(ctx context.Context, f found, dev uint64, others, seen map[
 	}
 	ctx, stop := context.WithTimeout(ctx, e.Limit)
 	defer stop()
-	w := &walker{e, dev, others, maps.Clone(seen)}
+	w := &walker{env: e, dev: dev, others: others, seen: maps.Clone(seen)}
 	for _, r := range f.roots {
 		parts, err := w.parts(ctx, r.path, f.Copies)
 		if ctx.Err() != nil {

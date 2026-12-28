@@ -1,5 +1,5 @@
 // Package storage answers what fills the inside disk of this Mac. It measures a fixed list of places once a day, one after the other,
-// and keeps the sizes for 8 days. It only looks: nothing here deletes, moves or empties anything.
+// and keeps the sizes for 8 days. To look changes nothing. Only Clean in clean.go removes folders, and only those of a list that a person saw.
 package storage
 
 import (
@@ -25,10 +25,13 @@ type Place struct {
 	ID, Name, Kind string
 	By, Maker      string // By is job, bot, app or you
 	Paths          []string
-	Copies         int  // so many levels down each folder is one copy, 0 when the place is one whole
-	Logs           bool // what an agent wrote down: always the only copy, whatever the settings say
-	Mine           bool // from the settings
+	Copies         int    // so many levels down each folder is one copy, 0 when the place is one whole
+	Logs           bool   // what an agent wrote down: always the only copy, whatever the settings say
+	Mine           bool   // from the settings
+	Next           string // what happens the next time it is needed. Without this sentence it is never offered for a clean-up
 }
+
+func (p Place) next(sentence string) Place { p.Next = sentence; return p }
 
 func app(kind, name, maker string, paths ...string) Place {
 	return Place{Name: name, Kind: kind, By: "app", Maker: maker, Paths: paths}
@@ -48,18 +51,18 @@ func logs(maker string, paths ...string) Place {
 // known is what programs make on any Mac. A place inside another one counts only by itself.
 func known() []Place {
 	builds := app(Again, "Build files", "Xcode", "~/Library/Developer/Xcode/DerivedData")
-	builds.Copies = 1
+	builds.Copies, builds.Next = 1, "The next build takes longer"
 	return []Place{
 		builds,
-		app(Again, "Phone system files", "Xcode", "~/Library/Developer/Xcode/iOS DeviceSupport", "~/Library/Developer/Xcode/watchOS DeviceSupport"),
-		app(Again, "Downloads of Homebrew", "Homebrew", "~/Library/Caches/Homebrew"),
-		app(Again, "Swift packages", "Xcode and CocoaPods", "~/Library/Caches/org.swift.swiftpm", "~/Library/Caches/CocoaPods"),
-		app(Again, "JavaScript packages", "npm", "~/.npm"),
+		app(Again, "Phone system files", "Xcode", "~/Library/Developer/Xcode/iOS DeviceSupport", "~/Library/Developer/Xcode/watchOS DeviceSupport").next("Xcode copies them again from the phone"),
+		app(Again, "Downloads of Homebrew", "Homebrew", "~/Library/Caches/Homebrew").next("It downloads again what it needs"),
+		app(Again, "Swift packages", "Xcode and CocoaPods", "~/Library/Caches/org.swift.swiftpm", "~/Library/Caches/CocoaPods").next("The next build downloads them again"),
+		app(Again, "JavaScript packages", "npm", "~/.npm").next("The next install downloads them again"),
 		app(Again, "JavaScript packages", "pnpm", "~/Library/pnpm/store"),
-		app(Again, "JavaScript packages", "Yarn and Bun", "~/Library/Caches/Yarn", "~/.bun/install/cache"),
-		app(Again, "Build files", "Go", "~/Library/Caches/go-build"),
+		app(Again, "JavaScript packages", "Yarn and Bun", "~/Library/Caches/Yarn", "~/.bun/install/cache").next("The next install downloads them again"),
+		app(Again, "Build files", "Go", "~/Library/Caches/go-build").next("The next build takes longer"),
 		app(Again, "Go packages", "Go", "~/go/pkg/mod"),
-		app(Again, "Rust packages", "Cargo", "~/.cargo/registry", "~/.cargo/git"),
+		app(Again, "Rust packages", "Cargo", "~/.cargo/registry", "~/.cargo/git").next("The next build downloads them again"),
 		app(Again, "Python packages", "uv and pip", "~/.cache/uv", "~/.cache/pip", "~/Library/Caches/pip"),
 		app(Again, "Java packages", "Gradle and Maven", "~/.gradle/caches", "~/.m2/repository"),
 		app(Again, "Browsers for tests", "Playwright", "~/Library/Caches/ms-playwright", "~/.cache/puppeteer"),
@@ -121,6 +124,16 @@ func Places(cfg *config.Config) (all []Place) {
 		}
 		if s.Copies {
 			p.Copies = 1
+		}
+		if p.Kind == Again {
+			switch {
+			case p.Maker == "":
+				p.Next = "A program makes it again when it needs it"
+			case p.By == "job":
+				p.Next = "The next run of " + p.Maker + " takes longer"
+			default:
+				p.Next = p.Maker + " makes it again when it needs it"
+			}
 		}
 		all = append(all, p)
 	}

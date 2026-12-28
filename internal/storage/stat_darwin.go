@@ -1,8 +1,23 @@
 package storage
 
-import "syscall"
+import (
+	"syscall"
+	"unsafe"
+)
 
-// more has when a file was last read, and if it lies only in iCloud: macOS gives a folder there a flag, and to open it would load it.
-func more(st *syscall.Stat_t) (read int64, isAway bool) {
-	return st.Atimespec.Sec, st.Flags&0x40000000 != 0
+// more has when a file was last read, if it lies only in iCloud, which is a flag that macOS gives a folder there, and to open it would load it,
+// and if a flag keeps everybody from changing or removing it.
+func more(st *syscall.Stat_t) (read int64, isAway, isFixed bool) {
+	const immutable, appendOnly, restricted, noUnlink = 0x20002, 0x40004, 0x80000, 0x100000
+	return st.Atimespec.Sec, st.Flags&0x40000000 != 0, st.Flags&(immutable|appendOnly|restricted|noUnlink) != 0
+}
+
+// readQuietly keeps the time of the last read as it is for all that this process and git read from now on. Else the check before a clean-up
+// would itself count as use.
+func readQuietly(isOn bool) {
+	policy := struct{ scope, kind, value int32 }{0, 2, 0} // this process, IOPOL_TYPE_VFS_ATIME_UPDATES, as usual
+	if isOn {
+		policy.value = 1 // IOPOL_ATIME_UPDATES_OFF
+	}
+	_, _, _ = syscall.Syscall(syscall.SYS_IOPOLICYSYS, 2, uintptr(unsafe.Pointer(&policy)), 0)
 }

@@ -36,6 +36,7 @@ type Report struct {
 	NextAt        string   `json:"next_at"`      // when the next measurement is due
 	IsUseKnown    bool     `json:"is_use_known"` // false: nobody could ask which folders are open
 	Groups        []Group  `json:"groups"`       // the largest, by kind
+	Clean         CanGo    `json:"clean"`        // what a clean-up can take now, as far as the last measurement knows
 	Rest          Rest     `json:"rest"`
 	NotMeasured   []Unread `json:"not_measured"`
 }
@@ -140,7 +141,7 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 		return nil, err
 	}
 	now := e.Now()
-	rep := &Report{SchemaVersion: schema, CheckedAt: now.UTC().Format(time.RFC3339), Before: []Before{}, Groups: []Group{}, NotMeasured: []Unread{}, Done: k.done(), Of: len(k.Of)}
+	rep := &Report{SchemaVersion: schema, CheckedAt: now.UTC().Format(time.RFC3339), Before: []Before{}, Groups: []Group{}, Clean: CanGo{Things: []CleanSoon{}}, NotMeasured: []Unread{}, Done: k.done(), Of: len(k.Of)}
 	if rep.Total, rep.Free, err = e.Space(); err != nil {
 		return nil, fmt.Errorf("the free space cannot be read")
 	}
@@ -166,7 +167,7 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 	}
 	open, isKnown := e.openFolders(ctx)
 	rep.IsUseKnown = isKnown
-	all, last, told := []Group{}, int64(0), map[string]bool{}
+	all, last, told, stays := []Group{}, int64(0), map[string]bool{}, e.stays()
 	for _, p := range e.Places {
 		r := k.Places[p.ID]
 		if r == nil || r.Tried == "" || told[p.ID] { // the settings can name one folder twice
@@ -185,10 +186,12 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 			rep.NotMeasured = append(rep.NotMeasured, u)
 			continue
 		}
-		all = append(all, p.groups(r, func(part Part) bool {
-			since := min(now.Unix(), r.At.Unix()) - 24*3600
-			return !isKnown || part.Used >= since || isOpen(open, part.Path)
-		})...)
+		inUse := func(idle int64) func(Part) bool {
+			since := min(now.Unix(), r.At.Unix()) - idle
+			return func(part Part) bool { return !isKnown || part.Used >= since || isOpen(open, part.Path) }
+		}
+		all = append(all, p.groups(r, inUse(24*3600))...)
+		rep.Clean.takes(p, r, stays, inUse(p.idle()))
 	}
 	for i := 0; base != nil && i < len(all); i++ {
 		g := all[i]

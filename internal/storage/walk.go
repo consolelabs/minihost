@@ -21,14 +21,16 @@ type stat struct {
 	id
 	links       uint64
 	bytes, read int64 // on the disk, and when it was last read
-	isAway      bool  // it lies only in iCloud
+	uid         uint32
+	isAway      bool // it lies only in iCloud
+	isFixed     bool // macOS lets nobody change it
 }
 
 func statOf(fi fs.FileInfo) (s stat, ok bool) {
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	if ok {
-		s = stat{id: id{uint64(st.Dev), st.Ino}, links: uint64(st.Nlink), bytes: st.Blocks * 512}
-		s.read, s.isAway = more(st)
+		s = stat{id: id{uint64(st.Dev), st.Ino}, links: uint64(st.Nlink), bytes: st.Blocks * 512, uid: st.Uid}
+		s.read, s.isAway, s.isFixed = more(st)
 	}
 	return s, ok
 }
@@ -182,6 +184,7 @@ type walker struct {
 	dev    uint64
 	others map[uint64]bool
 	seen   map[uint64]bool // files with more than one name count once, also in two places
+	own    *own            // set before a clean-up, which wants to know more
 }
 
 func (w *walker) enters(path string, s stat) (string, bool) {
@@ -207,6 +210,11 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 			return p, err
 		}
 		p.Holds = p.Holds || err != nil // a folder that is closed: its size stays in all the rest
+		inGit := strings.Contains(at+"/", "/.git/")
+		if w.own != nil {
+			w.own.folder(at, list)
+			inGit = inGit || slices.ContainsFunc(w.own.gits, func(git string) bool { return strings.HasPrefix(at+"/", git+"/") })
+		}
 		for _, e := range list {
 			fi, err := e.Info()
 			if errors.Is(err, fs.ErrNotExist) {
@@ -231,7 +239,10 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 			}
 			p.Bytes += s.bytes
 			p.Used = max(p.Used, fi.ModTime().Unix())
-			if fi.Mode().IsRegular() {
+			if w.own != nil && !w.own.takes(fi, s, w.env.self) {
+				p.Holds = true
+			}
+			if fi.Mode().IsRegular() && !inGit { // to look for unsaved work reads the files of git, and that is no use
 				p.Used = max(p.Used, s.read)
 			}
 		}

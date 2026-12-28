@@ -610,7 +610,7 @@ sign = "solar"
 
 ### `minihost storage`
 
-Tells what fills the inside disk. It only looks: no command here deletes, moves or empties anything.
+Tells what fills the inside disk. `storage` and `storage measure` only look. `storage clean` removes folders, and only with `--apply` and the id of a list.
 
 `minihost storage [--json]` gives the kept sizes, with the free space and the open folders of now. `minihost storage measure [--json]` reads each place that was not tried today, one after the other.
 
@@ -618,16 +618,30 @@ Tells what fills the inside disk. It only looks: no command here deletes, moves 
 - The places are a fixed list in `internal/storage/places.go`: caches, simulators, AI models, libraries, virtual machines, logs of agents. `[[storage.places]]` adds more. A place inside another one counts only by itself, and a file with names in two places counts in the first. No link is followed and no other disk is read.
 - Three kinds: `again` (a program makes it again), `costly` (a long download or work), `only` (the only copy). What nobody is sure of is `only`. So are the work folders of Codex, Cursor, Conductor and Orca, always.
 - A place from the settings has the kind that stands there, for the place as a whole, and `only` when none stands there. When you call a place `again`, Mini Host believes you and does not look for unsaved work in it. Logs of agents stay `only` whatever the settings say.
-- It starts one program, `lsof`. It opens no file in a place: it lists folders and reads sizes and times. It starts no git and reads no git data.
+- It starts one program, `lsof`. It opens no file in a place: it lists folders and reads sizes and times. It starts no git and reads no git data. In a `.git` folder only the time of the last write counts as use.
 - In use: a program of this user has the folder open or works in it, or a file in it was written or read in the 24 hours before the measurement. `is_use_known` is false when `lsof` gave no answer: then everything counts as in use, `unused_bytes` is 0 and there are no `unused_paths`. Programs of other users are not seen.
 - macOS keeps some folders closed or asks the person first: Documents, Photos, Mail, the data of App Store apps and others. Without Full Disk Access they are `no_access` and nothing in them is touched.
 - `not_measured` has the reason (`time` with the `limit_seconds` it had, `no_access` where Full Disk Access helps, `closed` where it does not, `link`, `error`) and the last known size with its time. The next try is `next_at`. It is never 0.
 - `rest` is used space minus what has a row and minus the last known sizes. A folder that could not be opened inside a place stays in it.
 - `groups` has up to three of each kind, each at least 1% of the disk. `before` is empty on the first day.
 - `unused_paths` are names of folders that can be made again. One is not there when another place lies in it, such as `~/.cache` with AI models, or something that could not be seen, and `unused_bytes` does not count it then. They are for the app on this Mac: the text for a person does not have them.
+- `clean` is what a clean-up can take now, as far as the last measurement and the last list know: the bytes, and each thing with its folders.
 - Exit `0` with an answer, `2` for wrong use or settings, `4` when a measurement was stopped or another one runs.
 
 State, only for this user: `~/.local/state/minihost/storage.json`, 8 days.
+
+`minihost storage clean [--to-trash] [--json]` checks each folder that a program makes again and gives a list with an id. It changes no folder. `minihost storage clean --apply --plan-id <id> [--to-trash] [--only <thing>]...` does what that list said. The rules in full: [RULES.md](../../app/docs/design/storage/RULES.md).
+
+- Only the kind `again`, and only a place with a sentence for what happens the next time it is needed. Session logs, photos, chats and AI models never go, whatever the settings call them, and neither does a folder that macOS guards, also with Full Disk Access.
+- A folder stays when it is open, was used in the last 24 hours (7 days for a bot), was not read as a whole, has something of another user, or has work in git that is saved nowhere else. Each doubt is a no.
+- git: a commit counts as saved when a branch of a remote had it at the last push or fetch. Nobody asks the network. A remote that is a folder on this Mac must be there, have the commit now, and not be on the list itself. Stashes, commits that only the reflog knows, and work trees that hang on a copy keep it. So does a `.env` or `.env.*` that git ignores. It starts git without the hooks, filters and settings of the repo or the person.
+- The id works once, for 15 minutes, and only with the way to remove that the list has. Without the program `/usr/bin/trash`, which is new in macOS 15, `--to-trash` is refused.
+- Right before each folder goes, all checks run again. Then it moves in one step to `~/.local/state/minihost/cleaning/`, is checked once more, and is removed there, or goes back. With `--to-trash` it goes to the Trash, which Mini Host never empties.
+- Stop, Ctrl-C and the end of the app that started it end it after the folder it is at. What a kill leaves in `cleaning/` stands in the next list.
+- `--json` with `--apply` writes one line for each folder. The states: `ready`, `open`, `used`, `git`, `env`, `unsure`, `kept`, `moving`, `removed`, `trashed`, `changed`, `refused`, `left`, `stopped`.
+- Exit `0` done, `2` wrong use, `3` refused and nothing changed, `4` partly done.
+
+State, only for this user: `~/.local/state/minihost/clean.json` with the last list and 20 runs. `clean.aside` is 1 MB that makes room for this record on a full disk.
 
 `[[storage.places]]` stands with all its keys in [minihost.toml of Noa](../../examples/noa/minihost.toml). An older `minihost` refuses a file with it, so install first and add it then.
 
