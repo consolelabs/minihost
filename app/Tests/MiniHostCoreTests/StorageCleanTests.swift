@@ -142,6 +142,7 @@ final class StorageCleanTests: UTCTestCase {
         XCTAssertEqual(stopped.parts[1].rows.map(\.text).prefix(3), ["One is open now, one was used at 06:10, and you stopped before 12", "Open now. An idle session counts too", "You stopped before it"])
         XCTAssertEqual(stopped.parts[1].rows[3].text, "You kept it")
         XCTAssertEqual(try done(copies + rest + ["stopped", "stopped", "stopped", "unsure"]).title, "Nothing was removed")
+        XCTAssertEqual(try done(copies + rest + ["removed", "stopped", "stopped", "unsure"], freed: 200_000_000).title, "Under 1 GB freed")
         // The command was killed: nobody measured the disk after it, and nobody pressed Stop.
         let killed = try done(Array(repeating: "removed", count: 12) + rest + ["moving", "ready", "ready", "unsure"], ended: false)
         XCTAssertEqual([killed.title, killed.text], ["Clean Up ended early, 1 thing is left", "The disk was not measured after it. The next list shows what is left."])

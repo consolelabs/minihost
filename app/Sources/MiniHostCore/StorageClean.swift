@@ -267,6 +267,7 @@ public struct CleanUpSheet: Sendable {
         title = gone.isEmpty ? "Nothing was removed" : isTrash ? "\(Self.sum(gone)) moved to the Trash" : "\(gb(freed)) freed"
         if gone.isEmpty, answer.folders.contains(where: { $0.state == "left" }) { title = "Not all of it was removed" }
         if !answer.ended { title = "Clean Up ended early" }
+        title = title.prefix(1).uppercased() + title.dropFirst() // "Under 1 GB freed"
         if !refused.isEmpty { title += ", \(HomeWords.many(refused.count, "thing is", "things are")) left" }
         text = isTrash && !gone.isEmpty ? "\(gb(answer.after)) are free\(isSame ? ", the same as before" : ""). The space comes back when you empty the Trash." : after + (isSame ? "" : " Before it was \(gb(answer.before)).")
         bar = Bar(used: max(0, answer.total &- max(answer.after, answer.before)), freed: isTrash ? 0 : freed, free: isTrash ? answer.after : min(answer.before, answer.after), full: "\(Int((100 * Double(answer.total &- answer.after) / Double(max(1, answer.total))).rounded()))% full")
