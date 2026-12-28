@@ -178,7 +178,7 @@ def done_trash():
     """Nothing is free until the person empties the Trash"""
     return sheet(f"{GONE} GB moved to the Trash", f"{so.FREE} GB are free, the same as before. The space comes back when you empty the Trash.", gain(0),
                  head("In the Trash", f"{GONE} GB"), sb.cd(*map(thing, REMOVED)),
-                 hint("Finder can put a folder back. Mini Host never empties the Trash."),
+                 hint("Finder can put a folder back. Mini Host never empties the Trash. Press Command, Shift and Period in Finder to see names that start with a dot."),
                  head("Left alone", f"{STAY} GB"), sb.cd(*map(thing, STAYS)), buttons=btn("Open Trash") + btn("Done", None, "p"))
 
 

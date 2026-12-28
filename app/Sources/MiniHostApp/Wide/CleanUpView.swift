@@ -8,7 +8,7 @@ extension HostStore {
         guard cleanUp.open(cleanUpWay) else { return }
         let stop = CommandStop(), c = cleaner(stop), way = cleanUp.way
         cleanStop = stop
-        Task {
+        cleanTask = Task {
             let answer = await Blocking(priority: .userInitiated) { c.listClean(way) }.value
             guard cleanStop === stop else { return } // closed since
             cleanUp.listed(answer)
@@ -32,15 +32,23 @@ extension HostStore {
             watch.cancel()
             await watch.value
             cleanUp.ended(CLIClean.run(of: id, in: c.cleanRecord), error: error)
+            if cleanUp.isQuitting { quitNow() }
             readStorage()
             refreshStatusOnly(queued: true)
         }
     }
 
     /// The command ends after the folder it is at.
-    func stopCleanUp() {
-        cleanUp.stop()
+    func stopCleanUp(quits: Bool = false) {
+        cleanUp.stop(quits: quits)
         cleanStop?.pull()
+    }
+
+    /// False when the app has to wait for a folder on its way out. `quitNow` ends it then.
+    func mayQuit() -> Bool {
+        guard cleanUp.phase == .working else { return true }
+        stopCleanUp(quits: true)
+        return false
     }
 
     func closeCleanUp() {
@@ -53,6 +61,8 @@ extension HostStore {
 
 /// The sheet of Clean Up. CleanUpSheet decides every word.
 struct CleanUpSheetView: View {
+    /// What a small screen has left beside the words, the bar and the buttons.
+    static var room: CGFloat { max(260, min(560, (NSScreen.main?.visibleFrame.height ?? 860) - 300)) }
     @ObservedObject var store: HostStore
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
@@ -66,12 +76,16 @@ struct CleanUpSheetView: View {
             if let progress = sheet.progress { self.progress(progress, sheet.progressText, t) }
             if let bar = sheet.bar { disk(bar, t) }
             // A long list scrolls, so the buttons stay on screen.
-            if sheet.parts.reduce(0, { $0 + $1.rows.count }) > 9 || !flow.opened.isEmpty { SnapshotScroll { parts(sheet, t) }.frame(height: 440) } else { parts(sheet, t) }
+            ViewThatFits(in: .vertical) {
+                parts(sheet, t)
+                SnapshotScroll { parts(sheet, t) }
+            }
+            .frame(maxHeight: Self.room)
             if flow.phase == .list { wayRow(flow.way, t) }
             HStack(spacing: 8) { Spacer(); buttons(flow, sheet) }.padding(.top, 2)
         }
         .monospacedDigit().padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 16).frame(width: 520).background(t.windowBG)
-        .interactiveDismissDisabled(flow.phase == .working)
+        .interactiveDismissDisabled(flow.phase == .working).background(QuitsWithSheet())
     }
 
     @ViewBuilder
@@ -103,58 +117,13 @@ struct CleanUpSheetView: View {
                 InsetGroupCard {
                     ForEach(part.rows) { (row: CleanUpSheet.Row) in
                         if row.id != part.rows.first?.id { RowLine(leading: hasBoxes ? 76 : 50) }
-                        line(row, hasBoxes: hasBoxes, t)
+                        CleanUpRow(row: row, hasBox: hasBoxes, logos: store.logos, isOpen: store.cleanUp.opened.contains(row.id), onToggle: { store.cleanUp.toggle(row.id) }, onOpen: { store.cleanUp.opened.formSymmetricDifference([row.id]) })
                     }
                 }
                 .padding(.bottom, 14)
                 if !part.hint.isEmpty { Text(part.hint).font(.system(size: 12)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.bottom, 14) }
             }
         }
-    }
-
-    private func line(_ row: CleanUpSheet.Row, hasBoxes: Bool, _ t: MHTheme) -> some View {
-        let isOpen = store.cleanUp.opened.contains(row.id)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                if hasBoxes { box(row, t) }
-                StorageSign(sign: row.sign, logos: store.logos)
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 7) {
-                        Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1).lineLimit(1)
-                        if row.isPicked != nil, row.paths.count > 1 {
-                            Button { store.cleanUp.opened.formSymmetricDifference([row.id]) } label: { Text("\(row.by) \u{203a}").contentShape(Rectangle()) }
-                                .buttonStyle(.plain).accessibilityLabel(isOpen ? "Hide the \(row.by)" : "Show the \(row.by)")
-                        } else { Text(row.by).lineLimit(1) }
-                    }
-                    if !row.text.isEmpty { Text(row.text).fixedSize(horizontal: false, vertical: true) }
-                }
-                .font(.system(size: 12)).foregroundStyle(t.ink3)
-                Spacer(minLength: 8)
-                if row.showsInFinder {
-                    SecondaryActionButton(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(row.paths.map { URL(fileURLWithPath: $0) }) }
-                } else if let mark = row.mark {
-                    StatusPill(text: row.state, tone: mark == .removed ? .ok : mark == .removing ? .info : .muted).frame(width: 75, alignment: .leading)
-                } else { Text(row.value).font(.system(size: 13)).foregroundStyle(t.ink1) }
-            }
-            if isOpen, row.isPicked != nil {
-                ForEach(row.paths, id: \.self) { (path: String) in
-                    Text((path as NSString).abbreviatingWithTildeInPath).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1).truncationMode(.middle).padding(.leading, 64)
-                }
-            }
-        }
-        .padding(.horizontal, 12).padding(.top, row.text.isEmpty ? 3 : 7).padding(.bottom, row.text.isEmpty ? 4 : 8).frame(minHeight: 36)
-    }
-
-    @ViewBuilder
-    private func box(_ row: CleanUpSheet.Row, _ t: MHTheme) -> some View {
-        if let isPicked = row.isPicked {
-            Button { store.cleanUp.toggle(row.id) } label: {
-                RoundedRectangle(cornerRadius: 4.5, style: .continuous).fill(isPicked ? t.accentFill : t.windowBG).frame(width: 16, height: 16)
-                    .overlay { if isPicked { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.white) } else { RoundedRectangle(cornerRadius: 4.5, style: .continuous).strokeBorder(t.ink4, lineWidth: 1.5) } }
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityLabel("Clean \(row.name), \(row.value)").accessibilityValue(isPicked ? "On" : "Off").accessibilityAddTraits(.isToggle)
-        } else { Color.clear.frame(width: 16, height: 16) }
     }
 
     private func wayRow(_ way: CleanUpWay, _ t: MHTheme) -> some View {
@@ -202,6 +171,76 @@ struct CleanUpSheetView: View {
         }
         .padding(.horizontal, 12).padding(.bottom, 16)
     }
+}
+
+/// One thing of the sheet. It is as high as its words need, whatever room it is offered.
+struct CleanUpRow: View {
+    let row: CleanUpSheet.Row
+    var hasBox = false
+    let logos: SignCatalog
+    var isOpen = false
+    var onToggle: () -> Void = {}, onOpen: () -> Void = {}
+    @Environment(\.colorScheme) private var scheme
+
+    /// "Show the 3 folders of Xcode"
+    var opens: String { "\(isOpen ? "Hide" : "Show") the \(row.paths.count) folders of \(row.by.first?.isNumber == false ? row.by : row.name)" }
+
+    var body: some View {
+        let t = MHTheme(scheme)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                if hasBox { box(t) }
+                StorageSign(sign: row.sign, logos: logos)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 7) {
+                        Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1)
+                        if row.isPicked != nil, row.paths.count > 1 {
+                            Button(action: onOpen) { Text("\(row.by) \u{203a}").contentShape(Rectangle()) }.buttonStyle(.plain).fixedSize().accessibilityLabel(opens)
+                        } else { Text(row.by).lineLimit(1) }
+                    }
+                    if !row.text.isEmpty { Text(row.text) }
+                }
+                .font(.system(size: 12)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if row.showsInFinder {
+                    SecondaryActionButton(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(row.paths.map { URL(fileURLWithPath: $0) }) }
+                } else if let mark = row.mark {
+                    StatusPill(text: row.state, tone: mark == .removed ? .ok : mark == .removing ? .info : .muted).frame(width: 75, alignment: .leading)
+                } else { Text(row.value).font(.system(size: 13)).foregroundStyle(t.ink1).fixedSize() }
+            }
+            if isOpen, row.isPicked != nil {
+                ForEach(row.paths, id: \.self) { (path: String) in
+                    Text((path as NSString).abbreviatingWithTildeInPath).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1).truncationMode(.middle).padding(.leading, 64)
+                }
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, row.text.isEmpty ? 8 : 10).fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func box(_ t: MHTheme) -> some View {
+        if let isPicked = row.isPicked {
+            Button(action: onToggle) {
+                RoundedRectangle(cornerRadius: 4.5, style: .continuous).fill(isPicked ? t.accentFill : t.windowBG).frame(width: 16, height: 16)
+                    .overlay { if isPicked { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(.white) } else { RoundedRectangle(cornerRadius: 4.5, style: .continuous).strokeBorder(t.ink4, lineWidth: 1.5) } }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel("Clean \(row.name), \(row.value)").accessibilityValue(isPicked ? "On" : "Off").accessibilityAddTraits(.isToggle)
+        } else { Color.clear.frame(width: 16, height: 16) }
+    }
+}
+
+/// A sheet keeps the app from quitting. This one does not: the app itself waits for the folder on its way out.
+private struct QuitsWithSheet: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.preventsApplicationTerminationWhenModal = false
+        }
+    }
+
+    func makeNSView(context _: Context) -> Probe { Probe() }
+    func updateNSView(_: Probe, context _: Context) {}
 }
 
 /// How Clean Up removes, on Settings.

@@ -11,7 +11,7 @@ In the app. The screens are on the canvas page "4 Mac: storage and clean-up", [s
   +-------------------------------- Done: the card reads again -----------------------------------+
 ```
 
-After Stop, `done` says what is still there. When the command gives no answer, the screen reads the record.
+After Stop, `done` says what is still there. When the command gives no answer, the screen reads the record. A run without an end in it broke off: then the screen says so, and no free space, because nobody measured it.
 
 ## What is offered
 
@@ -48,7 +48,7 @@ The owner decided on 28 December: a person can choose, and "Remove at once" is t
 - `minihost storage clean [--to-trash] [--json]`: the list, with an id. It changes nothing. Its first line says the way.
 - `minihost storage clean --apply --plan-id <id> [--only <thing>]...`: does what that list said, one JSON line for each folder. The id works once, for 15 minutes. Exit `0` done, `3` refused and nothing changed, `4` partly done.
 - It needs the flag and does not read the setting of the app: the app passes `--to-trash` when it is set, with `--apply` too. An id of the other way is refused. So a line in Terminal does the same on each Mac.
-- It holds the lock of the measurement, so only one of them runs. Stop, Ctrl-C and closing the app end it after the folder it is at.
+- It holds the lock of the measurement, so only one of them runs. Stop, Ctrl-C and closing the app end it after the folder it is at. Cmd-Q waits for that folder, and then the app quits.
 - **Recorded** in `~/.local/state/minihost/clean.json`, only for this user, the last 20 runs: when, each folder with its size and result (removed, in the Trash, in use, changed, refused, stopped), and the free space before and after from the disk. It writes the line before it moves a folder.
 
 | Odd case | What happens |
@@ -60,4 +60,4 @@ The owner decided on 28 December: a person can choose, and "Remove at once" is t
 
 ## Size of the code
 
-Measured with a real signature on 28 December: the command adds 101 KB to the helper, and the screens 220 KB to the window program. The app has 16,869,308 bytes. The estimate before was 180 KB.
+Measured with a real signature on 28 December: the command adds 117 KB to the helper, and the screens 220 KB to the window program. The app has 16,886,028 bytes. The estimate before was 180 KB.

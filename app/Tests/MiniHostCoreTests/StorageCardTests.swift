@@ -33,7 +33,7 @@ final class StorageCardTests: UTCTestCase {
         let steps = card.parts.compactMap(\.step)
         XCTAssertEqual(steps.map(\.title), ["71 GB can be cleaned now"], "one next step")
         XCTAssertEqual(steps.map(\.text), ["12 test copies of projects that nobody uses, and 3 smaller things. Programs make all of it again when they need it."])
-        XCTAssertEqual(steps.first?.paths.count, 12)
+        XCTAssertEqual(steps.first?.folder, "/Users/noa/site-check/copies", "the folder around them, so nothing in it is marked")
     }
 
     func testNobodyIsCalledIdleWhenNobodyCouldLook() throws {
@@ -60,14 +60,20 @@ final class StorageCardTests: UTCTestCase {
             return try card("full", ["groups": groups, "clean": clean ?? NSNull()]).parts.compactMap(\.step).first
         }
         func clean(_ bytes: Int, _ things: Int, copies: Int = 0) -> [String: Any] {
-            ["bytes": bytes, "has_git": false, "things": Array(repeating: ["name": "Build files", "copies": copies, "paths": ["/x"]] as [String: Any], count: things)]
+            ["bytes": bytes, "has_git": false, "is_checked": true, "things": Array(repeating: ["name": "Build files", "copies": copies, "paths": ["/a/x"]] as [String: Any], count: things)]
         }
-        XCTAssertEqual(try step(clean(9_000_000_000, 1)), .init(title: "9 GB can be cleaned now", text: "Build files, which nobody uses. Programs make all of it again when they need it.", paths: ["/x"]))
+        XCTAssertEqual(try step(clean(9_000_000_000, 1)), .init(title: "9 GB can be cleaned now", text: "Build files, which nobody uses. Programs make all of it again when they need it.", folder: "/a"))
         XCTAssertEqual(try step(clean(9_000_000_000, 2, copies: 2), [])?.text, "2 build files that nobody uses, and 1 smaller thing. Programs make all of it again when they need it.", "also when no group is large")
+        // Before a list nobody looked for unsaved work.
+        for isChecked in [false, nil] as [Bool?] {
+            var early = clean(9_000_000_000, 2, copies: 16)
+            early["is_checked"] = isChecked
+            XCTAssertEqual(try step(early), .init(title: "Up to 9 GB can be cleaned", text: "16 build files, and 1 smaller thing. Clean Up checks each thing first.", folder: "/a"))
+        }
         XCTAssertNil(try step(nil), "an older command does not say it")
         let none = clean(400_000_000, 1)
         XCTAssertNil(try step(none, []))
-        XCTAssertEqual(try step(none), .init(title: "Nothing to clean right now", text: "All of this is in use. It can be cleaned when npm is done with it.", paths: []))
+        XCTAssertEqual(try step(none), .init(title: "Nothing to clean right now", text: "All of this is in use. It can be cleaned when npm is done with it.", folder: nil))
         XCTAssertEqual(try step(none, [["maker": "npm", "in_use": 1], ["in_use": 1]])?.text, "All of this is in use. It can be cleaned when nobody uses it.")
         XCTAssertEqual(try step(none, [["copies": 3, "in_use": 2]])?.text, "What nobody uses here is not something that Clean Up takes.")
         XCTAssertEqual(try step(none.merging(["has_git": true]) { $1 }, [["in_use": 0]])?.text, "What nobody uses here has work in git that is saved nowhere else.")

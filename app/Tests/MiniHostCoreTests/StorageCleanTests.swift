@@ -70,6 +70,9 @@ final class StorageCleanTests: UTCTestCase {
         flow.close()
         XCTAssertFalse(flow.open(.trash), "it stays open to the end")
         XCTAssertEqual(flow.phase, .working)
+        flow.stop(quits: true)
+        flow.stop()
+        XCTAssertEqual(CleanUpSheet(flow, now: now).parts.last?.hint, "Stops after this folder, then quits.")
         var none = try open()
         for thing in none.picked { none.toggle(thing) }
         XCTAssertNil(none.confirm(), "without a pick nothing may start, because no name would mean all")
@@ -97,12 +100,12 @@ final class StorageCleanTests: UTCTestCase {
     }
 
     func testStopAndWhatIsLeft() throws {
-        func done(_ states: [String], _ way: CleanUpWay = .remove, freed: Int = 0) throws -> CleanUpSheet {
+        func done(_ states: [String], _ way: CleanUpWay = .remove, freed: Int = 0, ended: Bool = true) throws -> CleanUpSheet {
             var flow = try open(way)
             _ = flow.confirm()
             flow.stop()
             XCTAssertTrue(flow.isStopping)
-            flow.ended(try list(states, ["free_after": 90_000_000_000 + freed]), error: nil)
+            flow.ended(try list(states, ["free_after": 90_000_000_000 + freed, "ended": ended]), error: nil)
             return CleanUpSheet(flow, now: now)
         }
         let rest = ["open", "used", "open"], copies = Array(repeating: "stopped", count: 12)
@@ -111,20 +114,50 @@ final class StorageCleanTests: UTCTestCase {
         XCTAssertEqual(stopped.parts[1].rows.map(\.text).prefix(3), ["One is open now, one was used at 06:10, and you stopped before 12", "Open now. An idle session counts too", "You stopped before it"])
         XCTAssertEqual(stopped.parts[1].rows[3].text, "You kept it")
         XCTAssertEqual(try done(copies + rest + ["stopped", "stopped", "stopped", "unsure"]).title, "Nothing was removed")
-        // The command was killed: what was under way is left, and what waited is still there.
-        let killed = try done(Array(repeating: "removed", count: 12) + rest + ["moving", "ready", "ready", "unsure"], freed: 55_000_000_000)
-        XCTAssertEqual([killed.title, killed.parts[0].title, killed.parts[0].rows[0].text, killed.parts[0].hint], ["55 GB freed, 1 thing is left", "Not removed", "A part of it is left. The next list shows it", ""])
+        // The command was killed: nobody measured the disk after it, and nobody pressed Stop.
+        let killed = try done(Array(repeating: "removed", count: 12) + rest + ["moving", "ready", "ready", "unsure"], ended: false)
+        XCTAssertEqual([killed.title, killed.text], ["Clean Up ended early, 1 thing is left", "The disk was not measured after it. The next list shows what is left."])
+        XCTAssertNil(killed.bar)
+        XCTAssertEqual([killed.parts[0].title, killed.parts[0].hint, killed.parts[1].title, killed.parts[1].hint], ["Not removed", "", "Removed", ""])
+        XCTAssertEqual(killed.parts[2].rows.map(\.text), ["One is open now, and one was used at 06:10", "Open now. An idle session counts too", "Clean Up ended before it", "Clean Up ended before it", "Not all of it could be checked, so it counts as in use"])
+        XCTAssertEqual(try done(Array(repeating: "ready", count: 12) + rest + ["ready", "ready", "ready", "unsure"], ended: false).title, "Clean Up ended early")
+        XCTAssertEqual(try done(Array(repeating: "ready", count: 12) + rest + ["ready", "ready", "ready", "unsure"], ended: false).parts[0].rows[0].text, "One is open now, one was used at 06:10, and Clean Up ended before 12")
+        XCTAssertEqual(try done(copies + rest + ["left", "kept", "kept", "unsure"]).title, "Not all of it was removed, 1 thing is left", "some of its files can be gone")
         XCTAssertFalse(killed.parts[0].rows[0].showsInFinder, "it is not at its place any more")
         XCTAssertEqual(killed.parts.last?.title, "Left alone")
         let closed = try done(Array(repeating: "refused", count: 12) + rest + ["kept", "kept", "kept", "unsure"], .trash)
         XCTAssertEqual([closed.title, closed.parts[0].rows[0].text], ["Nothing was removed, 1 thing is left", "The Trash did not take it. Nothing in it changed"])
         XCTAssertFalse(closed.opensTrash)
+        // What the record knows of the folder that was under way.
+        func moving(_ way: CleanUpWay, checked: Bool) throws -> String {
+            var flow = try open(way)
+            _ = flow.confirm()
+            let text = try XCTUnwrap(String(data: JSONEncoder().encode(list(Array(repeating: "kept", count: 15) + ["moving", "kept", "kept", "kept"])), encoding: .utf8)).replacingOccurrences(of: "\"state\":\"moving\"", with: "\"checked\":\(checked),\"state\":\"moving\"")
+            flow.ended(try JSONDecoder().decode(CLIClean.self, from: Data(text.utf8)), error: nil)
+            return CleanUpSheet(flow, now: now).parts[0].rows[0].text
+        }
+        XCTAssertEqual(try moving(.remove, checked: true), "A part of it is left. The next list shows it")
+        XCTAssertEqual(try moving(.remove, checked: false), "It is left as a whole. The next list shows it")
+        XCTAssertEqual(try moving(.trash, checked: false), "It is at its place, or whole in the Trash")
+        // The names in the Trash that Finder does not show.
+        let dots = "Press Command, Shift and Period in Finder"
+        let trashed = Array(repeating: "trashed", count: 12) + rest
+        XCTAssertTrue(try done(trashed + ["kept", "kept", "trashed", "unsure"], .trash).parts[0].hint.contains(dots))
+        XCTAssertFalse(try done(trashed + ["trashed", "trashed", "kept", "unsure"], .trash).parts[0].hint.contains(dots))
+        XCTAssertFalse(try done(Array(repeating: "removed", count: 12) + rest + ["kept", "kept", "removed", "unsure"]).parts[0].hint.contains(dots))
     }
 
     func testTheRecordSaysWhatHappened() throws {
         let one = try XCTUnwrap(String(data: JSONEncoder().encode(list()), encoding: .utf8))
-        XCTAssertNotNil(CLIClean.run(of: "K7Q2M4X9T1BC", in: Data("{\"runs\":[\(one)]}".utf8)))
-        for text in ["{\"runs\":[\(one)]}", "{\"runs\":[]}", "{}", "x"] { XCTAssertNil(CLIClean.run(of: "another", in: Data(text.utf8))) }
+        XCTAssertNotNil(CLIClean.run(of: "K7Q2M4X9T1BC", in: Data("{\"schema_version\":1,\"runs\":[\(one)]}".utf8)))
+        let other = one.replacingOccurrences(of: "K7Q2M4X9T1BC", with: "ANOTHERRUN00")
+        XCTAssertNotNil(CLIClean.run(of: "K7Q2M4X9T1BC", in: Data("{\"schema_version\":1,\"runs\":[\(other),\(one)]}".utf8)), "a run from Terminal can be newer")
+        XCTAssertNil(CLIClean.run(of: "K7Q2M4X9T1BC", in: Data("{\"schema_version\":99,\"runs\":[\(one)]}".utf8)), "a version that nobody knows")
+        var unread = try open()
+        _ = unread.confirm()
+        unread.ended(nil, error: nil)
+        XCTAssertEqual(CleanUpSheet(unread, now: now).text, "Clean Up ended, but its record cannot be read. Check Again shows what is there now.")
+        for text in ["{\"schema_version\":1,\"runs\":[\(one)]}", "{\"schema_version\":1,\"runs\":[]}", "{}", "x"] { XCTAssertNil(CLIClean.run(of: "another", in: Data(text.utf8))) }
         XCTAssertNil(CLIClean.run(of: "K7Q2M4X9T1BC", in: nil))
         var flow = try open()
         _ = flow.confirm()

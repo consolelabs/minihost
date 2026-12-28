@@ -17,7 +17,7 @@ public enum CleanUpWay: String, CaseIterable, Identifiable, Sendable {
 public struct CLIClean: CLIReport {
     public struct Thing: Codable, Sendable { let id, name, by, next: String, maker: String?, copies: Bool }
     public struct Folder: Codable, Sendable {
-        let thing, path, state: String, bytes, used: Int64, late: Bool?
+        let thing, path, state: String, bytes, used: Int64, late, checked: Bool?
         var isGone: Bool { state == "removed" || state == "trashed" }
         /// It should be gone and is not. After the end of a run nothing is under way any more.
         var isRefused: Bool { state == "refused" || state == "left" || state == "moving" }
@@ -31,11 +31,11 @@ public struct CLIClean: CLIReport {
 
     func folders(of thing: Thing, _ isIt: (Folder) -> Bool) -> [Folder] { folders.filter { $0.thing == thing.id && isIt($0) } }
 
-    /// The newest run in the record, when it is the one of this list.
+    /// The run of this list in the record. One from Terminal can be newer.
     public static func run(of list: String, in record: Data?) -> CLIClean? {
-        struct Record: Decodable { let runs: [CLIClean]? }
-        guard let record, let run = try? JSONDecoder().decode(Record.self, from: record).runs?.first, run.id == list else { return nil }
-        return run
+        struct Record: Decodable { let schema_version: Int?, runs: [CLIClean]? }
+        guard let record, let all = try? JSONDecoder().decode(Record.self, from: record), all.schema_version == schema else { return nil }
+        return all.runs?.first { $0.id == list }
     }
 }
 
@@ -48,6 +48,8 @@ public struct CleanUpFlow: Sendable {
     /// The things that go.
     public private(set) var picked: Set<String> = []
     public private(set) var isStopping = false
+    /// The app waits for the folder on its way out, and then it quits.
+    public private(set) var isQuitting = false
     /// The things whose folders are shown.
     public var opened: Set<String> = []
 
@@ -85,12 +87,12 @@ public struct CleanUpFlow: Sendable {
 
     /// What the record says while the run goes on.
     public mutating func goesOn(_ run: CLIClean?) { if phase == .working, let run { answer = run } }
-    public mutating func stop() { if phase == .working { isStopping = true } }
+    public mutating func stop(quits: Bool = false) { if phase == .working { (isStopping, isQuitting) = (true, isQuitting || quits) } }
 
-    /// The record says what happened, also when the command gave no answer. Without a run in it nothing was changed.
+    /// The record says what happened, also when the command gave no answer.
     public mutating func ended(_ run: CLIClean?, error: CLIError?) {
         guard phase == .working else { return }
-        if let run { (answer, phase) = (run, .done) } else { phase = .failed(error.map(Self.reason) ?? "The command gave no answer, and its record has no run. So nothing was changed.") }
+        if let run { (answer, phase) = (run, .done) } else { phase = .failed(error.map(Self.reason) ?? "Clean Up ended, but its record cannot be read. Check Again shows what is there now.") }
     }
 
     public mutating func close() { if phase != .working { phase = .closed } }
@@ -192,13 +194,14 @@ public struct CleanUpSheet: Sendable {
             case "git": return "It has work in git that is saved nowhere else"
             case "env": return "It has a .env file that nobody can make again"
             case "kept": return "You kept it"
-            case "stopped", "ready": return "You stopped before it"
+            case "stopped": return "You stopped before it"
+            case "ready": return "Clean Up ended before it"
             case "changed": return "It changed after you saw the list"
             default: return "Not all of it could be checked, so it counts as in use"
             }
         }
-        let words: [String] = ["open", "used", "git", "env", "unsure", "changed", "kept", "stopped"].compactMap { state in
-            let those = folders.filter { $0.state == state || state == "stopped" && $0.state == "ready" }
+        let words: [String] = ["open", "used", "git", "env", "unsure", "changed", "kept", "stopped", "ready"].compactMap { state in
+            let those = folders.filter { $0.state == state }
             guard let first = those.first else { return nil }
             let isOne = those.count == 1, some = isOne ? "one" : "\(those.count)"
             return switch state {
@@ -209,6 +212,7 @@ public struct CleanUpSheet: Sendable {
             case "changed": "\(some) changed after you saw the list"
             case "kept": "you kept \(some)"
             case "stopped": "you stopped before \(some)"
+            case "ready": "Clean Up ended before \(some)"
             default: "\(some) could not be checked"
             }
         }
@@ -235,31 +239,39 @@ public struct CleanUpSheet: Sendable {
             shown.state = isOver ? gone == 0 ? "Left alone" : isTrash ? "Moved" : "Removed" : isAtIt ? isTrash ? "Moving" : "Removing" : "Waiting"
             return shown
         }
-        parts = [Part(title: "", sum: "", rows: shown, hint: "Stop finishes the folder it is at. All the others stay as they are.")]
+        parts = [Part(title: "", sum: "", rows: shown, hint: flow.isQuitting ? "Stops after this folder, then quits." : "Stop finishes the folder it is at. All the others stay as they are.")]
     }
 
     private mutating func done(_ answer: CLIClean, _ flow: CleanUpFlow, _ now: Date) {
         let isTrash = flow.way == .trash, freed = max(0, answer.after &- answer.before), gb = StorageCard.gb
         let gone = rows(answer, \.isGone) { _, _ in "" }, refused = rows(answer, \.isRefused) { _, folders in
-            folders.contains { $0.state != "refused" } ? "A part of it is left. The next list shows it" : isTrash ? "The Trash did not take it. Nothing in it changed" : "macOS did not allow it. Nothing in it changed"
+            // Only a folder that passed the last look can be gone in part. One for the Trash goes as a whole.
+            guard let folder = folders.first(where: { $0.state != "refused" }) else { return isTrash ? "The Trash did not take it. Nothing in it changed" : "macOS did not allow it. Nothing in it changed" }
+            return isTrash ? "It is at its place, or whole in the Trash" : folder.checked == true ? "A part of it is left. The next list shows it" : "It is left as a whole. The next list shows it"
         }
         let isSame = gb(answer.after) == gb(answer.before), after = "\(gb(answer.after)) of \(gb(answer.total)) are free now, measured on the disk."
         title = gone.isEmpty ? "Nothing was removed" : isTrash ? "\(Self.sum(gone)) moved to the Trash" : "\(gb(freed)) freed"
+        if gone.isEmpty, answer.folders.contains(where: { $0.state == "left" }) { title = "Not all of it was removed" }
+        if !answer.ended { title = "Clean Up ended early" }
         if !refused.isEmpty { title += ", \(HomeWords.many(refused.count, "thing is", "things are")) left" }
         text = isTrash && !gone.isEmpty ? "\(gb(answer.after)) are free\(isSame ? ", the same as before" : ""). The space comes back when you empty the Trash." : after + (isSame ? "" : " Before it was \(gb(answer.before)).")
         bar = Bar(used: max(0, answer.total &- max(answer.after, answer.before)), freed: isTrash ? 0 : freed, free: isTrash ? answer.after : min(answer.before, answer.after), full: "\(Int((100 * Double(answer.total &- answer.after) / Double(max(1, answer.total))).rounded()))% full")
+        // Only the end of a run measures the disk. Before that the record still has the number of the start.
+        if !answer.ended { (text, bar) = ("The disk was not measured after it. The next list shows what is left.", nil) }
         opensTrash = isTrash && !gone.isEmpty
         if !refused.isEmpty {
             let canHelp = answer.folders.contains { $0.state == "refused" }
             parts.append(Part(title: "Not removed", sum: Self.sum(refused), rows: refused.map { row in
                 var row = row
-                row.showsInFinder = answer.folders.contains { $0.thing == row.id && $0.state == "refused" }
+                row.paths = answer.folders.filter { $0.thing == row.id && $0.state == "refused" }.map(\.path)
+                row.showsInFinder = !row.paths.isEmpty
                 return row
             }, hint: canHelp ? "Next: remove it in Finder, which can ask for your password. Or leave it there, all works as before." : ""))
         }
         if !gone.isEmpty {
-            let isLess = !isTrash && freed < answer.folders.filter(\.isGone).reduce(0) { $0 &+ $1.bytes } - 500_000_000 && refused.isEmpty
-            parts.append(Part(title: isTrash ? "In the Trash" : "Removed", sum: Self.sum(gone) + (isTrash ? "" : " in the list"), rows: gone, hint: isTrash ? "Finder can put a folder back. Mini Host never empties the Trash."
+            let isHidden = answer.folders.contains { $0.isGone && ($0.path as NSString).lastPathComponent.hasPrefix(".") }
+            let isLess = answer.ended && !isTrash && freed < answer.folders.filter(\.isGone).reduce(0) { $0 &+ $1.bytes } - 500_000_000 && refused.isEmpty
+            parts.append(Part(title: isTrash ? "In the Trash" : "Removed", sum: Self.sum(gone) + (isTrash ? "" : " in the list"), rows: gone, hint: isTrash ? "Finder can put a folder back. Mini Host never empties the Trash.\(isHidden ? " Press Command, Shift and Period in Finder to see names that start with a dot." : "")"
                     : isLess ? "The disk can gain less than the list says: copies can share files, and a Time Machine snapshot can keep some for about a day." : ""))
         }
         let left = rows(answer) { !$0.isGone && !$0.isRefused } text: { thing, folders in

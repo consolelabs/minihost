@@ -31,7 +31,9 @@ public struct CLIStorageReport: CLIReport {
     public struct Clean: Codable, Sendable {
         public struct Thing: Codable, Sendable { let name: String, copies: Int?, paths: [String] }
         let bytes: Int64, things: [Thing], hasGit: Bool
-        enum CodingKeys: String, CodingKey { case bytes, things, hasGit = "has_git" }
+        /// A list looked into the folders today. Before that nobody knows if one of them has unsaved work.
+        let isChecked: Bool?
+        enum CodingKeys: String, CodingKey { case bytes, things, hasGit = "has_git", isChecked = "is_checked" }
     }
 
     let total, free: Int64, before: [Before], done, of: Int, clean: Clean?
@@ -65,8 +67,8 @@ public struct StorageCard: Sendable {
         public var small = ""
         public var spoken: String { [name, detail, use, value, small].filter { !$0.isEmpty }.joined(separator: ", ") }
     }
-    /// The box above the first rows. Without paths there is nothing to clean right now.
-    public struct Step: Equatable, Sendable { public let title, text: String, paths: [String] }
+    /// The box above the first rows. `folder` holds the largest thing. Without it there is nothing to clean right now.
+    public struct Step: Equatable, Sendable { public let title, text: String, folder: String? }
     public struct Part: Sendable, Identifiable {
         public let title: String, mark: Mark?, sum: String, rows: [Row]
         public var step: Step?
@@ -147,14 +149,16 @@ public struct StorageCard: Sendable {
         guard let clean = report.clean else { return nil }
         if round(clean.bytes) > 0, let first = clean.things.first {
             let name = first.name.tidy(60), count = first.copies ?? 0, others = clean.things.count - 1
-            let what = count > 1 ? "\(count) \(name.prefix(1).lowercased())\(name.dropFirst()) that nobody uses" : "\(name), which nobody uses"
-            return Step(title: "\(gb(clean.bytes)) can be cleaned now", text: "\(what)\(others == 0 ? "" : ", and \(HomeWords.many(others, "smaller thing", "smaller things"))"). Programs make all of it again when they need it.", paths: first.paths)
+            let isChecked = clean.isChecked == true, many = "\(count) \(name.prefix(1).lowercased())\(name.dropFirst())", more = others == 0 ? "" : ", and \(HomeWords.many(others, "smaller thing", "smaller things"))"
+            let what = !isChecked ? count > 1 ? many : name : count > 1 ? many + " that nobody uses" : name + ", which nobody uses"
+            // Only the folder around them, and nothing in it is marked: a person could delete what is marked.
+            return Step(title: "\(isChecked ? "" : "Up to ")\(gb(clean.bytes)) can be cleaned\(isChecked ? " now" : "")", text: "\(what)\(more). \(isChecked ? "Programs make all of it again when they need it." : "Clean Up checks each thing first.")", folder: first.paths.first.map { ($0 as NSString).deletingLastPathComponent } ?? "/")
         }
         let groups = report.groups.filter { $0.kind == Mark.again.rawValue }, makers = groups.compactMap { $0.maker?.tidy(40) }.filter { !$0.isEmpty }
         guard !groups.isEmpty else { return nil }
         let who = makers.isEmpty || makers.count < groups.count ? "nobody uses it" : makers.count == 1 ? "\(makers[0]) is done with it" : "\(makers.dropLast().joined(separator: ", ")) and \(makers[makers.count - 1]) are done with it"
         let isUsed = groups.allSatisfy { ($0.inUse ?? 0) >= max(1, $0.copies ?? 0) }
-        return Step(title: "Nothing to clean right now", text: isUsed ? "All of this is in use. It can be cleaned when \(who)." : clean.hasGit ? "What nobody uses here has work in git that is saved nowhere else." : "What nobody uses here is not something that Clean Up takes.", paths: [])
+        return Step(title: "Nothing to clean right now", text: isUsed ? "All of this is in use. It can be cleaned when \(who)." : clean.hasGit ? "What nobody uses here has work in git that is saved nowhere else." : "What nobody uses here is not something that Clean Up takes.", folder: nil)
     }
 
     static func sign(_ by: String, _ maker: String?) -> Sign { by == "job" ? .job : by == "bot" ? .bot : by == "app" ? .app(maker ?? "") : .you }

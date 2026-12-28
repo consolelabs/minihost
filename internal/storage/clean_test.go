@@ -471,6 +471,22 @@ func TestStopEndsAfterTheFolder(t *testing.T) {
 	}
 }
 
+// A stop also ends lsof. That is no reason of the folder.
+func TestStopDuringTheLook(t *testing.T) {
+	m := newCleanMac(t)
+	l := m.list(AtOnce)
+	ctx, stop := context.WithCancel(m.ctx)
+	defer stop()
+	m.ctx = ctx
+	m.then = func(asked int) {
+		if asked == 1 {
+			stop()
+			m.bad = &probe.CmdResult{ExitCode: 2, Err: context.Canceled}
+		}
+	}
+	m.want(m.clean(l), "cache stopped", "work/a stopped", "work/b stopped")
+}
+
 func TestAKillInTheMiddle(t *testing.T) {
 	m := newCleanMac(t)
 	l := m.list(AtOnce)

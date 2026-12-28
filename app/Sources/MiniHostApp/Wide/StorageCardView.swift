@@ -114,16 +114,16 @@ struct StorageCardView: View {
             Text(step.text).font(.system(size: 12.5)).foregroundStyle(t.ink2).fixedSize(horizontal: false, vertical: true)
         }
         return Group {
-            if step.paths.isEmpty {
-                HStack(spacing: 16) { words; Spacer(minLength: 0); SecondaryActionButton(title: "Check Again", action: onClean) }
-            } else {
+            if let folder = step.folder {
                 VStack(alignment: .leading, spacing: 9) {
                     words
                     HStack(spacing: 8) {
                         SecondaryActionButton(title: "Clean Up\u{2026}", primary: true, action: onClean)
-                        SecondaryActionButton(title: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(step.paths.map { URL(fileURLWithPath: $0) }) }
+                        SecondaryActionButton(title: "Show in Finder") { NSWorkspace.shared.open(URL(fileURLWithPath: folder)) }
                     }
                 }
+            } else {
+                HStack(spacing: 16) { words; Spacer(minLength: 0); SecondaryActionButton(title: "Check Again", action: onClean) }
             }
         }
         .monospacedDigit().padding(.horizontal, 8).padding(.top, 10).padding(.bottom, 12)

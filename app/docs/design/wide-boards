@@ -911,7 +911,7 @@ def map_look():
 # ---------- the stories, in the order of the journey. One board for each
 def first_window():
     return (f'<div class="mh light wide first" style="width:1060px;height:720px"><div class="lights"><i></i><i></i><i></i></div><div><div style="display:grid;place-items:center">{device("mini", 230)}</div>'
-            f'<h1>This is your Mac. Let\'s look around it.</h1><p>Mini Host reads this Mac, measures what its programs use and looks for the devices on your home network. It changes nothing.</p>{btn("Look Around", None, "p")}<small>macOS asks once about your local network</small></div></div>')
+            f'<h1>This is your Mac. Let\'s look around it.</h1><p>Mini Host reads this Mac, measures what its programs use and looks for the devices on your home network. It changes nothing by itself.</p>{btn("Look Around", None, "p")}<small>macOS asks once about your local network</small></div></div>')
 
 
 def story_scan():

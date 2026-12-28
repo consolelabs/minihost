@@ -1,5 +1,6 @@
 @testable import MiniHostApp
 @testable import MiniHostCore
+import SwiftUI
 import XCTest
 
 /// What Clean Up asks the command line tool, and when.
@@ -33,7 +34,7 @@ final class CleanUpStoreTests: XCTestCase {
         return String(decoding: try JSONSerialization.data(withJSONObject: all), as: UTF8.self)
     }
 
-    private func record(_ run: String) throws { try "{\"runs\":[\(run)]}".write(toFile: home + "/.local/state/minihost/clean.json", atomically: true, encoding: .utf8) }
+    private func record(_ run: String) throws { try "{\"schema_version\":1,\"runs\":[\(run)]}".write(toFile: home + "/.local/state/minihost/clean.json", atomically: true, encoding: .utf8) }
 
     private func until(_ what: String, _ done: () -> Bool) async {
         for _ in 0 ..< 2000 where !done() { try? await Task.sleep(nanoseconds: 10_000_000) }
@@ -92,8 +93,65 @@ final class CleanUpStoreTests: XCTestCase {
         store.closeCleanUp()
         XCTAssertEqual(stops.map(\.wasPulled), [true])
         cli.answer("clean", nth: 0, try answer())
-        try? await Task.sleep(nanoseconds: 150_000_000)
+        await store.cleanTask?.value
         XCTAssertFalse(store.cleanUp.isOpen, "a late list opens nothing")
+    }
+
+    /// Cmd-Q and Quit in the menu bar.
+    func testQuitWaitsForTheFolderOnItsWayOut() async throws {
+        let store = try store()
+        var quits = 0
+        store.quitNow = { quits += 1 }
+        XCTAssertTrue(store.mayQuit())
+        store.openCleanUp()
+        await until("the list") { self.cli.count("clean") == 1 }
+        XCTAssertTrue(store.mayQuit(), "a check changes nothing, and it ends with the app")
+        cli.answer("clean", nth: 0, try answer())
+        await store.cleanTask?.value
+        store.confirmCleanUp()
+        await until("the run") { self.cli.count("--apply") == 1 }
+        XCTAssertFalse(store.mayQuit())
+        XCTAssertFalse(store.mayQuit(), "a second press does not kill it")
+        XCTAssertEqual([stops.last?.wasPulled, store.cleanUp.isQuitting], [true, true])
+        XCTAssertEqual(quits, 0)
+        cli.answer("--apply", nth: 0, exit: 4, "")
+        await until("the end") { quits == 1 }
+        XCTAssertTrue(store.mayQuit())
+    }
+
+    /// macOS asks nobody to quit while a sheet is open, unless its window allows it. The window here is never shown.
+    func testTheSheetLetsTheAppQuit() throws {
+        let store = try XCTUnwrap(StateFixture.all(in: Samples.folder).first { $0.name == "clean-working" }).store()
+        let window = NSWindow(contentViewController: NSHostingController(rootView: CleanUpSheetView(store: store)))
+        window.layoutIfNeeded()
+        XCTAssertFalse(window.preventsApplicationTerminationWhenModal)
+        XCTAssertFalse(window.isVisible)
+    }
+
+    /// The rows of the boards: 55 points with two lines, 44 with one. A long reason makes its row higher, also when there is no room.
+    func testARowIsAsHighAsItsWords() throws {
+        let logos = SignCatalog.empty
+        func height(_ row: CleanUpSheet.Row, room: CGFloat) -> CGFloat {
+            NSHostingController(rootView: CleanUpRow(row: row, hasBox: true, logos: logos).frame(width: 480)).sizeThatFits(in: CGSize(width: 480, height: room)).height
+        }
+        func row(_ text: String, by: String = "9 copies") -> CleanUpSheet.Row { .init(id: "x", sign: .job, name: "Test copies of projects", by: by, text: text, value: "4 GB", isPicked: true, paths: ["/a", "/b", "/c"]) }
+        let four = "2 are open now, 2 were used lately, 2 have work in git that is saved nowhere else, one has a .env file that nobody can make again, and 2 could not be checked"
+        for room in [20, 1000] as [CGFloat] {
+            XCTAssertEqual(height(row(""), room: room), 44, accuracy: 2)
+            XCTAssertEqual(height(row("The next build takes longer"), room: room), 55, accuracy: 2)
+            XCTAssertGreaterThan(height(row(four), room: room), 80, "three lines of reasons")
+        }
+        XCTAssertEqual(CleanUpRow(row: row("", by: "Xcode"), logos: logos).opens, "Show the 3 folders of Xcode")
+        XCTAssertEqual(CleanUpRow(row: row("", by: "3 copies"), logos: logos, isOpen: true).opens, "Hide the 3 folders of Test copies of projects")
+    }
+
+    /// The whole list with long reasons: no part is pressed together.
+    func testALongListKeepsItsHeight() throws {
+        let store = try StateFixture.all(in: Samples.folder).first { $0.name == "clean-list" }?.store()
+        let view = CleanUpSheetView(store: try XCTUnwrap(store))
+        let host = NSHostingController(rootView: view), all = host.sizeThatFits(in: CGSize(width: 520, height: 10_000)).height
+        XCTAssertEqual(all, 700, accuracy: 60, "the board has 705")
+        XCTAssertLessThan(host.sizeThatFits(in: CGSize(width: 520, height: 10_000)).height, CleanUpSheetView.room + 320)
     }
 
     func testTheWayIsKept() throws {

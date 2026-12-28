@@ -316,10 +316,11 @@ func (c *cleaner) check(ctx context.Context, f *Folder, asked func() ([]string, 
 		why = c.unsaved(git, p, o)
 		stop()
 	}
-	if ctx.Err() != nil {
-		return Stopped
-	} else if why == "" || why == WasUsed { // open says more than used
+	if why == "" || why == WasUsed { // open says more than used
 		why = cmp.Or(isFree(asked, f.Path), why)
+	}
+	if ctx.Err() != nil { // a stop ends git and lsof too
+		return Stopped
 	}
 	return cmp.Or(why, Ready)
 }
