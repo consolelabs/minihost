@@ -209,7 +209,7 @@ public struct CleanUpSheet: Sendable {
             case "stopped": return "You stopped before it"
             case "ready": return "Clean Up ended before it"
             case "changed": return "It changed after you saw the list"
-            case "apart": return "It is whole in ~/.local/state/minihost/cleaning. It could not go back to \(((folders[0].from ?? "its place") as NSString).abbreviatingWithTildeInPath)"
+            case "apart": return "It is whole in ~/.local/state/minihost/cleaning. It could not go back to \(CLIVersionReport.withTilde(folders[0].from ?? "its place"))"
             default: return "Not all of it could be checked, so it counts as in use"
             }
         }

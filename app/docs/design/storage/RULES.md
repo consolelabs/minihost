@@ -34,6 +34,7 @@ Never, whatever the settings call it: each place that Mini Host itself knows as 
 
 - The list says it once: "Put back: 1 folder from a run that broke off."
 - It goes back in one step that fails when anything has that name, also an empty folder or a link. The folder around the place must be there and be no link.
+- A folder in `cleaning/` with another file number than the record says still goes back, by its name, because a program swapped it just before the move.
 - When the place is taken, locked or gone, the folder waits in `cleaning/`, whole. It is not offered. Its row says where it is and has Show in Finder. The next list tries again.
 - A folder from which something can be gone is never put back. It stands in the list as "Left from last time" and can be cleaned.
 

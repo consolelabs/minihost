@@ -185,7 +185,10 @@ func TestACopyWithGitGoesBack(t *testing.T) {
 	allOld(t, m.Home+"/work")
 	l := m.list(AtOnce)
 	m.want(l, "cache ready", "work/a ready", "work/b ready")
-	m.killed(l, "at the last question to lsof")
+	allOld(t, m.Home+"/work") // on Linux the look of git counts as a use
+	m.killed(l, "right after the move")
+	m.there("!work/a", waits+l.ID+"-0/.git/HEAD")
+	allOld(t, m.state("cleaning/"+l.ID+"-0"))
 	free, _, c, err := m.begin()
 	must(t, err)
 	free()
