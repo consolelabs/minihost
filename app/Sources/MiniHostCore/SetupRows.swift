@@ -11,7 +11,8 @@ public struct SetupRow: Equatable, Sendable, Identifiable {
     typealias State = (text: String, needsLook: Bool)
 
     /// `hasOthers`: the app shows other machines too, so a title says that its card is about the Mini, as today.
-    public static func all(_ reads: HostReads, dryRun: CLIApplyResult?, change: ChangeState, hasOthers: Bool, now: Date) -> [SetupRow] {
+    /// `storage`: the card about what fills the inside disk is open, and this row is its head.
+    public static func all(_ reads: HostReads, dryRun: CLIApplyResult?, change: ChangeState, hasOthers: Bool, storage isHead: Bool = false, now: Date) -> [SetupRow] {
         // Each source has its own sentence, and its own time when it is old.
         func row(_ card: Card, _ title: String, _ place: String, _ said: [(part: HostPart, state: State?)]) -> SetupRow {
             let words = said.map { (part: HostPart, state: State?) -> String in
@@ -27,7 +28,7 @@ public struct SetupRow: Equatable, Sendable, Identifiable {
         func row(_ card: Card, _ title: String, _ place: String, _ part: HostPart, _ state: State?) -> SetupRow { row(card, title, place, [(part, state)]) }
         let rows = [
             row(.plan, "Plan and apply", ", Mini only", .plan, plan(reads.plan, dryRun, change)),
-            row(.storage, "Storage", ", Mini", storage(reads)),
+            row(.storage, "Storage", ", Mini", isHead ? head(storage(reads)) : storage(reads)),
             row(.tailnets, "Tailnet names", " of the Mini", .status, reads.status.map(tailnets)),
             row(.doctor, "Doctor findings", "", .doctor, reads.doctor.map { doctor($0) }),
             row(.checks, "Host checks and signatures", "", .status, reads.status.map { $0.hasChecks ? checks($0.checks) : (NotSetUp.word, false) }),
@@ -97,6 +98,11 @@ public struct SetupRow: Equatable, Sendable, Identifiable {
         let most = map.map(\.usedPct).max() ?? 0, unread = map.filter { !$0.hasLevel }.map { name($0.id, $0.volume) }
         if map.count == 1 { return [(.topology, ("The inside disk is \(most)% full", false))] }
         return [(.topology, ("\(map.count) disks, the fullest is \(most)% full" + (unread.isEmpty ? "" : ", but how full \(some(unread)) is, is not known"), false))]
+    }
+    /// "Internal SSD, 91% full", when nothing else is to say.
+    private static func head(_ said: [(part: HostPart, state: State?)]) -> [(part: HostPart, state: State?)] {
+        guard said.count == 1, let state = said[0].state, let level = state.text.wholeMatch(of: #/The inside disk is (\d+% full)/#)?.1 else { return said }
+        return [(said[0].part, ("Internal SSD, \(level)", state.needsLook))]
     }
     private static func isInside(_ id: String, _ volume: String) -> Bool { id == "internal" || volume == "/" }
     private static func name(_ id: String, _ volume: String) -> String { isInside(id, volume) ? "the inside disk" : name(volume) }

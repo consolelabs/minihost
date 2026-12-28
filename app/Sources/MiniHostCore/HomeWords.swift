@@ -104,6 +104,8 @@ public enum HomeFoot: Equatable, Sendable {
     /// How many of the readers have ended, from 0 to 1.
     case looking(Double)
     case bar(String, HomeAct)
+    /// The inside disk is too full. Show opens the card Storage of Setup.
+    case disk(String)
 }
 
 /// The panel of one thing.
@@ -351,9 +353,11 @@ public struct HomePage: Sendable {
         let isWaiting = !home.wanted.isEmpty || PageState.homeNeeds.contains { home.tracks[$0]?.track.isReading == true && $0 != .map }
         let notAsked = mode == .internet ? rows.notAsked : nil
         let back = look.moved.map { HomeFoot.bar($0.text, .putBack) }
+        let disk = map?.disks.first { $0.volume == "/" && $0.isRead && $0.isFull }.map { HomeFoot.disk("\(home.macName ?? "This Mac"): the disk is \($0.usedPct)% full") }
         switch state {
         case .onlyThisMac where !isOne: foot = .bar("", .lookAgain)
-        case .invite, .onlyThisMac, .noAnswer, .noHelper: foot = nil
+        case .onlyThisMac: foot = disk
+        case .invite, .noAnswer, .noHelper: foot = nil
         case .old where back != nil, .partial where back != nil, .fresh where back != nil: foot = back
         case .firstScan(let waiting): foot = .looking(1 - Double(waiting.count) / Double(PageState.homeNeeds.count))
         case .old: foot = isWaiting ? .bar("It looks again now", .stop) : .bar("", .lookAgain)
@@ -361,7 +365,7 @@ public struct HomePage: Sendable {
         case .fresh where mode == .stops && panel != nil: foot = nil
         case .fresh:
             if isLost, let seen = home.seen[router?.id ?? ""]?.at { foot = .bar("The machines still answer. What hangs on what is from \(HomeWords.time(seen, now: now))", .tryAgain) }
-            else { foot = notAsked.map(HomeFoot.more) }
+            else { foot = notAsked.map(HomeFoot.more) ?? disk } // only the page about the internet has the first one, and all others say the disk
         }
     }
 

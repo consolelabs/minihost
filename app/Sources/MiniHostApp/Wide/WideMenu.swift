@@ -71,6 +71,7 @@ struct WideMenu: View {
             case .agent: show(row); store.askAgent(job)
             case .orca: store.openOrca()
             case .fix(.network): show(row); store.press(.network, job)
+            case .fix(.storage): show(row); store.press(.storage, job)
             case .fix(.runAgain): show(row); store.requestRun(for: job)
             case .fix(let button): store.press(button, job)
             }

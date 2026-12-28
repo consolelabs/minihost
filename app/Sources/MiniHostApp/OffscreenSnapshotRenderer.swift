@@ -28,7 +28,7 @@ enum OffscreenSnapshotRenderer {
                     } else if store.rollbackFlow.isOpen {
                         try render(sheetOverlay(store: store, scheme: scheme) { RollbackConfirmSheetView(store: store) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
                     } else {
-                        try render(MainWindowView(store: store).environment(\.snapshotScroll, state.scroll), size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
+                        try render(MainWindowView(store: store).environment(\.snapshotScroll, state.scroll), size: state.size, scheme: scheme, to: path)
                     }
                 }
             }

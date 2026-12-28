@@ -38,6 +38,18 @@ final class HeldCLI: CommandRunning, @unchecked Sendable {
         lock.withLock { calls[index].gate }.signal()
     }
 
+    /// Ends the calls that wait with this word and without the other one. False when there is none yet.
+    func answerWaiting(_ word: String, without other: String, _ text: String) -> Bool {
+        lock.withLock {
+            let open = calls.indices.filter { calls[$0].output == nil && calls[$0].args.contains(word) && !calls[$0].args.contains(other) }
+            for index in open {
+                calls[index].output = CommandOutput(exitCode: 0, stdout: text, stderr: "")
+                calls[index].gate.signal()
+            }
+            return !open.isEmpty
+        }
+    }
+
     /// Ends every call that still waits, so no thread stays behind after a test.
     func releaseAll() {
         lock.withLock {
@@ -127,6 +139,68 @@ final class HostStoreTests: XCTestCase {
         cli.answer("rollback", nth: 1, try text("rollback-dry-run.json", ["plan_id": "plan-new"]))
         await until("the second answer") { store.rollbackFlow.phase == .ready }
         XCTAssertEqual(store.rollbackPreview?.planID, "plan-new")
+    }
+
+    func testOneMeasurementADayAndNeverBecauseTheCardOpened() async throws {
+        let store = store(), now = JobRunFormatting.parseDate("2026-12-23T07:50:00Z")!
+        store.fixedNow = now
+        store.start()
+        await until("the kept sizes") { self.cli.count("storage") == 1 }
+        cli.answer("storage", nth: 0, try text("storage.json"))
+        await until("the answer") { store.storage != nil }
+        let row = try XCTUnwrap(JSONDecoder().decode(CLIStatusSnapshot.self, from: Data(text("status.json").utf8)).groups.first?.rows.first)
+        store.press(.storage, row)
+        XCTAssertEqual([store.selectedSection == .setup, store.things.openedCards.contains(.storage)], [true, true], "the card, and not the settings of macOS")
+        store.readStorage()
+        await until("the card asks again") { self.cli.count("storage") == 2 }
+        cli.answer("storage", nth: 1, try text("storage.json"))
+        store.tick()
+        await settle()
+        XCTAssertEqual(cli.count("storage", "measure"), 0)
+        store.fixedNow = now + 86400
+        store.tick()
+        await until("the one of the day") { self.cli.count("storage", "measure") == 1 }
+        cli.answer("storage", "measure", nth: 0, exit: 4, "")
+        await settle()
+        store.tick(); await settle()
+        XCTAssertEqual(cli.count("storage", "measure"), 1, "one that failed waits an hour")
+    }
+
+    /// Setup stays closed the whole time.
+    func testAFailedMeasurementIsTriedAgainAfterAnHour() async throws {
+        let store = store(), day = JobRunFormatting.parseDate("2026-12-24T07:50:00Z")!, running = try text("storage.json", ["is_running": true]), idle = try text("storage.json")
+        func tries() -> Int { cli.count("storage", "measure") }
+        func report(_ text: String, _ what: String) async {
+            await until(what) { self.cli.answerWaiting("storage", without: "measure", text) }
+            await settle()
+        }
+        store.fixedNow = day
+        store.start()
+        await report(idle, "the kept sizes")
+        store.tick()
+        await until("the first try") { tries() == 1 }
+        await report(running, "a read while it runs")
+        XCTAssertEqual(store.storage?.isRunning, true)
+        cli.answer("storage", "measure", nth: 0, exit: 4, "")
+        await report(running, "a read after the failure, and another one runs still")
+        store.fixedNow = day + 3500
+        store.tick()
+        await report(idle, "a read as long as one runs")
+        store.tick()
+        await settle()
+        XCTAssertEqual(tries(), 1, "not within the hour")
+        store.fixedNow = day + 3700
+        store.tick()
+        await until("the second try") { tries() == 2 }
+        await report(running, "a read while it runs")
+        // The clock was a week ahead when this one failed, and is right again.
+        store.fixedNow = day + 7 * 86400
+        cli.answer("storage", "measure", nth: 1, exit: 4, "")
+        await report(idle, "a read after the failure")
+        store.fixedNow = day + 7200
+        store.tick()
+        await until("the third try") { tries() == 3 }
+        XCTAssertNotEqual(store.selectedSection, .setup)
     }
 
     func testAStatusReadAfterAFailureWaitsForTheOneThatRuns() async throws {

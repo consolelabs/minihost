@@ -1,0 +1,1 @@
+- app: Storage on Setup shows what fills the disk: what can be made again, what is costly to get back, and what is the only copy, with what grew since yesterday and the one next step. "See What Fills the Disk" opens it, and Home says when the disk is too full.
