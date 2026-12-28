@@ -1,0 +1,1 @@
+- cli: `minihost storage clean` asks git too. A copy of a project can go when all its work is pushed. What is changed, new, stashed or only in the reflog keeps it.
