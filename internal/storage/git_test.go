@@ -1,13 +1,17 @@
 package storage
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/consolelabs/minihost/internal/probe"
 )
 
 // Each case is one copy of a project. Only work that a remote has, as far as the copy itself knows, may go.
@@ -76,9 +80,20 @@ func TestWorkInGitStays(t *testing.T) {
 			commit(d)
 			do(d, "switch", "-q", "main")
 		}},
-		"no-remote": {HasGit, func(d string) { do(d, "remote", "remove", "origin") }},
-		"env":       {HasEnv, func(d string) { write(d+"/.env", "x") }},
-		"env-local": {HasEnv, func(d string) { write(d+"/build/app/.env.test", "x") }},
+		"no-remote":    {HasGit, func(d string) { do(d, "remote", "remove", "origin") }},
+		"private-list": {HasGit, func(d string) { write(d+"/.git/info/exclude", "notes\n"); write(d+"/notes", "x") }},
+		"ignored-deep": {Ready, func(d string) {
+			write(d+"/a/b/.gitignore", "*\n")
+			write(d+"/a/b/c/out", "x")
+			must(t, os.MkdirAll(m.Home+"/"+d+"/a/empty", 0o755))
+		}},
+		"jj":              {Unsure, func(d string) { write(d+"/.jj/x", "x") }},
+		"hg":              {Unsure, func(d string) { must(t, os.RemoveAll(m.Home+"/"+d+"/.git")); write(d+"/.hg/x", "x") }},
+		"svn":             {Unsure, func(d string) { write(d+"/build/.svn/x", "x") }},
+		"renamed-address": {Unsure, func(d string) { do(d, "config", "url."+m.Home+"/gone.insteadOf", "https://example.com/x.git") }},
+		"own-program":     {Unsure, func(d string) { do(d, "remote", "set-url", "origin", "ext::"+tool+" "+m.Home+"/gone") }},
+		"env":             {HasEnv, func(d string) { write(d+"/.env", "x") }},
+		"env-local":       {HasEnv, func(d string) { write(d+"/build/app/.env.test", "x") }},
 		"env-in-git": {Ready, func(d string) {
 			write(d+"/.env.example", "x")
 			do(d, "add", "-f", ".")
@@ -163,11 +178,15 @@ func TestWorkInGitStays(t *testing.T) {
 	for name, c := range cases {
 		c.do("work/" + name)
 	}
-	aged, err := exec.Command("/usr/bin/find", m.Home+"/work", "-exec", "touch", "-h", "-t", "202612130000", "{}", "+").CombinedOutput()
-	if err != nil {
-		t.Fatalf("%s", aged)
-	}
+	allOld(t, m.Home+"/work")
 	m.Limit *= 5 // this Mac can be busy
+	run := m.Run
+	m.Run = func(ctx context.Context, name string, args ...string) probe.CmdResult {
+		if slices.Contains(args, gitProgram()) && !(slices.Contains(args, "GIT_NO_LAZY_FETCH=1") && slices.Contains(args, "GIT_ALLOW_PROTOCOL=none")) {
+			t.Errorf("this git can go to the network: %q", args)
+		}
+		return run(ctx, name, args...)
+	}
 	l := m.list(AtOnce)
 	if len(l.Folders) != len(cases) {
 		t.Errorf("%d folders, want %d", len(l.Folders), len(cases))
@@ -184,12 +203,65 @@ func TestWorkInGitStays(t *testing.T) {
 		return
 	}
 	// To look counts as no use, so what the list said can be done.
-	run := m.clean(l)
-	for _, f := range run.Folders {
+	for _, f := range m.clean(l).Folders {
 		if want := cases[filepath.Base(f.Path)].want; want == Ready && f.State != Removed && runtime.GOOS == "darwin" { // Linux says that the look was a use
 			t.Errorf("%s: %s", f.Path, f.State)
 		} else if want != Ready {
 			m.there(strings.TrimPrefix(f.Path, m.Home+"/"))
+		}
+	}
+}
+
+// Each repo here has the only copy of a commit, and something that looks like a remote with it.
+func TestWhatOnlyLooksSavedStays(t *testing.T) {
+	git, err := exec.LookPath("git")
+	if err != nil || gitProgram() == "" {
+		t.Skip("no git here")
+	}
+	for name, steps := range map[string][]string{
+		"mirror of a folder that is gone": {"clone -q --mirror source cache/x"},
+		"bare with a link as HEAD":        {"clone -q --bare source cache/x", "-C cache/x remote remove origin"},
+		"mirror without an address":       {"clone -q --bare source cache/x", "-C cache/x remote remove origin", "-C cache/x config remote.x.fetch +refs/*:refs/*"},
+		"mirror with a folder beside it":  {"clone -q --bare source cache/x", "-C cache/x remote set-url origin https://example.com/x.git", "-C cache/x config remote.origin.fetch +refs/*:refs/*", "-C cache/x remote add peer HOME/gone"},
+		"bare without its HEAD":           {"clone -q --bare source cache/x", "-C cache/x remote remove origin"},
+		"mirror of a part":                {"clone -q --bare source cache/x", "-C cache/x remote set-url origin https://example.com/x.git", "-C cache/x config remote.origin.mirror true", "-C cache/x config remote.origin.fetch +refs/heads/a:refs/heads/a"},
+		"mirror that is only pushed to":   {"clone -q source cache/x", "-C cache/x remote remove origin", "-C cache/x remote add --mirror=push up https://example.com/x.git"},
+		"remote that borrows from it":     {"clone -q source work/x", "clone -q --shared --bare work/x peer", "-C work/x remote set-url origin HOME/peer"},
+		"copies that name each other":     {"clone -q source work/x", "clone -q work/x work/y", "-C work/y remote set-url origin HOME/work/x", "-C work/x remote set-url origin HOME/work/y"},
+	} {
+		m := newCleanMac(t)
+		m.Limit *= 5
+		top := m.Home
+		m.Home = top + "/Noe\u0301"
+		must(t, os.Mkdir(m.Home, 0o755))
+		for _, step := range append([]string{"init -q -b main source", "-C source commit -q --allow-empty -m one"}, steps...) {
+			args := append([]string{"-C", m.Home, "-c", "user.name=Noa", "-c", "user.email=noa@example.com"}, strings.Fields(strings.ReplaceAll(step, "HOME", m.Home))...)
+			if out, err := exec.Command(git, args...).CombinedOutput(); err != nil {
+				t.Fatalf("%s: %s", step, out)
+			}
+		}
+		must(t, os.RemoveAll(m.Home+"/source"))
+		if name == "bare without its HEAD" {
+			must(t, os.Remove(m.Home+"/cache/x/HEAD"))
+		} else if strings.Contains(name, "link as HEAD") {
+			must(t, errors.Join(os.Remove(m.Home+"/cache/x/HEAD"), os.Symlink("refs/heads/main", m.Home+"/cache/x/HEAD")))
+		}
+		allOld(t, m.Home)
+		must(t, os.Symlink(m.Home, top+"/link"))
+		for _, home := range []string{m.Home, top + "/link", top + "/No\u00e9"} { // git wrote the first one
+			if _, err := os.Stat(home); err != nil {
+				continue // this disk knows only one way to write an accent
+			}
+			m.Home = home
+			l := m.list(AtOnce)
+			if len(l.Folders) == 0 {
+				t.Errorf("%s: this test sees nothing", name)
+			}
+			for _, f := range l.Folders {
+				if f.State == Ready {
+					t.Errorf("HOME %s, %s: %s is ready", filepath.Base(home), name, filepath.Base(f.Path))
+				}
+			}
 		}
 	}
 }

@@ -31,6 +31,9 @@ type Place struct {
 	Next           string // what happens the next time it is needed. Without this sentence it is never offered for a clean-up
 }
 
+// isFixed says that Mini Host itself knows the place as costly or the only copy. The settings cannot call it "again", nor a folder in it.
+func (p Place) isFixed() bool { return !p.Mine && p.Kind != Again && p.Paths[0] != "~/" }
+
 func (p Place) next(sentence string) Place { p.Next = sentence; return p }
 
 func app(kind, name, maker string, paths ...string) Place {
@@ -40,7 +43,7 @@ func you(name string, paths ...string) Place {
 	return Place{Name: name, Kind: Only, By: "you", Paths: paths}
 }
 
-// work is a folder where an agent works. Nobody looks for unsaved work in it, so only the owner of the Mac can say that it can go.
+// work is a folder where an agent works. Nobody knows what in it is saved, so it never goes, whatever the settings say.
 func work(maker string, levels int, path string) Place {
 	return Place{Name: "Work folders", Kind: Only, By: "app", Maker: maker, Paths: []string{path}, Copies: levels}
 }

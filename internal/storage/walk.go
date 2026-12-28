@@ -152,8 +152,8 @@ func (e Env) find(dev uint64) (all []found) {
 				continue
 			}
 			if i, taken := owner[r.id]; taken {
-				if p.Logs {
-					all[i].Kind = Only
+				if p.Logs || p.isFixed() && all[i].Mine && all[i].Kind == Again {
+					all[i].Kind = p.Kind
 				}
 				continue
 			}
@@ -167,11 +167,11 @@ func (e Env) find(dev uint64) (all []found) {
 			all = append(all, f)
 		}
 	}
-	// A place in the logs of an agent is a log too.
+	// A place in the logs of an agent is a log too, and the settings call nothing "again" in a place that is costly or the only copy.
 	for i, f := range all {
 		for _, o := range all {
-			if o.Logs && len(f.roots) > 0 && slices.ContainsFunc(o.roots, func(r root) bool { return isIn(f.roots[0].path, r.path) }) {
-				all[i].Kind = Only
+			if (o.Logs || o.isFixed() && f.Mine && f.Kind == Again) && len(f.roots) > 0 && slices.ContainsFunc(o.roots, func(r root) bool { return isIn(f.roots[0].path, r.path) }) {
+				all[i].Kind = o.Kind
 			}
 		}
 	}
