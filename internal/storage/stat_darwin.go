@@ -33,3 +33,21 @@ func readQuietly(isOn bool) {
 	}
 	_, _, _ = syscall.Syscall(syscall.SYS_IOPOLICYSYS, 2, uintptr(unsafe.Pointer(&policy)), 0)
 }
+
+// moveInto gives a folder a new name in the open folder `around`, in one step. It fails when anything has that name.
+func moveInto(around *os.File, name, from string) error {
+	const renameatx, here, exclusive = 488, -2, 0x4 // AT_FDCWD and RENAME_EXCL
+	a, err := syscall.BytePtrFromString(from)
+	if err != nil {
+		return err
+	}
+	b, err := syscall.BytePtrFromString(name)
+	if err != nil {
+		return err
+	}
+	cwd := here
+	if _, _, no := syscall.Syscall6(renameatx, uintptr(cwd), uintptr(unsafe.Pointer(a)), around.Fd(), uintptr(unsafe.Pointer(b)), exclusive, 0); no != 0 {
+		return no
+	}
+	return nil
+}

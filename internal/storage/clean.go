@@ -41,6 +41,7 @@ const (
 	Refused  = "refused" // macOS said no, and nothing in it changed
 	Left     = "left"    // a part of it is still in the folder `cleaning`
 	Stopped  = "stopped"
+	Apart    = "apart" // whole in the folder `cleaning`, and it could not go back to its place
 )
 
 const (
@@ -73,6 +74,7 @@ type Folder struct {
 	At      int64  `json:"at,omitempty"`      // when it was moved there
 	Checked bool   `json:"checked,omitempty"` // it passed the look after the move too, so its removal began
 	Late    bool   `json:"late,omitempty"`    // it was ready in the list and stays
+	From    string `json:"from,omitempty"`    // its old place, when it waits in `cleaning` and nothing of it was removed
 }
 
 // Clean is a list, and later what a run did with it.
@@ -87,13 +89,15 @@ type Clean struct {
 	Before        int64     `json:"free_before"`
 	After         int64     `json:"free_after"`
 	Ended         bool      `json:"ended"`
-	IsUseKnown    bool      `json:"is_use_known"` // false: nobody could ask which folders are open, so all of them stay
+	IsUseKnown    bool      `json:"is_use_known"`       // false: nobody could ask which folders are open, so all of them stay
+	Back          int       `json:"put_back,omitempty"` // so many folders of a run that broke off are at their old place again
 }
 
 type record struct {
 	Schema int     `json:"schema_version"`
-	List   *Clean  `json:"list"` // the last one, until it is used
-	Runs   []Clean `json:"runs"` // the newest first
+	List   *Clean  `json:"list"`               // the last one, until it is used
+	Runs   []Clean `json:"runs"`               // the newest first
+	Back   int     `json:"put_back,omitempty"` // no list said it yet
 }
 
 // ErrRefused says that a run did not begin, so nothing changed.
@@ -219,14 +223,23 @@ func (e Env) cleaner(r record) (*cleaner, error) {
 	list, _ := os.ReadDir(e.state("cleaning"))
 	for _, one := range list {
 		c.add(leftID, filepath.Join(e.state("cleaning"), one.Name()), 0)
-		f := &c.folders[len(c.folders)-1]
+		f, hasBegun := &c.folders[len(c.folders)-1], false
 		f.Held = one.Name()
 		for _, run := range r.Runs {
 			for _, was := range run.Folders {
-				if was.Held == f.Held && was.At > f.At && was.Dev == f.Dev && was.Ino == f.Ino {
+				if was.Held != f.Held {
+					continue
+				}
+				if hasBegun = hasBegun || was.Checked; was.Thing != leftID { // only one run gives this name
+					f.From, f.Bytes = was.Path, was.Bytes
+				}
+				if was.At > f.At && was.Dev == f.Dev && was.Ino == f.Ino {
 					f.At, f.Checked = was.At, was.Checked
 				}
 			}
+		}
+		if hasBegun { // a file of it can be gone, so it never goes back
+			f.From = ""
 		}
 	}
 	return c, nil
@@ -311,7 +324,9 @@ func (c *cleaner) check(ctx context.Context, f *Folder, asked func() ([]string, 
 		return HasMoved
 	}
 	why, o := c.inside(ctx, p, f, f.Path)
-	if why == "" && !f.Checked {
+	if f.From != "" {
+		return Apart
+	} else if why == "" && !f.Checked {
 		git, stop := context.WithTimeout(ctx, c.Limit)
 		why = c.unsaved(git, p, o)
 		stop()
@@ -331,7 +346,38 @@ func (c *cleaner) ask(ctx context.Context) ([]string, bool) {
 	return open, ok && isOpen(open, c.path()+".lock")
 }
 
-// CleanList checks each folder that a program makes again and keeps the answer, so Clean can do what it says. It changes no folder.
+// putBack ends what a run that broke off had begun: a folder that was moved, and of which nothing was removed, goes to its old place again.
+func (c *cleaner) putBack() (count int) {
+	for _, f := range c.folders {
+		if f.From != "" && c.back(f.Path, f.From) {
+			count++
+		}
+	}
+	return count
+}
+
+// back moves a folder from `cleaning` to its old place. It writes over nothing and goes through no link: the folder around the place is
+// opened first, and must be the one that the way there leads to.
+func (c *cleaner) back(held, path string) bool {
+	r, why, ok := c.look(filepath.Dir(path), c.dev, true)
+	if !ok || why != "" {
+		return false
+	}
+	around, err := os.Open(r.path)
+	if err != nil {
+		return false
+	}
+	defer around.Close()
+	fi, err := around.Stat()
+	if err != nil {
+		return false
+	}
+	s, _ := statOf(fi)
+	return s.id == id{c.dev, r.id} && moveInto(around, filepath.Base(path), held) == nil
+}
+
+// CleanList checks each folder that a program makes again and keeps the answer, so Clean can do what it says. It changes no folder, but it
+// puts back what a run that broke off left whole.
 func (e Env) CleanList(ctx context.Context, way string) (*Clean, error) {
 	if _, err := os.Stat(e.trash()); way == ToTrash && err != nil {
 		return nil, refuse("the Trash needs macOS 15")
@@ -344,6 +390,13 @@ func (e Env) CleanList(ctx context.Context, way string) (*Clean, error) {
 	l := &Clean{SchemaVersion: schema, ID: rand.Text()[:12], Way: way, Things: []Thing{}, Folders: []Folder{}}
 	if l.Total, l.Before, err = e.Space(); err != nil {
 		return nil, refuse("the free space cannot be read")
+	}
+	if count := c.putBack(); count > 0 {
+		if r.Back += count; e.keep(r) != nil {
+			return nil, fmt.Errorf("the record cannot be written. Put back before that: %d", count)
+		} else if c, err = e.cleaner(r); err != nil {
+			return nil, err
+		}
 	}
 	open, isKnown := c.ask(ctx)
 	k, err := e.load()
@@ -373,7 +426,7 @@ func (e Env) CleanList(ctx context.Context, way string) (*Clean, error) {
 		}
 	}
 	l.At = e.Now().UTC().Truncate(time.Second)
-	r.List, l.IsUseKnown = l, isKnown
+	r.List, l.IsUseKnown, l.Back, r.Back = l, isKnown, r.Back, 0
 	e.putAside()
 	if err := e.keep(r); err != nil {
 		return nil, err
@@ -569,7 +622,7 @@ func (c *cleaner) remove(ctx context.Context, f *Folder, keep func() error) stri
 		}
 	}
 	if why != "" && f.Path != held { // back to its place, when no program made a new one there
-		if isThere(f.Path) || os.Rename(held, f.Path) != nil {
+		if !c.back(held, f.Path) {
 			return Left
 		}
 		f.Held, f.At = "", 0
@@ -653,13 +706,17 @@ func (e Env) forget(f Folder) {
 
 var reasons = map[string]string{IsInUse: "it is open now", WasUsed: "it was used lately", HasGit: "it has work in git that is saved nowhere else", HasEnv: "it has a .env file that nobody can make again",
 	Unsure: "not all of it could be checked, so it counts as in use", Kept: "you kept it", Removed: "removed", InTrash: "in the Trash", HasMoved: "it changed after the list",
-	Refused: "macOS did not allow it, nothing in it changed", Left: "a part of it is left, the next list shows it", Stopped: "it stays, the run was stopped"}
+	Refused: "macOS did not allow it, nothing in it changed", Left: "a part of it is left, the next list shows it", Stopped: "it stays, the run was stopped",
+	Apart: "it is whole in ~/.local/state/minihost/cleaning and could not go back to its place"}
 
 // Print writes the list or the result for a person. It names no folder.
 func (l *Clean) Print(w io.Writer) {
 	how := map[string]string{AtOnce: "Remove at once: the space is free at once, and there is no undo.", ToTrash: "Move to the Trash: Finder can put it back, and the space comes when you empty the Trash."}
 	fmt.Fprintln(w, how[l.Way])
-	for _, state := range []string{Ready, Removed, InTrash, Refused, Left, Stopped, IsInUse, WasUsed, HasGit, HasEnv, Unsure, HasMoved, Kept} {
+	if l.Back > 0 {
+		fmt.Fprintf(w, "Put back: %d %s from a run that broke off.\n", l.Back, map[bool]string{true: "folder", false: "folders"}[l.Back == 1])
+	}
+	for _, state := range []string{Ready, Removed, InTrash, Refused, Left, Stopped, IsInUse, WasUsed, HasGit, HasEnv, Unsure, Apart, HasMoved, Kept} {
 		for _, t := range l.Things {
 			sum, count := l.sum(state, t.ID)
 			if count > 0 {
