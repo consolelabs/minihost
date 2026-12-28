@@ -19,7 +19,6 @@
 | `scripts/check-no-private-data.sh` | Fail when a tracked file holds a personal home path, personal email or optional denylist match | @tieubao | |
 | `scripts/check-no-tenant-leak.sh` | Older name of check-no-private-data.sh: prints a warning, then runs it | @tieubao | |
 | `scripts/check-owners.sh` | Fail when a script or workflow has no owner row | @tieubao | |
-| `scripts/check-features-sync.sh` | Keep the feature registry (`FEATURES.md` in `docs/`) true to the code, when the repo keeps one | @tieubao | |
 | `scripts/check.sh` | The one local check before a push: owners, PR shape, then your own commands | @tieubao | |
 | `scripts/negative-control.sh` | Negative control: run a test, apply a break, require red, restore, require green; prints the proof block | @tieubao | |
 | `scripts/negctl.sh` | Older name of negative-control.sh: prints a warning, then runs it | @tieubao | |
@@ -47,6 +46,6 @@
 
 | Path | What it does | Owner | Sponsor |
 |---|---|---|---|
-| `.github/workflows/repokit.yml` | Runs private-facts, pr-shape, the doc freshness gate, the owners check and the secret scan on every PR in one job, and writes the release receipt on a release PR, on self-hosted runners | @tieubao | |
-| `.github/workflows/repokit-docs.yml` | Reconciles roadmap rows with issue state and, when the doc precheck wakes, runs the doc-sync skill and opens the one chore/doc-sync PR, on self-hosted runners | @tieubao | |
+| `.github/workflows/repokit.yml` | Checks every PR in one job on a runner of GitHub: the checks of Repokit, then private-facts. Writes the release receipt on a release PR | @tieubao | |
+| `.github/workflows/repokit-docs.yml` | Reconciles roadmap rows with issue state and, when the doc precheck wakes, runs the doc-sync skill and opens the one chore/doc-sync PR, on a runner of GitHub | @tieubao | |
 | `.github/workflows/test.yml` | Build and test the Go and Swift parts that a ready PR can change, and on the default branch every part that did not pass there for the same files | @tieubao | |
