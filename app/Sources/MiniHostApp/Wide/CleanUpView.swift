@@ -73,12 +73,15 @@ struct CleanUpSheetView: View {
         let t = MHTheme(scheme), flow = store.cleanUp, sheet = CleanUpSheet(flow, now: store.now)
         UpTo(room: room) { VStack(alignment: .leading, spacing: 0) {
             Text(sheet.title).font(.system(size: 16, weight: .semibold)).tracking(-0.19).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader).padding(.horizontal, 12)
-            Text(sheet.text).font(.system(size: 12.5)).foregroundStyle(t.ink2).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.top, 2).padding(.bottom, 14)
+            Text(sheet.text).font(.system(size: 12.5)).foregroundStyle(t.ink2).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 15)
             if flow.phase == .reading, !isSnapshot { ProgressView().controlSize(.small).padding(.horizontal, 12).padding(.bottom, 14) }
             if let progress = sheet.progress { self.progress(progress, sheet.progressText, t) }
             if let bar = sheet.bar { disk(bar, t) }
             // A long list scrolls, so the title and the buttons stay on screen.
-            if isSnapshot { parts(sheet, t) } else { ScrollView { parts(sheet, t) }.coordinateSpace(.named(Self.rows)).scrollBounceBehavior(.basedOnSize) }
+            if isSnapshot { parts(sheet, t) } else {
+                // 8 points of the space below the rows stand outside, so a row that is cut off does not touch the next card.
+                ScrollView { parts(sheet, t).padding(.bottom, -8) }.coordinateSpace(.named(Self.rows)).scrollBounceBehavior(.basedOnSize).padding(.bottom, 8)
+            }
             if flow.phase == .list, !sheet.button.isEmpty { wayRow(flow.way, t) }
             HStack(spacing: 8) { Spacer(); buttons(flow, sheet) }.padding(.top, 2)
         }
@@ -142,7 +145,7 @@ struct CleanUpSheetView: View {
                 Spacer(minLength: 8)
                 Button { store.closeCleanUp(); store.footPage = .settings } label: { Text("Change\u{2026}").font(.system(size: 12.5)).foregroundStyle(t.accent) }.buttonStyle(.plain)
             }
-            .padding(.horizontal, 12).padding(.vertical, 10)
+            .padding(.horizontal, 12).padding(.vertical, 8)
         }
         .padding(.bottom, 14)
     }
@@ -239,7 +242,7 @@ struct CleanUpRow: View {
                 }
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, row.text.isEmpty ? 8 : 10).fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 12).padding(.vertical, row.text.isEmpty ? 6 : 8).fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder

@@ -138,7 +138,7 @@ final class CleanUpStoreTests: XCTestCase {
         XCTAssertFalse(window.isVisible)
     }
 
-    /// The rows of the boards: 55 points with two lines, 44 with one. A long reason makes its row higher, also when there is no room.
+    /// The rows of the boards: 50 points with two lines, 40 with one, and a line of one point between them. A long reason makes its row higher, also when there is no room.
     func testARowIsAsHighAsItsWords() throws {
         let logos = SignCatalog.empty
         func height(_ row: CleanUpSheet.Row, room: CGFloat) -> CGFloat {
@@ -147,9 +147,9 @@ final class CleanUpStoreTests: XCTestCase {
         func row(_ text: String, by: String = "9 copies") -> CleanUpSheet.Row { .init(id: "x", sign: .job, name: "Test copies of projects", by: by, text: text, value: "4 GB", isPicked: true, paths: ["/a", "/b", "/c"]) }
         let four = "2 are open now, 2 were used lately, 2 have work in git that is saved nowhere else, one has a .env file that nobody can make again, and 2 could not be checked"
         for room in [20, 1000] as [CGFloat] {
-            XCTAssertEqual(height(row(""), room: room), 44, accuracy: 2)
-            XCTAssertEqual(height(row("The next build takes longer"), room: room), 55, accuracy: 2)
-            XCTAssertGreaterThan(height(row(four), room: room), 80, "three lines of reasons")
+            XCTAssertEqual(height(row(""), room: room), 40, accuracy: 1)
+            XCTAssertEqual(height(row("The next build takes longer"), room: room), 50, accuracy: 1)
+            XCTAssertGreaterThan(height(row(four), room: room), 76, "three lines of reasons")
         }
         XCTAssertEqual(CleanUpRow(row: row("", by: "Xcode"), logos: logos).opens, "Show the 3 folders of Xcode")
         XCTAssertEqual(CleanUpRow(row: row("", by: "3 copies"), logos: logos, isOpen: true).opens, "Hide the 3 folders of Test copies of projects")
@@ -196,7 +196,7 @@ final class CleanUpStoreTests: XCTestCase {
                     XCTAssertGreaterThanOrEqual(now.list, min(now.rows, 100), "\(what), \(phase): rows can be seen")
                     XCTAssertEqual(now.sheet, min(rest + now.rows, room), accuracy: 1, "\(what), \(phase): as high as its content, up to the window")
                     XCTAssertGreaterThan(rest, 100, "\(what), \(phase): the title and the buttons have their room")
-                    XCTAssertGreaterThan(now.rows, CGFloat(count) * 44, "\(what), \(phase): no row is pressed together")
+                    XCTAssertGreaterThan(now.rows, CGFloat(count) * 40, "\(what), \(phase): no row is pressed together")
                     if phase == "list" { XCTAssertGreaterThan(now.sheet, before + 100, what) }
                     before = now.sheet
                 }
@@ -218,10 +218,10 @@ final class CleanUpStoreTests: XCTestCase {
         XCTAssertEqual(cli.count("--apply"), 0)
     }
 
-    /// The board has 705 points.
+    /// The sheet of the board is 520 points wide and 649 high.
     func testTheListIsAsHighAsItsBoard() throws {
         let store = try XCTUnwrap(StateFixture.all(in: Samples.folder).first { $0.name == "clean-list" }).store()
-        XCTAssertEqual(sheet(store, room: 1200).1().sheet, 705, accuracy: 30)
+        XCTAssertEqual(sheet(store, room: 1200).1().sheet, 649, accuracy: 12)
     }
 
     /// A helper that does not react to Stop, as one that was held with kill -STOP.
