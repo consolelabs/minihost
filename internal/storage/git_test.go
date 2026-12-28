@@ -78,7 +78,7 @@ func TestWorkInGitStays(t *testing.T) {
 		}},
 		"no-remote": {HasGit, func(d string) { do(d, "remote", "remove", "origin") }},
 		"env":       {HasEnv, func(d string) { write(d+"/.env", "x") }},
-		"env-local": {HasEnv, func(d string) { write(d+"/build/app/.env.local", "x") }},
+		"env-local": {HasEnv, func(d string) { write(d+"/build/app/.env.test", "x") }},
 		"env-in-git": {Ready, func(d string) {
 			write(d+"/.env.example", "x")
 			do(d, "add", "-f", ".")
