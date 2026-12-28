@@ -2,13 +2,9 @@
 
 Changes in this folder that are not on the canvas yet. Newest first. One line each: date, what changed, which boards. Remove a line in the PR that publishes it.
 
-Last published commit: `6626a8f3a`, 511 boards on 44 pages. The boards of `../agent` and `../copy` are on it too, a page each.
+Last published commit: `52c614c`, on 28 December, version `1798468675-678b`: 510 boards on 45 pages. The boards of `../agent` and `../copy` are on it too, a page each.
 
-- 2026-12-28 · New page `4 Mac: storage and clean-up`, 11 boards: `StorageCard` (in the app), `CleanCard`, `CleanReview`, `CleanWorking`, `CleanDone`, `CleanPartly`, `CleanNothing`, `CleanSettings`, `CleanReviewTrash`, `CleanDoneTrash`, `CleanRules` (drawn). `Decide` shows Clean Up as the open thing. Retired, so remove them there: `AppleTokens`, `AppleChoiceIcon`, `AppleChoiceSystem`, `StatesMatrix`, `DecideNodes`, `WideJourney`, `WideWhere`.
-- 2026-12-28 · `TechDataFacts`, `TechDataFiles`: the rows of the storage reader, which the model had since it was built.
-- 2026-12-28 · Not in this folder any more, so remove them there: `TechBoot`, `TechUsers`, `TechBackup`, `TechDeployMac`, `TechDeployNetwork`, see [retired.json](retired.json).
-- 2026-12-27 · New logos for 1Password, Caddy, Claude, Ollama, restic and Tailscale, and none for Orca, on each board that shows one of them, also in `../agent`. `FirstOverview`, `FirstNone`, `FirstFailed` and `CoverUI` say that the app has the first day on a Mac without settings in part.
-- 2026-12-26 · `Decide`: five numbers in the table "Lighter and cleaner" say exactly what was measured.
+Nothing waits.
 
 ## Board and app differ
 
