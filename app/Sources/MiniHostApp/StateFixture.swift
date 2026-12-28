@@ -100,6 +100,7 @@ struct StateFixture {
         _ = store.cleanUp.open(CleanUpWay.of(clean["way"] as? String))
         if clean["phase"] as? String == "reading" { return }
         store.cleanUp.listed(.success(try answer(nil)))
+        store.cleanUp.saw()
         guard let run = clean["run"], store.cleanUp.confirm() != nil else { return }
         let now = try answer(run)
         clean["phase"] as? String == "working" ? store.cleanUp.goesOn(now) : store.cleanUp.ended(now, error: nil)

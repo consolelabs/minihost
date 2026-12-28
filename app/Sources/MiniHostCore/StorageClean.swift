@@ -18,6 +18,8 @@ public struct CLIClean: CLIReport {
     public struct Thing: Codable, Sendable { let id, name, by, next: String, maker: String?, copies: Bool }
     public struct Folder: Codable, Sendable {
         let thing, path, state: String, bytes, used: Int64, late, checked: Bool?
+        /// Its old place, when it could not go back there. Then the state is "apart".
+        let from: String?
         var isGone: Bool { state == "removed" || state == "trashed" }
         /// It should be gone and is not. After the end of a run nothing is under way any more.
         var isRefused: Bool { state == "refused" || state == "left" || state == "moving" }
@@ -27,7 +29,9 @@ public struct CLIClean: CLIReport {
 
     public let id: String
     let way: String, things: [Thing], folders: [Folder], total, before, after: Int64, ended: Bool
-    enum CodingKeys: String, CodingKey { case way, things, folders, ended, id = "plan_id", total = "total_bytes", before = "free_before", after = "free_after" }
+    /// So many folders of a run that broke off are at their old place again.
+    let back: Int?
+    enum CodingKeys: String, CodingKey { case back = "put_back", way, things, folders, ended, id = "plan_id", total = "total_bytes", before = "free_before", after = "free_after" }
 
     func folders(of thing: Thing, _ isIt: (Folder) -> Bool) -> [Folder] { folders.filter { $0.thing == thing.id && isIt($0) } }
 
@@ -50,6 +54,8 @@ public struct CleanUpFlow: Sendable {
     public private(set) var isStopping = false
     /// The app waits for the folder on its way out, and then it quits.
     public private(set) var isQuitting = false
+    /// The screen has shown at least one row that can go. Before that nothing can start.
+    public private(set) var isSeen = false
     /// The things whose folders are shown.
     public var opened: Set<String> = []
 
@@ -64,7 +70,7 @@ public struct CleanUpFlow: Sendable {
         return true
     }
 
-    /// With nothing to take the sheet closes, and the card says why.
+    /// With nothing to take or to say the sheet closes, and the card says why.
     public mutating func listed(_ result: Result<CLIClean, CLIError>) {
         guard phase == .reading else { return }
         switch result {
@@ -72,15 +78,17 @@ public struct CleanUpFlow: Sendable {
         case .success(let list):
             answer = list
             picked = Set(list.folders.filter { $0.state == "ready" }.map(\.thing))
-            phase = picked.isEmpty ? .closed : .list
+            phase = picked.isEmpty && (list.back ?? 0) == 0 && !list.folders.contains { $0.state == "apart" } ? .closed : .list
         }
     }
+
+    public mutating func saw() { if phase == .list { isSeen = true } }
 
     public mutating func toggle(_ thing: String) { if phase == .list { picked.formSymmetricDifference([thing]) } }
 
     /// The list and what of it goes. Nil when nothing may start now.
     public mutating func confirm() -> (id: String, only: [String])? {
-        guard phase == .list, let answer, !picked.isEmpty else { return nil }
+        guard phase == .list, isSeen, let answer, !picked.isEmpty else { return nil }
         phase = .working
         return (answer.id, picked.sorted())
     }
@@ -146,13 +154,16 @@ public struct CleanUpSheet: Sendable {
     private mutating func list(_ answer: CLIClean, _ flow: CleanUpFlow, _ now: Date) {
         text = "Programs make all of it again. Uncheck what you want to keep."
         let ready = rows(answer) { $0.state == "ready" } text: { thing, _ in thing.next }
-        parts = [Part(title: "Ready to clean", sum: "\(flow.picked.count) of \(ready.count)", rows: ready.map { row in
+        if ready.isEmpty { text = "Nothing can be cleaned right now." }
+        if let back = answer.back, back > 0 { text += "\nPut back: \(HomeWords.many(back, "folder", "folders")) from a run that broke off." }
+        parts = ready.isEmpty ? [] : [Part(title: "Ready to clean", sum: "\(flow.picked.count) of \(ready.count)", rows: ready.map { row in
             var row = row
             row.isPicked = flow.picked.contains(row.id)
             return row
         })]
         let stays = rows(answer) { $0.state != "ready" } text: { thing, folders in Self.why(thing, folders, now) }
-        if !stays.isEmpty { parts.append(Part(title: answer.folders.contains { $0.state == "git" || $0.state == "env" } ? "Stays" : "Stays, because it is in use", sum: Self.sum(stays), rows: stays)) }
+        if !stays.isEmpty { parts.append(Part(title: answer.folders.contains { ["git", "env", "apart"].contains($0.state) } ? "Stays" : "Stays, because it is in use", sum: Self.sum(stays), rows: stays)) }
+        guard !ready.isEmpty else { return }
         parts[parts.count - 1].hint = "Photos, session logs and AI models are never on this list."
         let size = Self.sum(ready.filter { flow.picked.contains($0.id) })
         button = flow.way == .remove ? "Remove \(size)" : "Move \(size) to Trash"
@@ -164,7 +175,8 @@ public struct CleanUpSheet: Sendable {
         let all = answer.things.map { (thing: $0, bytes: bytes(answer.folders(of: $0) { _ in true })) }.sorted { $0.bytes > $1.bytes }
         return all.compactMap { thing, _ in
             let folders = answer.folders(of: thing, isIt)
-            return folders.isEmpty ? nil : Row(id: thing.id, sign: StorageCard.sign(thing.by, thing.maker), name: thing.name.tidy(60), by: Self.by(thing, folders.count), text: text(thing, folders).tidy(200), value: StorageCard.gb(bytes(folders)), paths: folders.map(\.path))
+            let apart = folders.filter { $0.state == "apart" }.map(\.path)
+            return folders.isEmpty ? nil : Row(id: thing.id, sign: StorageCard.sign(thing.by, thing.maker), name: thing.name.tidy(60), by: Self.by(thing, folders.count), text: text(thing, folders).tidy(200), value: StorageCard.gb(bytes(folders)), paths: apart.isEmpty ? folders.map(\.path) : apart, showsInFinder: !apart.isEmpty)
         }
     }
 
@@ -197,10 +209,11 @@ public struct CleanUpSheet: Sendable {
             case "stopped": return "You stopped before it"
             case "ready": return "Clean Up ended before it"
             case "changed": return "It changed after you saw the list"
+            case "apart": return "It is whole in ~/.local/state/minihost/cleaning. It could not go back to \(((folders[0].from ?? "its place") as NSString).abbreviatingWithTildeInPath)"
             default: return "Not all of it could be checked, so it counts as in use"
             }
         }
-        let words: [String] = ["open", "used", "git", "env", "unsure", "changed", "kept", "stopped", "ready"].compactMap { state in
+        let words: [String] = ["open", "used", "git", "env", "unsure", "apart", "changed", "kept", "stopped", "ready"].compactMap { state in
             let those = folders.filter { $0.state == state }
             guard let first = those.first else { return nil }
             let isOne = those.count == 1, some = isOne ? "one" : "\(those.count)"
@@ -209,6 +222,7 @@ public struct CleanUpSheet: Sendable {
             case "used": isOne ? "one was used \(time(first))" : "\(some) were used lately"
             case "git": "\(some) \(isOne ? "has" : "have") work in git that is saved nowhere else"
             case "env": "\(some) \(isOne ? "has" : "have") a .env file that nobody can make again"
+            case "apart": "\(some) \(isOne ? "is" : "are") whole in ~/.local/state/minihost/cleaning and could not go back"
             case "changed": "\(some) changed after you saw the list"
             case "kept": "you kept \(some)"
             case "stopped": "you stopped before \(some)"

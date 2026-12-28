@@ -20,6 +20,7 @@ final class StorageCleanTests: UTCTestCase {
         var flow = CleanUpFlow()
         XCTAssertTrue(flow.open(way))
         flow.listed(.success(try answer ?? list()))
+        flow.saw()
         return flow
     }
 
@@ -76,6 +77,33 @@ final class StorageCleanTests: UTCTestCase {
         var none = try open()
         for thing in none.picked { none.toggle(thing) }
         XCTAssertNil(none.confirm(), "without a pick nothing may start, because no name would mean all")
+    }
+
+    /// What a run that broke off had moved is at its place again, or waits where the row says.
+    func testWhatWasPutBack() throws {
+        let used = Array(repeating: "open", count: 18)
+        XCTAssertEqual(CleanUpSheet(try open(.remove, list(nil, ["put_back": 1])), now: now).text, "Programs make all of it again. Uncheck what you want to keep.\nPut back: 1 folder from a run that broke off.")
+        var none = try open(.remove, list(used + ["open"], ["put_back": 2]))
+        var sheet = CleanUpSheet(none, now: now)
+        XCTAssertEqual([sheet.text, sheet.button, sheet.parts[0].title], ["Nothing can be cleaned right now.\nPut back: 2 folders from a run that broke off.", "", "Stays, because it is in use"])
+        XCTAssertNil(none.confirm())
+        let home = NSHomeDirectory(), one = try list(used + ["apart"])
+        let text = try XCTUnwrap(String(data: JSONEncoder().encode(one), encoding: .utf8)).replacingOccurrences(of: "\"state\":\"apart\"", with: "\"from\":\"\(home)/copies/a\",\"state\":\"apart\"")
+        sheet = CleanUpSheet(try open(.remove, JSONDecoder().decode(CLIClean.self, from: Data(text.utf8))), now: now)
+        let row = try XCTUnwrap(sheet.parts.flatMap(\.rows).first { $0.showsInFinder })
+        XCTAssertEqual([row.text] + row.paths, ["It is whole in ~/.local/state/minihost/cleaning. It could not go back to ~/copies/a", one.folders[18].path])
+        let two = CleanUpSheet(try open(.remove, list(Array(repeating: "apart", count: 2) + Array(repeating: "ready", count: 17))), now: now).parts[1]
+        XCTAssertEqual([two.title, two.rows[0].text], ["Stays", "2 are whole in ~/.local/state/minihost/cleaning and could not go back"])
+    }
+
+    func testNothingStartsUnseen() throws {
+        var flow = CleanUpFlow()
+        _ = flow.open(.remove)
+        flow.saw()
+        flow.listed(.success(try list()))
+        XCTAssertNil(flow.confirm(), "no row was on the screen")
+        flow.saw()
+        XCTAssertNotNil(flow.confirm())
     }
 
     func testTheListKeepsItsWay() throws {

@@ -44,9 +44,11 @@ extension HostStore {
         cleanStop?.pull()
     }
 
-    /// False when the app has to wait for a folder on its way out. `quitNow` ends it then.
+    /// False when the app has to wait for a folder on its way out. `quitNow` ends it then, at the latest after `quitLimit`.
     func mayQuit() -> Bool {
         guard cleanUp.phase == .working else { return true }
+        // Not on the main thread, which waits in a loop of its own now.
+        if !cleanUp.isQuitting { DispatchQueue.global().asyncAfter(deadline: .now() + quitLimit) { [cleanStop] in cleanStop?.kill() } }
         stopCleanUp(quits: true)
         return false
     }
@@ -61,32 +63,31 @@ extension HostStore {
 
 /// The sheet of Clean Up. CleanUpSheet decides every word.
 struct CleanUpSheetView: View {
-    /// What a small screen has left beside the words, the bar and the buttons.
-    static var room: CGFloat { max(260, min(560, (NSScreen.main?.visibleFrame.height ?? 860) - 300)) }
     @ObservedObject var store: HostStore
+    /// The sheet is as high as its content, and never higher than this.
+    var room: CGFloat = 720
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
         let t = MHTheme(scheme), flow = store.cleanUp, sheet = CleanUpSheet(flow, now: store.now)
-        VStack(alignment: .leading, spacing: 0) {
+        UpTo(room: room) { VStack(alignment: .leading, spacing: 0) {
             Text(sheet.title).font(.system(size: 16, weight: .semibold)).tracking(-0.19).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader).padding(.horizontal, 12)
             Text(sheet.text).font(.system(size: 12.5)).foregroundStyle(t.ink2).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12).padding(.top, 2).padding(.bottom, 14)
             if flow.phase == .reading, !isSnapshot { ProgressView().controlSize(.small).padding(.horizontal, 12).padding(.bottom, 14) }
             if let progress = sheet.progress { self.progress(progress, sheet.progressText, t) }
             if let bar = sheet.bar { disk(bar, t) }
-            // A long list scrolls, so the buttons stay on screen.
-            ViewThatFits(in: .vertical) {
-                parts(sheet, t)
-                SnapshotScroll { parts(sheet, t) }
-            }
-            .frame(maxHeight: Self.room)
-            if flow.phase == .list { wayRow(flow.way, t) }
+            // A long list scrolls, so the title and the buttons stay on screen.
+            if isSnapshot { parts(sheet, t) } else { ScrollView { parts(sheet, t) }.coordinateSpace(.named(Self.rows)).scrollBounceBehavior(.basedOnSize) }
+            if flow.phase == .list, !sheet.button.isEmpty { wayRow(flow.way, t) }
             HStack(spacing: 8) { Spacer(); buttons(flow, sheet) }.padding(.top, 2)
         }
-        .monospacedDigit().padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 16).frame(width: 520).background(t.windowBG)
+        .monospacedDigit().padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 16).frame(width: 520) }
+        .background(t.windowBG).overlay { if t.isDark, !isSnapshot { SheetEdge(color: t.hairline) } }
         .interactiveDismissDisabled(flow.phase == .working).background(QuitsWithSheet())
     }
+
+    private static let rows = "rows"
 
     @ViewBuilder
     private func buttons(_ flow: CleanUpFlow, _ sheet: CleanUpSheet) -> some View {
@@ -96,9 +97,10 @@ struct CleanUpSheetView: View {
         case .failed:
             SecondaryActionButton(title: "Close", key: .cancelAction) { store.closeCleanUp() }
             SecondaryActionButton(title: "Check Again", primary: true) { store.openCleanUp() }
+        case .list where sheet.button.isEmpty: SecondaryActionButton(title: "Close", primary: true, key: .cancelAction) { store.closeCleanUp() }
         case .list:
             SecondaryActionButton(title: "Cancel", key: .cancelAction) { store.closeCleanUp() }
-            SecondaryActionButton(title: sheet.button, primary: true, disabled: flow.picked.isEmpty) { store.confirmCleanUp() }
+            SecondaryActionButton(title: sheet.button, primary: true, disabled: flow.picked.isEmpty || !flow.isSeen) { store.confirmCleanUp() }
         case .working: SecondaryActionButton(title: "Stop", disabled: flow.isStopping) { store.stopCleanUp() }
         case .done:
             if sheet.opensTrash { SecondaryActionButton(title: "Open Trash") { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory() + "/.Trash")) } }
@@ -118,6 +120,10 @@ struct CleanUpSheetView: View {
                     ForEach(part.rows) { (row: CleanUpSheet.Row) in
                         if row.id != part.rows.first?.id { RowLine(leading: hasBoxes ? 76 : 50) }
                         CleanUpRow(row: row, hasBox: hasBoxes, logos: store.logos, isOpen: store.cleanUp.opened.contains(row.id), onToggle: { store.cleanUp.toggle(row.id) }, onOpen: { store.cleanUp.opened.formSymmetricDifference([row.id]) })
+                            .onGeometryChange(for: Bool.self) { (space: GeometryProxy) in
+                                let whole = CGRect(origin: .zero, size: space.size), seen = space.bounds(of: .named(Self.rows))?.intersection(whole)
+                                return whole.height > 0 && seen?.height ?? 0 >= whole.height / 2
+                            } action: { if $0, row.isPicked != nil { store.cleanUp.saw() } }
                     }
                 }
                 .padding(.bottom, 14)
@@ -129,14 +135,14 @@ struct CleanUpSheetView: View {
     private func wayRow(_ way: CleanUpWay, _ t: MHTheme) -> some View {
         InsetGroupCard {
             HStack {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(way.title).font(.system(size: 13)).foregroundStyle(t.ink1)
                     Text(way.text).font(.system(size: 12)).foregroundStyle(t.ink3)
                 }
                 Spacer(minLength: 8)
                 Button { store.closeCleanUp(); store.footPage = .settings } label: { Text("Change\u{2026}").font(.system(size: 12.5)).foregroundStyle(t.accent) }.buttonStyle(.plain)
             }
-            .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 8)
+            .padding(.horizontal, 12).padding(.vertical, 10)
         }
         .padding(.bottom, 14)
     }
@@ -171,6 +177,25 @@ struct CleanUpSheetView: View {
         }
         .padding(.horizontal, 12).padding(.bottom, 16)
     }
+}
+
+/// Gives its content the height that it needs, up to `room`, whatever height it is offered. So a sheet grows with what is in it.
+private struct UpTo: Layout {
+    let room: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let size = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: size.width, height: min(size.height, room))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// macOS 26 and later give a dark sheet no edge of its own. The window cuts off the outer half of the line.
+private struct SheetEdge: View {
+    let color: Color
+    var body: some View { if #available(macOS 26, *) { ConcentricRectangle().stroke(color, lineWidth: 2).allowsHitTesting(false) } }
 }
 
 /// One thing of the sheet. It is as high as its words need, whatever room it is offered.

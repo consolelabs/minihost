@@ -3,6 +3,13 @@
 import SwiftUI
 import XCTest
 
+private struct Stuck: CommandRunning {
+    let stop: CommandStop
+    func run(_: String, args _: [String], home: String, timeout: TimeInterval) -> CommandOutput {
+        SystemProcessRunner(grace: 1800, stop: stop).run("/bin/sh", args: ["-c", "trap '' TERM; i=0; while [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done"], home: home, timeout: timeout)
+    }
+}
+
 /// What Clean Up asks the command line tool, and when.
 @MainActor
 final class CleanUpStoreTests: XCTestCase {
@@ -52,6 +59,7 @@ final class CleanUpStoreTests: XCTestCase {
         await until("the sheet") { store.cleanUp.phase == .list }
         XCTAssertEqual([cli.count("clean"), cli.count("--apply"), cli.count("--to-trash")], [1, 0, 0])
 
+        store.cleanUp.saw()
         store.cleanUp.toggle("Build files@Xcode")
         store.confirmCleanUp()
         store.confirmCleanUp()
@@ -79,6 +87,7 @@ final class CleanUpStoreTests: XCTestCase {
         cli.answer("clean", nth: 0, try answer())
         await until("the sheet") { store.cleanUp.phase == .list }
         store.setCleanUpWay(.remove)
+        store.cleanUp.saw()
         store.confirmCleanUp()
         await until("the run") { self.cli.count("--apply", "--to-trash") == 1 }
         cli.answer("--apply", nth: 0, exit: 3, "")
@@ -108,6 +117,7 @@ final class CleanUpStoreTests: XCTestCase {
         XCTAssertTrue(store.mayQuit(), "a check changes nothing, and it ends with the app")
         cli.answer("clean", nth: 0, try answer())
         await store.cleanTask?.value
+        store.cleanUp.saw()
         store.confirmCleanUp()
         await until("the run") { self.cli.count("--apply") == 1 }
         XCTAssertFalse(store.mayQuit())
@@ -145,13 +155,99 @@ final class CleanUpStoreTests: XCTestCase {
         XCTAssertEqual(CleanUpRow(row: row("", by: "3 copies"), logos: logos, isOpen: true).opens, "Hide the 3 folders of Test copies of projects")
     }
 
-    /// The whole list with long reasons: no part is pressed together.
-    func testALongListKeepsItsHeight() throws {
-        let store = try StateFixture.all(in: Samples.folder).first { $0.name == "clean-list" }?.store()
-        let view = CleanUpSheetView(store: try XCTUnwrap(store))
-        let host = NSHostingController(rootView: view), all = host.sizeThatFits(in: CGSize(width: 520, height: 10_000)).height
-        XCTAssertEqual(all, 700, accuracy: 60, "the board has 705")
-        XCTAssertLessThan(host.sizeThatFits(in: CGSize(width: 520, height: 10_000)).height, CleanUpSheetView.room + 320)
+    /// The sheet in a window that nobody sees, as macOS holds it: it keeps its size until the content asks for another one.
+    private func sheet(_ store: HostStore, room: CGFloat) -> (NSWindow, () -> (sheet: CGFloat, list: CGFloat, rows: CGFloat)) {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: CleanUpSheetView(store: store, room: room)))
+        func scroll(_ view: NSView) -> NSScrollView? { view as? NSScrollView ?? view.subviews.lazy.compactMap(scroll).first }
+        return (window, {
+            for _ in 0 ..< 5 { RunLoop.main.run(until: Date() + 0.02); window.layoutIfNeeded() }
+            let content = window.contentView!, list = scroll(content)
+            return (content.frame.height, list?.frame.height ?? 0, list?.documentView?.frame.height ?? 0)
+        })
+    }
+
+    /// `count` things that can go, and one that stays with so many reasons.
+    private func many(_ count: Int, reasons: Int) throws -> [String: Any] {
+        func thing(_ id: String) -> [String: Any] { ["id": id, "name": "Test copies of projects", "by": "job", "copies": true, "next": "The next run of Site check takes longer"] }
+        func folder(_ id: String, _ index: Int, _ state: String) -> [String: Any] { ["thing": id, "path": "/Users/noa/\(id)/\(index)", "bytes": 2_000_000_000, "used": 1_797_325_200, "state": state] }
+        let stays = (0 ..< 2 * reasons).map { folder("stays", $0, ["open", "git", "env", "unsure"][$0 / 2]) }
+        return ["things": (0 ..< count).map { thing("t\($0)") } + [thing("stays")], "folders": (0 ..< count).map { folder("t\($0)", 0, "ready") } + stays]
+    }
+
+    /// The smallest window of the app is 620 points high, and the sheet leaves 40 of them.
+    func testTheSheetGrowsWithItsContent() throws {
+        for room in [580, 1200] as [CGFloat] {
+            for (count, reasons) in [(2, 1), (2, 4), (60, 1), (60, 4)] {
+                let store = try store(), what = "\(count) rows, \(reasons) reasons, room \(room)", list = try many(count, reasons: reasons)
+                func answered(_ state: String? = nil) throws -> CLIClean {
+                    var list = list
+                    if let state { list["folders"] = (list["folders"] as? [[String: Any]])?.map { $0["state"] as? String == "ready" ? $0.merging(["state": state]) { $1 } : $0 } }
+                    return try JSONDecoder().decode(CLIClean.self, from: Data(answer(list.merging(["ended": state != nil]) { $1 }).utf8))
+                }
+                _ = store.cleanUp.open(.remove)
+                let (window, size) = sheet(store, room: room), reading = size()
+                XCTAssertLessThan(reading.sheet, 200, what)
+                store.cleanUp.listed(.success(try answered()))
+                var before = reading.sheet
+                for phase in ["list", "working", "result"] {
+                    if phase == "working" { XCTAssertNotNil(store.cleanUp.confirm(), "\(what): its rows were seen") }
+                    if phase == "result" { store.cleanUp.ended(try answered("removed"), error: nil) }
+                    let now = size(), rest = now.sheet - now.list
+                    XCTAssertGreaterThanOrEqual(now.list, min(now.rows, 100), "\(what), \(phase): rows can be seen")
+                    XCTAssertEqual(now.sheet, min(rest + now.rows, room), accuracy: 1, "\(what), \(phase): as high as its content, up to the window")
+                    XCTAssertGreaterThan(rest, 100, "\(what), \(phase): the title and the buttons have their room")
+                    XCTAssertGreaterThan(now.rows, CGFloat(count) * 44, "\(what), \(phase): no row is pressed together")
+                    if phase == "list" { XCTAssertGreaterThan(now.sheet, before + 100, what) }
+                    before = now.sheet
+                }
+                XCTAssertFalse(window.isVisible)
+            }
+        }
+    }
+
+    /// Without a row on the screen the button does nothing, whatever the reason.
+    func testNothingGoesBeforeARowIsSeen() async throws {
+        let store = try store()
+        _ = store.cleanUp.open(.remove)
+        let (_, size) = sheet(store, room: 130)
+        store.cleanUp.listed(.success(try JSONDecoder().decode(CLIClean.self, from: Data(answer().utf8))))
+        XCTAssertLessThan(size().list, 20, "this window has no room for a row")
+        XCTAssertFalse(store.cleanUp.isSeen)
+        store.confirmCleanUp()
+        XCTAssertEqual(store.cleanUp.phase, .list)
+        XCTAssertEqual(cli.count("--apply"), 0)
+    }
+
+    /// The board has 705 points.
+    func testTheListIsAsHighAsItsBoard() throws {
+        let store = try XCTUnwrap(StateFixture.all(in: Samples.folder).first { $0.name == "clean-list" }).store()
+        XCTAssertEqual(sheet(store, room: 1200).1().sheet, 705, accuracy: 30)
+    }
+
+    /// A helper that does not react to Stop, as one that was held with kill -STOP.
+    func testQuitDoesNotWaitForAStuckHelper() async throws {
+        let store = try store()
+        var quits = 0
+        (store.quitNow, store.quitLimit) = ({ quits += 1 }, 1)
+        store.openCleanUp()
+        await until("the list") { self.cli.count("clean") == 1 }
+        cli.answer("clean", nth: 0, try answer())
+        await store.cleanTask?.value
+        store.cleanUp.saw()
+        store.cleanRunner = { Stuck(stop: $0) }
+        store.confirmCleanUp()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        store.stopCleanUp()
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertEqual(store.cleanUp.phase, .working, "Stop alone gives the folder all its time")
+        let start = Date()
+        XCTAssertFalse(store.mayQuit())
+        try await Task.sleep(nanoseconds: 600_000_000)
+        XCTAssertFalse(store.mayQuit())
+        XCTAssertEqual(quits, 0)
+        await until("the end") { quits == 1 }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 10, "it needs 30 seconds by itself")
+        XCTAssertNotEqual(store.cleanUp.phase, .working)
     }
 
     func testTheWayIsKept() throws {

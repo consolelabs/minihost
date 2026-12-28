@@ -108,6 +108,8 @@ final class HostStore: ObservableObject {
     var cleanStop: CommandStop?
     var cleanTask: Task<Void, Never>?
     var quitNow: () -> Void = { NSApp.reply(toApplicationShouldTerminate: true) }
+    /// So many seconds the app waits after Quit. Then it ends the command, and the next list shows what is left.
+    var quitLimit: TimeInterval = 60
     /// The folder that is on its way out gets its time after a Stop. Only then the command is killed.
     var cleanRunner: (CommandStop) -> CommandRunning = { SystemProcessRunner(grace: 1800, stop: $0) }
     func cleaner(_ stop: CommandStop) -> MinihostCLIClient { MinihostCLIClient(binaryPath: client.binaryPath, configPath: client.configPath, home: client.home, runner: cleanRunner(stop)) }

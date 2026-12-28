@@ -159,7 +159,7 @@ public struct MinihostCLIClient: Sendable {
     /// The one measurement of a day. The CLI gives each place 60 seconds, or up to 8 minutes after a try that was too short, takes them one after the other, and ends when this app is gone.
     public func measureStorage() -> Result<CLIResponse<CLIStorageReport>, CLIError> { runJSON(["storage", "measure", "--json"], timeout: 2 * 3600) }
 
-    /// The list of Clean Up. It checks each folder and changes none. A large Mac needs some minutes.
+    /// The list of Clean Up. It checks each folder, and changes none but those that a broken run left on their way out. A large Mac needs some minutes.
     public func listClean(_ way: CleanUpWay) -> Result<CLIClean, CLIError> {
         runJSON(["storage", "clean", "--json"] + (way == .trash ? ["--to-trash"] : []), timeout: 3600).map { (answer: CLIResponse<CLIClean>) in answer.value }
     }

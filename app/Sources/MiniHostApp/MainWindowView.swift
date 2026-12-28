@@ -4,6 +4,7 @@ import SwiftUI
 struct MainWindowView: View {
     @ObservedObject var store: HostStore
     @Environment(\.colorScheme) private var scheme
+    @State private var height: CGFloat = 620
 
     var body: some View {
         // The pages about the home are drawn in light only, with the window around them.
@@ -36,6 +37,7 @@ struct MainWindowView: View {
         .onDisappear { store.look(.closed) }
         .onChange(of: homeWindow) { store.look(homeWindow) }
         .ignoresSafeArea(.container, edges: .top)
+        .onGeometryChange(for: CGFloat.self) { (space: GeometryProxy) in space.size.height } action: { height = $0 }
         .navigationTitle(store.selectedSection.title)
         .sheet(isPresented: Binding(get: { store.applyFlow.isOpen }, set: { if !$0 { store.applyFlow.cancel() } })) {
             ApplyConfirmSheetView(store: store)
@@ -44,7 +46,7 @@ struct MainWindowView: View {
             RollbackConfirmSheetView(store: store)
         }
         .sheet(isPresented: Binding(get: { store.cleanUp.isOpen }, set: { if !$0 { store.closeCleanUp() } })) {
-            CleanUpSheetView(store: store)
+            CleanUpSheetView(store: store, room: height - 40)
         }
         .sheet(item: Binding(
             get: { store.pendingJobRun },
