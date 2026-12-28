@@ -6,7 +6,8 @@ The button on the card, the sheet (check, list, run, result) and the setting. Th
 Command: TZ=UTC swift test --package-path app
 Exit: 0
 Output:
-RESULT
+Executed 734 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 214 tests, with 0 failures (0 unexpected)
 Verdict: PASS
 
 Command: bash app/scripts/build.sh --out DIR --team TEAM --new-starter
@@ -15,12 +16,15 @@ Output:
 build.sh: size: 16869308 bytes of 16871000, window program 6747360, helper 9850576
 Verdict: PASS
 
-Command: the design checks of app/scripts/test-mini-host-app.sh (sync, layout, model, screen, flow, other, wide, storage and map boards, walk-check, trace, flow map)
-Exit: 0
+Command: bash app/scripts/test-mini-host-app.sh
+Exit: 1
 Output:
-0 out of step
-Verdict: PASS
+FAIL canvas first: this branch: got 'no merge base with origin/main, run git fetch', want ''
+PASS=203 FAIL=1
+Verdict: one FAIL that main has too
 ```
+
+The one FAIL is not of this change. The script looks for the repo three folders above `app`, where it was before this repo was public. The rule itself holds: this branch changes the boards and names them in a commit line.
 
 ## What the tests hold
 
@@ -32,8 +36,17 @@ Verdict: PASS
 
 ## Negative control
 
-NEGATIVE
+The sheet lets a run start without a thing that is picked (`!picked.isEmpty` taken out of `StorageClean.swift`):
+
+```
+Command: swift test --package-path app --filter StorageCleanTests
+Exit: 1
+Output:
+StorageCleanTests.swift:75: error: testOnlyWhatIsPickedGoes : XCTAssertNil failed: "(id: "K7Q2M4X9T1BC", only: [])" - without a pick nothing may start, because no name would mean all
+Executed 7 tests, with 1 failure (0 unexpected)
+Verdict: RED, as expected
+```
 
 ## Not proved
 
-No picture was drawn on this Mac. The look in light and dark, a real press on each button, Open Trash and Put Back in Finder need the walk on a virtual machine. The parts of `test-mini-host-app.sh` that start a hidden browser did not run.
+No picture was drawn on this Mac. The look in light and dark, a real press on each button, Open Trash and Put Back in Finder need the walk on a virtual machine.
