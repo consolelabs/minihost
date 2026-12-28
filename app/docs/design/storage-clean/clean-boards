@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Boards for "Clean Up" in the card Storage on Setup: the card, the list, working, done, partly done, nothing to clean. Drawn, not in the app yet.
+
+    ./clean-boards        writes the boards and canvas.json into this folder
+
+The card, its parts and its numbers come from ../storage/storage-options, the sheet from ../screen-boards. The rules behind the screens: RULES.md.
+All names and numbers belong to the made-up home of Noa. The asserts below keep them adding up from one board to the next.
+"""
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from load_script import load
+
+so = load("storage_options", HERE.parent / "storage" / "storage-options")
+wb, sb = so.wb, so.sb
+esc, btn, state, ic = so.esc, so.btn, so.state, sb.ic
+
+CSS = """
+.over{width:552px;padding:16px;background:color-mix(in srgb,var(--i1) 22%,var(--win))}
+.sheet.clean{width:520px;gap:0;padding:20px 20px 16px;box-shadow:0 0 0 .5px var(--cb),0 14px 36px rgba(0,0,0,.2)}
+.clean h2{font-weight:600;padding:0 12px}.clean h2+p{font-size:12.5px;line-height:1.45;color:var(--i2);padding:2px 12px 14px}
+.sheet.clean .cd{margin:0 0 14px}.clean .sh .far{color:var(--i3);font-weight:400;font-variant-numeric:tabular-nums}
+.clean .gr{align-items:center;padding:7px 12px 8px}.clean .gr .n small{white-space:normal}.clean .gr .n u{text-decoration:none;color:var(--i3);margin-left:7px;font-size:12px}
+.clean .ticks .gr+.gr:before{left:76px}.clean .gr .s{margin-left:0}.clean .v .s{width:69px!important}.clean .gr.one{padding:3px 12px 4px}
+.tk{width:16px;height:16px;border-radius:4.500px;background:var(--fil);color:#fff;display:grid;place-items:center;flex:none}.tk .ic{stroke-width:2}.tk.no{background:none}
+.clean .hint{font-size:12px;line-height:1.45;color:var(--i3);padding:0 12px 14px}
+.clean .acts{align-items:center;padding-top:2px}.clean .acts .b{height:30px;padding:0 14px}
+.clean .go2,.clean .fill{margin:0 12px 7px}.clean .legend{display:flex;gap:16px;padding:0 12px 16px;font-size:12px;color:var(--i3)}.legend .far{margin-left:auto}
+.gain{background:var(--okd)}
+.nx.first{margin:6px 4px 4px;padding:10px 8px 12px}.nx .row{display:flex;gap:8px}.nx.quiet{display:flex;align-items:center;gap:16px}.nx.quiet>div{flex:1}.nx.quiet p{margin-bottom:0}
+"""
+AGAIN_TEXT = "Programs make all of it again when they need it"
+
+# name, who or how many, sign, what happens the next time it is needed, GB
+READY = (("Test copies of projects", "12 copies \u203a", "job", "The next run of Site check takes longer", 55),
+         ("Build files", "Xcode", "app", "The next build takes longer", 9),
+         ("Downloads of Homebrew", "", "brew", "It downloads again what it needs", 4),
+         ("JavaScript packages", "npm", "app", "The next install downloads them again", 3))
+BUSY = (("Test copies of projects", "2 copies", "job", "One is open now, and one was used at 06:10", 9),
+        ("Work folders", "Helper", "bot", "Open now. An idle session counts too", 48),
+        ("Browsers for tests", "Playwright", "app", "Not all of it could be checked, so it counts as in use", 2))
+LATE = 5   # one test copy that was opened after the list was made
+HELD = 5   # the list says more than the disk gains
+NPM = READY[3][4]
+SUM = sum(r[4] for r in READY)
+GONE = SUM - LATE
+FREED = GONE - HELD
+STAYS = ((BUSY[0][0], "3 copies", "job", "One of them was opened after you saw the list", BUSY[0][4] + LATE), *BUSY[1:])
+STAY = sum(r[4] for r in STAYS)
+REMOVED = tuple((r[0], r[1] if i else "11 copies", r[2], "", r[4] - (0 if i else LATE)) for i, r in enumerate(READY))
+assert SUM == 71 and READY[0][4] + BUSY[0][4] == so.COPIES[4] and BUSY[1][4] == so.WORK[4] and all(r[4] < 12 for r in (*READY[1:], BUSY[2]))
+assert sum(r[4] for r in REMOVED) == GONE
+
+
+def full(free):
+    return round(100 * (so.DISK - free) / so.DISK)
+
+
+assert full(so.FREE) == 91 and full(so.FREE + FREED) == 85
+
+
+# ---------- parts
+def sign(who):
+    return f'<span class="ho">{wb.app("brew", 28)}</span>' if who == "brew" else so.sign(who)
+
+
+def thing(row, right="", tick=False):
+    name, by, who, words, gb = row
+    box = f'<span class="tk">{ic("check", 11)}</span>' if tick else '<span class="tk no"></span>' if tick is None else ""   # None: it keeps the column, and has nothing to press
+    return f'<div class="gr{"" if words else " one"}">{box}{sign(who)}<span class="n">{esc(name)}{f"<u>{esc(by)}</u>" if by else ""}{f"<small>{esc(words)}</small>" if words else ""}</span><span class="v">{right or f"{gb} GB"}</span></div>'
+
+
+def head(title, right=""):
+    return f'<div class="sh">{esc(title)}<span class="far">{esc(right)}</span></div>'
+
+
+def sheet(title, words, *parts, buttons):
+    return f'<div class="sheet clean"><h2>{esc(title)}</h2><p>{esc(words)}</p>{"".join(parts)}<div class="acts">{buttons}</div></div>'
+
+
+def hint(words):
+    return f'<p class="hint">{esc(words)}</p>'
+
+
+def over(sheet_):
+    return f'<div class="mh light wide over">{sheet_}</div>'
+
+
+def gain(freed):
+    """The whole disk: what is used, what this run freed, what was free before"""
+    parts = [("rest", so.DISK - so.FREE - freed), ("gain", freed), ("free", so.FREE)]
+    bar = "".join(f'<i class="{k}" style="flex:{gb} 0 0"></i>' for k, gb in parts if gb)
+    names = so.mark("rest", "Used") + (so.mark("gain", "Freed now") if freed else "") + so.mark("free", "Free before" if freed else "Free")
+    return f'<div class="fill">{bar}</div><div class="legend">{names}<span class="far">{full(so.FREE + freed)}% full</span></div>'
+
+
+# ---------- the card
+def quiet(title, words, button):
+    """The same box with nothing to do in it: smaller, the button at the right"""
+    return f'<div class="nx first quiet"><div><b>{esc(title)}</b><p>{esc(words)}</p></div>{button}</div>'
+
+
+def box(title, words, *buttons):
+    return f'<div class="nx first"><b>{esc(title)}</b><p>{esc(words)}</p><div class="row">{"".join(buttons)}</div></div>'
+
+
+def card(free, lead, step, groups, rest, smaller=23):
+    assert free + rest + so.UNREAD + sum(g[4] for g in groups) == so.DISK
+    kinds = {k: sorted((g for g in groups if g[3] == k), key=lambda g: -g[4]) for k in so.KINDS}
+    sizes = [(k, g[4]) for k in so.KINDS for g in kinds[k]] + [("rest", rest), ("unread", so.UNREAD), ("free", free)]
+    parts = [so.part(so.mark(k), "", step if k == "again" else "", *(so.group(g, kind=False) for g in kinds[k]), right=f"{sum(g[4] for g in kinds[k])} GB") for k in so.KINDS]
+    others = so.line("rest", f"macOS and {smaller} smaller groups", [so.bit("Each group is under 12 GB")], f"{rest} GB", so.grew(rest - so.REST or 1))
+    return so.card(f"Internal SSD, {full(free)}% full", so.lead(f"{free} GB free of {so.DISK} GB", lead), so.filled(*sizes), *parts,
+                   so.part(so.mark("rest", "All the rest"), "", others), so.part(so.mark("unread", "Gets more time tonight"), "", so.unread())).replace("+-", "-")
+
+
+def ready():
+    step = box(f"{SUM} GB can be cleaned now", f"12 test copies that nobody uses, and 3 smaller things. {AGAIN_TEXT}.", btn("Clean Up\u2026", None, "p"), btn("Show in Finder"))
+    return card(so.FREE, "38 GB less than yesterday, 51 GB less than 7 days ago.", step, so.GROUPS, so.REST)
+
+
+def nothing():
+    """The card after the run of done(): what is left of the green part is in use"""
+    left = READY[0][4] - LATE
+    groups = ((*so.COPIES[:4], so.COPIES[4] - left, -left, "3 of 3 in use"), *((*g[:5], 0, g[6]) for g in so.GROUPS[1:]))
+    rest = so.REST - sum(r[4] for r in READY[1:]) + HELD
+    assert left + so.REST - rest == FREED   # what the rows lost is what the disk gained
+    step = quiet("Nothing to clean right now", "All of this is in use. It can be cleaned when Site check and Helper are done with it.", btn("Check Again"))
+    return card(so.FREE + FREED, f"{FREED} GB more than yesterday, 10 GB more than 7 days ago.", step, groups, rest, smaller=20)
+
+
+# ---------- the sheet
+def review():
+    return sheet("Clean up", "Programs make all of it again. Uncheck what you want to keep.",
+                 head("Ready to clean", f"4 of 4, {SUM} GB"), sb.cd(*(thing(r, tick=True) for r in READY), cls="ticks"),
+                 head("Stays, because it is in use", f"{sum(r[4] for r in BUSY)} GB"), sb.cd(*(thing(r, tick=None) for r in BUSY), cls="ticks"),
+                 hint("Clean Up removes it at once, not into the Trash. Photos, session logs and AI models are never on this list."),
+                 buttons=btn("Cancel") + btn(f"Clean Up {SUM} GB", None, "p"))
+
+
+def working():
+    copies = (READY[0][0], "11 copies", "job", "1 more came into use, so it stays", 0)
+    return sheet("Cleaning up", "You can keep working. Each folder is checked once more before it goes.",
+                 '<div class="go2"><i style="width:80%"></i></div><div class="legend">12 of 15 folders done</div>',
+                 sb.cd(thing(copies, state("Removed", "")), thing(READY[1], state("Removing", "run")), *(thing(r, state("Waiting", "mute")) for r in READY[2:])),
+                 hint("Stop finishes the folder it is at. All the others stay as they are."), buttons=btn("Stop"))
+
+
+def free_now(freed):
+    return f"{so.FREE + freed} GB of {so.DISK} GB are free now, measured on the disk. Before it was {so.FREE} GB."
+
+
+def done():
+    return sheet(f"{FREED} GB freed", free_now(FREED), gain(FREED),
+                 head("Removed", f"{GONE} GB in the list"), sb.cd(*map(thing, REMOVED)),
+                 hint("The disk can gain less than the list says: copies can share files, and a Time Machine snapshot can keep some for about a day."),
+                 head("Left alone", f"{STAY} GB"), sb.cd(*map(thing, STAYS)), buttons=btn("Done", None, "p"))
+
+
+def done_trash():
+    """The other way: into the Trash. Nothing is free until the person empties it"""
+    return sheet(f"{GONE} GB moved to the Trash", f"{so.FREE} GB are free, the same as before. The space comes back when you empty the Trash.", gain(0),
+                 head("In the Trash", f"{GONE} GB"), sb.cd(*map(thing, REMOVED)),
+                 hint("Finder can put a folder back. Mini Host never empties the Trash."),
+                 head("Left alone", f"{STAY} GB"), sb.cd(*map(thing, STAYS)), buttons=btn("Open Trash") + btn("Done", None, "p"))
+
+
+def partly():
+    freed = FREED - NPM
+    kept = (*READY[3][:3], "macOS did not allow it. Nothing in it changed", NPM)
+    return sheet(f"{freed} GB freed, 1 thing is left", free_now(freed), gain(freed),
+                 head("Not removed", f"{NPM} GB"), sb.cd(thing(kept, btn("Show in Finder"))),
+                 hint("Next: remove it in Finder, which can ask for your password. Or leave it there, all works as before."),
+                 head("Removed", f"{GONE - NPM} GB in the list"), sb.cd(*map(thing, REMOVED[:3])),
+                 head("Left alone, because it is in use", f"{STAY} GB"), sb.cd(thing(("Test copies, work folders and browsers", "", "rest", "They can be cleaned when nobody uses them", STAY), " ")),
+                 buttons=btn("Done", None, "p"))
+
+
+def in_window(card_, sheet_):
+    page = wb.frame("setup", "Setup", "The disk needs a look. Checked 07:50", "", sb.sh("This Mac") + card_, key="storage")
+    end = page.rindex("</div>")
+    return f'{page[:end]}<div class="veil">{sheet_}</div>{page[end:]}'
+
+
+def phone(card_):
+    return f'<div class="mh light wide phone" style="width:552px;padding-bottom:0">{sb.sh("Setup, This Mac")}{card_}</div>'
+
+
+BOARDS = {"Card": phone(ready()), "Review": over(review()), "Working": over(working()), "DoneA": over(done()), "DoneB": over(done_trash()), "Partly": over(partly()), "Nothing": phone(nothing()),
+          "WindowReview": in_window(ready(), review())}
+
+
+def main():
+    boards = {}
+    for name, body in BOARDS.items():
+        w, h = (1060, 720) if name.startswith("Window") else (552, 1100)
+        page = sb.PAGE.format(title=f"Clean up: {name}", css=wb.page_css(body) + so.CSS + CSS, body=body, w=w, h=h).replace(".mh{--win:0}", so.TOKENS)
+        assert "\u2014" not in page and "\u2013" not in page, name
+        (HERE / f"{name}.dc.html").write_text(page)
+        boards[f"{name}.dc.html"] = {"title": name, "w": w, "h": h}
+    (HERE / "canvas.json").write_text(json.dumps({"boards": boards, "order": list(boards)}, indent=1) + "\n")
+
+
+if __name__ == "__main__":
+    main()
