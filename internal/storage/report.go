@@ -87,8 +87,9 @@ func (e Env) openFolders(ctx context.Context) (all []string, ok bool) {
 	// -b: it asks the kernel only about programs and touches no file. It ends with 1 for a program that ended meanwhile.
 	// In another language than UTF-8 it writes each letter with an accent as bytes.
 	res := e.Run(ctx, "/usr/bin/env", "LC_ALL=en_US.UTF-8", "/usr/sbin/lsof", "-b", "-w", "-n", "-P", "-u", strconv.Itoa(os.Getuid()), "-Fn")
-	home, disk := plain(e.Home), "" // lsof writes the home folder as the disk does
-	for _, name := range strings.Split(strings.Trim(e.Home, "/"), "/") {
+	home, disk := plain(e.Home), "" // lsof writes the home folder as the disk does, and behind each link
+	real, _ := filepath.EvalSymlinks(e.Home)
+	for _, name := range strings.Split(strings.Trim(real, "/"), "/") {
 		disk += "/" + name
 		if fi, err := os.Lstat(disk); err == nil {
 			disk = onDisk(disk, fi)

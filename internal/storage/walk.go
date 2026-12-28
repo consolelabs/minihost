@@ -14,16 +14,20 @@ import (
 	"github.com/consolelabs/minihost/internal/probe"
 )
 
+// id is what a folder is, whatever its path says.
+type id struct{ dev, ino uint64 }
+
 type stat struct {
-	dev, ino, links uint64
-	bytes, read     int64 // on the disk, and when it was last read
-	isAway          bool  // it lies only in iCloud
+	id
+	links       uint64
+	bytes, read int64 // on the disk, and when it was last read
+	isAway      bool  // it lies only in iCloud
 }
 
 func statOf(fi fs.FileInfo) (s stat, ok bool) {
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	if ok {
-		s = stat{dev: uint64(st.Dev), ino: st.Ino, links: uint64(st.Nlink), bytes: st.Blocks * 512}
+		s = stat{id: id{uint64(st.Dev), st.Ino}, links: uint64(st.Nlink), bytes: st.Blocks * 512}
 		s.read, s.isAway = more(st)
 	}
 	return s, ok
@@ -47,8 +51,10 @@ type Part struct {
 	Holds bool   `json:"holds,omitempty"` // another place lies in it, or something that was not seen
 }
 
-func (e Env) denied(err error) string {
-	if e.FullAccess || errors.Is(err, syscall.EACCES) {
+func (e Env) why(err error) string {
+	if !errors.Is(err, fs.ErrPermission) {
+		return NoAnswer
+	} else if e.FullAccess || errors.Is(err, syscall.EACCES) {
 		return IsClosed
 	}
 	return NoAccess
@@ -66,45 +72,46 @@ type found struct {
 	why   string
 }
 
-// look finds the folder without a step through a link. ok is false when there is none on this disk.
+// pass is the one door: no folder is opened before it said yes, and it knows only what Lstat says. It gives the path to go on with, because
+// the rules for names need the home folder as e.Home.
+func (e Env) pass(path string, is id) (string, bool) {
+	if is == e.self {
+		return e.Home, true
+	}
+	return path, e.FullAccess || !e.closed[is] && !isGuarded(path, e.Home)
+}
+
+// look goes to the folder name by name, and not through a link. ok is false when there is none on this disk.
 func (e Env) look(path string, dev uint64, isMine bool) (r root, why string, ok bool) {
 	path = filepath.Clean(probe.ExpandPath(path, e.Home))
-	if !e.FullAccess && isGuarded(path, e.Home) {
-		if isGuarded(filepath.Dir(path), e.Home) {
-			return root{path: path}, NoAccess, isMine // else the folder around it says it already
-		}
-		// The names in the folder above say if it is there, and nothing in it is touched.
-		names, _ := os.ReadDir(filepath.Dir(path))
-		for _, n := range names {
-			if strings.EqualFold(n.Name(), filepath.Base(path)) {
-				return root{path: path}, NoAccess, true
-			}
-		}
-		return r, "", false
+	if !e.FullAccess && isLibrary(path) {
+		return root{path: path}, NoAccess, isMine
 	}
 	at := "/"
-	if strings.HasPrefix(path, e.Home+"/") {
+	if strings.HasPrefix(path+"/", e.Home+"/") {
 		at = e.Home // a link above the home folder is not of this person
 	}
-	home, _ := os.Stat(e.Home)
-	var fi fs.FileInfo
-	for _, name := range strings.Split(strings.Trim(strings.TrimPrefix(path, at), "/"), "/") {
-		at = filepath.Join(at, name)
-		if !e.FullAccess && isGuarded(at, e.Home) { // the settings wrote the home folder in another way
-			return root{path: path}, NoAccess, true
+	fi, err := os.Stat(at)
+	names := strings.FieldsFunc(strings.TrimPrefix(path, at), func(c rune) bool { return c == '/' })
+	for i := 0; err == nil && i < len(names); i++ {
+		at = filepath.Join(at, names[i])
+		if fi, err = os.Lstat(at); err != nil {
+			continue
 		}
-		var err error
-		if fi, err = os.Lstat(at); errors.Is(err, fs.ErrPermission) {
-			return root{path: path}, e.denied(err), true
-		} else if err != nil {
-			return r, "", false
+		s, _ := statOf(fi)
+		if s.dev == dev { // the folder around it passed
+			at = onDisk(at, fi)
 		}
-		if fi.Mode()&fs.ModeSymlink != 0 {
+		if at, ok = e.pass(at, s.id); !ok {
+			return root{path: path}, NoAccess, isMine || i == len(names)-1 // else the folder around it says it already
+		} else if fi.Mode()&fs.ModeSymlink != 0 {
 			return root{path: path}, IsLink, true
 		}
-		if at = onDisk(at, fi); home != nil && os.SameFile(home, fi) {
-			at = e.Home // the guarded folders are known by this name
-		}
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return r, "", false
+	} else if err != nil {
+		return root{path: path}, e.why(err), true
 	}
 	s, isRead := statOf(fi)
 	if !isRead || !fi.IsDir() || s.dev != dev {
@@ -177,8 +184,9 @@ type walker struct {
 	seen   map[uint64]bool // files with more than one name count once, also in two places
 }
 
-func (w *walker) skips(path string, s stat) bool {
-	return s.dev != w.dev || s.isAway || w.others[s.ino] || !w.env.FullAccess && isGuarded(path, w.env.Home)
+func (w *walker) enters(path string, s stat) (string, bool) {
+	path, ok := w.env.pass(path, s.id)
+	return path, ok && s.dev == w.dev && !s.isAway && !w.others[s.ino]
 }
 
 func (w *walker) add(ctx context.Context, dir string) (Part, error) {
@@ -207,9 +215,9 @@ func (w *walker) add(ctx context.Context, dir string) (Part, error) {
 				p.Holds = true
 				continue
 			}
-			s, ok := statOf(fi)
-			path := at + "/" + e.Name()
-			if !ok || w.skips(path, s) {
+			s, _ := statOf(fi)
+			path, ok := w.enters(at+"/"+e.Name(), s)
+			if !ok {
 				p.Holds = true
 				continue
 			}
@@ -243,12 +251,13 @@ func (w *walker) parts(ctx context.Context, dir string, levels int) ([]Part, err
 	}
 	all := []Part{}
 	for _, e := range list {
-		path := dir + "/" + e.Name()
 		fi, err := e.Info()
 		if err != nil || !fi.IsDir() {
 			continue
 		}
-		if s, ok := statOf(fi); !ok || w.skips(path, s) {
+		s, _ := statOf(fi)
+		path, ok := w.enters(dir+"/"+e.Name(), s)
+		if !ok {
 			continue
 		}
 		ps, err := w.parts(ctx, path, levels-1)

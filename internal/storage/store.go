@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"time"
 
@@ -22,7 +23,7 @@ const (
 	maxTimes = 8 // so many times the Limit is the longest that a place gets
 )
 
-// Env is all that this package touches. Tests give a small one.
+// Env is all that this package touches. New makes it.
 type Env struct {
 	Home       string
 	Now        func() time.Time
@@ -32,6 +33,19 @@ type Env struct {
 	FullAccess bool
 	Limit      time.Duration // for each place at its first try, see plan
 	Places     []Place
+
+	self   id          // the home folder
+	closed map[id]bool // the guarded folders
+}
+
+// New gives the Env of a home folder, which the environment can write in many ways.
+func New(home string, run func(ctx context.Context, name string, args ...string) probe.CmdResult) (Env, error) {
+	const disk = "/System/Volumes/Data" // where macOS keeps all that is not macOS
+	home = filepath.Clean(home)
+	if !filepath.IsAbs(home) || home == "/" || strings.HasPrefix(home, "/.") { // /.nofollow and /.vol are other ways to a file
+		return Env{}, errors.New("the home folder of this user is not known")
+	}
+	return Env{Home: home, Now: time.Now, Run: run, Disk: disk, Space: func() (int64, int64, error) { return Space(disk) }, Limit: time.Minute}, nil
 }
 
 // Space reads the size of the disk with this folder, and what is free on it.
@@ -172,6 +186,9 @@ func (e Env) Measure(ctx context.Context) error {
 		return errors.New("the inside disk cannot be read")
 	}
 	disk, _ := statOf(fi)
+	if err := e.know(); err != nil {
+		return err
+	}
 	all, today := e.find(disk.dev), dayOf(e.Now())
 	total, left, err := e.Space()
 	if err != nil {
@@ -237,10 +254,8 @@ func (e Env) measure(ctx context.Context, f found, dev uint64, others, seen map[
 		parts, err := w.parts(ctx, r.path, f.Copies)
 		if ctx.Err() != nil {
 			return nil, NoTime
-		} else if errors.Is(err, fs.ErrPermission) {
-			return nil, e.denied(err)
 		} else if err != nil {
-			return nil, NoAnswer
+			return nil, e.why(err)
 		}
 		all = append(all, parts...)
 	}

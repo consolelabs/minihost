@@ -134,17 +134,34 @@ func Places(cfg *config.Config) (all []Place) {
 	return all
 }
 
-// guarded are the folders for which macOS asks the person, or that it closes to a program without Full Disk Access. All in small letters.
+// guarded are the folders for which macOS asks the person, or that it closes to a program without Full Disk Access.
 var guarded = []string{
-	"desktop", "documents", "downloads", "pictures", "movies", "music", ".trash",
-	"library/accounts", "library/application support/addressbook", "library/application support/callhistorydb",
-	"library/application support/callhistorytransactions", "library/application support/clouddocs", "library/application support/fileprovider",
-	"library/application support/knowledge", "library/application support/mobilesync", "library/assistant", "library/autosave information",
-	"library/biome", "library/calendars", "library/cloudstorage", "library/containermanager", "library/containers", "library/cookies",
-	"library/daemon containers", "library/duetexpertcenter", "library/group containers", "library/homekit", "library/identityservices",
-	"library/intelligenceplatform", "library/mail", "library/messages", "library/metadata", "library/mobile documents",
-	"library/personalizationportrait", "library/photos", "library/reminders", "library/safari", "library/sharing", "library/statuskit",
-	"library/suggestions", "library/trial", "library/weather",
+	"Desktop", "Documents", "Downloads", "Pictures", "Movies", "Music", ".Trash",
+	"Library/Accounts", "Library/Application Support/AddressBook", "Library/Application Support/CallHistoryDB",
+	"Library/Application Support/CallHistoryTransactions", "Library/Application Support/CloudDocs", "Library/Application Support/FileProvider",
+	"Library/Application Support/Knowledge", "Library/Application Support/MobileSync", "Library/Assistant", "Library/Autosave Information",
+	"Library/Biome", "Library/Calendars", "Library/CloudStorage", "Library/ContainerManager", "Library/Containers", "Library/Cookies",
+	"Library/Daemon Containers", "Library/DuetExpertCenter", "Library/Group Containers", "Library/HomeKit", "Library/IdentityServices",
+	"Library/IntelligencePlatform", "Library/Mail", "Library/Messages", "Library/Metadata", "Library/Mobile Documents",
+	"Library/PersonalizationPortrait", "Library/Photos", "Library/Reminders", "Library/Safari", "Library/Sharing", "Library/StatusKit",
+	"Library/Suggestions", "Library/Trial", "Library/Weather",
+}
+
+// know takes what the home folder and each guarded folder are, so no way to write a path gets around the guard.
+func (e *Env) know() error {
+	fi, err := os.Stat(e.Home)
+	if err != nil {
+		return errors.New("the home folder cannot be read")
+	}
+	s, _ := statOf(fi)
+	e.self, e.closed = s.id, map[id]bool{}
+	for _, name := range guarded {
+		if fi, err := os.Stat(filepath.Join(e.Home, name)); err == nil {
+			s, _ := statOf(fi)
+			e.closed[s.id] = true
+		}
+	}
+	return nil
 }
 
 // sameName gives one name to what is one folder on the disk of a Mac: large and small letters are the same there, and each home folder has
@@ -161,18 +178,18 @@ func isIn(path, folder string) bool {
 	return strings.HasPrefix(sameName(path)+"/", sameName(folder)+"/")
 }
 
-// isGuarded says that a look into path could make macOS ask, or shows what Apple's own programs keep. It is asked for each file, so it makes
-// each name once.
+func isLibrary(path string) bool {
+	return strings.Contains(strings.ToLower(path)+"/", ".photoslibrary/")
+}
+
+// isGuarded has what only a name can tell: photo libraries, what Apple's own programs keep, and a guarded folder that was made since know.
 func isGuarded(path, home string) bool {
-	path = sameName(path) + "/"
-	if strings.Contains(path, ".photoslibrary/") {
-		return true
-	}
-	rest, isHome := strings.CutPrefix(path, sameName(home)+"/")
-	if !isHome {
-		return false
-	}
-	return strings.HasPrefix(rest, "library/") && strings.Contains(rest, "/com.apple.") || slices.ContainsFunc(guarded, func(g string) bool { return strings.HasPrefix(rest, g) && strings.HasPrefix(rest[len(g):], "/") })
+	rest, isHome := strings.CutPrefix(path, home+"/")
+	rest = strings.ToLower(rest) + "/"
+	return isLibrary(path) || isHome && (strings.HasPrefix(rest, "library/") && strings.Contains(rest, "/com.apple.") ||
+		slices.ContainsFunc(guarded, func(g string) bool {
+			return len(rest) > len(g) && rest[len(g)] == '/' && strings.EqualFold(rest[:len(g)], g)
+		}))
 }
 
 // HasFullAccess says that this program may already look everywhere. macOS never asks about its own lists of permissions, it only says no.

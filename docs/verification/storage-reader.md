@@ -6,10 +6,10 @@
 Command: go test -race -count=1 ./internal/storage ./internal/config ./cmd/minihost .
 Exit: 0
 Output:
-ok  	github.com/consolelabs/minihost/internal/storage	2.760s
-ok  	github.com/consolelabs/minihost/internal/config	2.980s
-ok  	github.com/consolelabs/minihost/cmd/minihost	23.696s
-ok  	github.com/consolelabs/minihost	1.097s
+ok  	github.com/consolelabs/minihost/internal/storage	4.671s
+ok  	github.com/consolelabs/minihost/internal/config	3.537s
+ok  	github.com/consolelabs/minihost/cmd/minihost	24.145s
+ok  	github.com/consolelabs/minihost	1.334s
 Verdict: PASS
 
 Command: go vet ./... && GOOS=darwin go vet ./... && scripts/private-facts --shapes-only && bash scripts/check.sh
@@ -32,7 +32,13 @@ The runs that count had the check repaired:
 - **A virtual machine with macOS 27.2, started by launchd, so without any right.** 10 protected places are "no access", among them Documents, Desktop, Downloads and Mail. The log has one check of Full Disk Access by the reader. macOS answered no by itself, because this right "does not allow prompting", so nobody was asked. There is no request for Documents, contacts, calendars or photos.
 - `lsof` found a shell in folders with composed and with separate Vietnamese accents. This was tried with an earlier build, and tests hold it.
 
-After these runs only two things changed: how a home folder with accents in its own name is known, and that a folder which can be listed and not entered counts as not seen.
+After these runs the guard of the protected folders was made new, see below, and a folder which can be listed and not entered counts as not seen.
+
+## The protected folders
+
+`pass` in `walk.go` is asked before any folder is opened. It knows the home folder and each protected folder by disk and file number, so it does not matter how a path is written. The table in `TestNoWayToWriteAPathOpensAGuardedFolder` has the same home as `HOME` and as a place: plain, a slash at the end, `//`, `.`, `..`, other letter case, the accent in the other way, a link, `/System/Volumes/Data`, `/.nofollow` and the folder above. On macOS the time of the last listing shows if a folder was opened, on Linux the kernel says it. The code before this change failed 390 rows on macOS.
+
+One real run on macOS 27.3, read only and with the guard on, although the Mac gives this program Full Disk Access: `HOME` with and without a slash at the end gave the same 34 places, the same 6 rows and the same 11 places "no access". The sizes of each place over 1 GB are within 0.1 percent. Each run took 2:40 minutes.
 
 ## Negative control
 
@@ -48,14 +54,6 @@ Output:
     looks_test.go:56: a program that the folder names ran
 Verdict: RED, as expected
 
-Broken: `measure` in `store.go` starts `git status` in each part. The same with "documents" taken out of the guarded folders in `places.go`
-Command: go test -count=1 -run TestNothingInAGuardedFolderIsOpened ./internal/storage
-Exit: 1
-Output:
---- FAIL: TestNothingInAGuardedFolderIsOpened (0.07s)
-    looks_linux_test.go:30: something below Documents was opened: ...
-Verdict: RED, as expected
-
 Broken: The work folders in the fixed list are `Again` in `places.go`
 Command: go test -count=1 -run TestTheKindOfAPlace ./internal/storage
 Exit: 1
@@ -65,34 +63,22 @@ Output:
     (the same for Cursor, Conductor and Orca)
 Verdict: RED, as expected
 
-Broken: A place inside another one is counted twice (`w.others[s.ino]` taken out of `walk.go`)
-Command: go test -count=1 -run TestNestedPlacesAndLinksCountOnce ./internal/storage
+Broken: The guard knows the home folder only by its name (`is == e.self` became `false` in `pass` of `walk.go`)
+Command: go test -count=1 -run TestNoWayToWriteAPathOpensAGuardedFolder ./internal/storage
 Exit: 1
 Output:
---- FAIL: TestNestedPlacesAndLinksCountOnce (0.04s)
-    storage_test.go:112: outer: got 8019968, want about 3000000
-    storage_test.go:114: rest: got 46974720, want about 52000000
+    looks_test.go:107: HOME link, place up: a guarded folder was opened
+    looks_test.go:110: HOME link, place up: got 10010624, want about 2000000
+    (100 lines "was opened" in all)
 Verdict: RED, as expected
 
-Broken: A place that ran out of time gets no more at the next try (`2*r.Times` became `r.Times` in `store.go`)
-Command: go test -count=1 -run TestMoreTimeAtTheNextTry ./internal/storage
+Broken: The guard knows the guarded folders only by their names (`e.closed[is]` taken out of `pass`), so one that is a link to another folder is read there
+Command: go test -count=1 -run TestNoWayToWriteAPathOpensAGuardedFolder ./internal/storage
 Exit: 1
 Output:
---- FAIL: TestMoreTimeAtTheNextTry (0.01s)
-    storage_test.go:209: want a try of 120 seconds: [{Name:slow By:you Maker: Why:time Limit:60 Last:0 LastAt:}]
-    (the same for 240, 480 and 480)
-    storage_test.go:219: {ranOut:true took:120 times:2 next:4}: next is 2
-Verdict: RED, as expected
-
-Broken: A home folder with accents gets the name of the disk (`at = e.Home` taken out of `walk.go`), so Documents is read
-Command: go test -count=1 -run TestAHomeFolderWithAnAccentKeepsItsGuard ./internal/storage
-Exit: 1
-Output:
---- FAIL: TestAHomeFolderWithAnAccentKeepsItsGuard (0.02s)
-    storage_test.go:383: "~/" in "HOME/Ng\u1ecdc": got 10010624, want about 2000000
-    storage_test.go:383: "HOME/Ng\u1ecdc" in "HOME/Ng\u1ecdc": got 10010624, want about 2000000
-    storage_test.go:383: "HOME/Ngo\u0323c" in "HOME/Ng\u1ecdc": got 10010624, want about 2000000
-    (more lines of this kind are cut)
+    looks_test.go:107: HOME two, place above: a guarded folder was opened
+    looks_test.go:110: HOME two, place above: got 10010624, want about 2000000
+    (9 lines "was opened" in all)
 Verdict: RED, as expected
 
 Broken: Any error counts as gone since in `add` of `walk.go`
@@ -125,7 +111,8 @@ Each break was taken back. The tests here are green.
 ## Not proven
 
 - The steps of 2, 4 and 8 minutes ran in tests with a very short limit, not on a real slow folder.
-- `TestNothingInAGuardedFolderIsOpened` runs on Linux only. The tests with accents need a disk where both ways to write a name are one folder, so they skip on Linux.
+- Linux leaves out the rows with other letter case, accents, `/System/Volumes/Data` and `/.nofollow`: there these are other folders. That macOS asks nobody was not tried again with the new guard.
+- When `HOME` names another folder than the account has, only the folders below `HOME` are protected.
 - No test holds the check of Full Disk Access, because it asks macOS itself.
 - When a measurement stops and goes on later the same day, a file with names in two places can count twice.
 - The change since yesterday and since 7 days is proven with made-up days only.
