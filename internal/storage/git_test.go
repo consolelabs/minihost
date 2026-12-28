@@ -186,9 +186,7 @@ func TestWorkInGitStays(t *testing.T) {
 	// To look counts as no use, so what the list said can be done.
 	run := m.clean(l)
 	for _, f := range run.Folders {
-		if want := cases[filepath.Base(f.Path)].want; want == Ready && f.State != Removed && runtime.GOOS != "darwin" {
-			t.Logf("this system says that the look was a use: %s", f.Path)
-		} else if want == Ready && f.State != Removed {
+		if want := cases[filepath.Base(f.Path)].want; want == Ready && f.State != Removed && runtime.GOOS == "darwin" { // Linux says that the look was a use
 			t.Errorf("%s: %s", f.Path, f.State)
 		} else if want != Ready {
 			m.there(strings.TrimPrefix(f.Path, m.Home+"/"))

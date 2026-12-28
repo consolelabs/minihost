@@ -121,7 +121,7 @@ func TestCleanDoesWhatTheListSaid(t *testing.T) {
 	must(t, err)
 	m.want(run, "cache kept", "work/a removed", "work/b removed")
 	m.there("!work/a", "!work/b", "work", "work/new/0", "cache/0", "keep/0")
-	if !slices.Equal(told, []string{Removed, Removed}) || !run.Ended || run.IsPartly() {
+	if slices.ContainsFunc(run.Folders, func(f Folder) bool { return f.Late }) || !slices.Equal(told, []string{Removed, Removed}) || !run.Ended || run.IsPartly() {
 		t.Errorf("told %q, %+v", told, run)
 	}
 	if _, err := m.Clean(m.ctx, l.ID, AtOnce, nil, nil); !errors.Is(err, ErrRefused) {
@@ -264,18 +264,11 @@ func TestOnlyWhatIsOfThisUserAndDisk(t *testing.T) {
 	if why, _ := c.inside(m.ctx, m.Places[0], &f, f.Path); why != Unsure {
 		t.Errorf("another disk: %q", why)
 	}
-	root, err := os.OpenRoot(f.Path)
-	must(t, err)
-	defer root.Close()
-	if wipe(root, farDisk{fi}) == nil {
+	if root, err := os.OpenRoot(f.Path); err != nil || wipe(root, id{s.dev + 1, s.ino}) == nil {
 		t.Error("it went to another disk")
 	}
 	m.there("work/a/0")
 }
-
-type farDisk struct{ os.FileInfo }
-
-func (f farDisk) Sys() any { return &syscall.Stat_t{Dev: 1} }
 
 // A real disk in the folder, once before the list and once after it.
 func TestADiskInTheFolder(t *testing.T) {
@@ -316,7 +309,7 @@ func TestTheHomeIsNeverATarget(t *testing.T) {
 		m.put(path, mb)
 	}
 	must(t, errors.Join(os.Symlink(home, top+"/link"), os.Symlink(home+"/Documents", home+"/docs")))
-	offered := 0
+	offered := false
 	for _, way := range []string{home, home + "/", top + "/x/../noa", top + "/link"} {
 		env, err := New(way, m.Run)
 		must(t, err)
@@ -327,7 +320,7 @@ func TestTheHomeIsNeverATarget(t *testing.T) {
 				m.Places = append([]Place{{ID: "x", Name: "x", Kind: Again, Paths: []string{base + below}, Mine: true, Next: "n"}}, known()...)
 				for _, f := range m.list(AtOnce).Folders {
 					if f.State == Ready && filepath.Base(f.Path) == "code" {
-						offered++
+						offered = true
 					} else if f.State == Ready || strings.HasSuffix(f.Path, "/minihost") {
 						t.Errorf("HOME %s, place %s%s, %s is offered", way, base, below, f.Path)
 					}
@@ -335,7 +328,7 @@ func TestTheHomeIsNeverATarget(t *testing.T) {
 			}
 		}
 	}
-	if offered == 0 {
+	if !offered {
 		t.Error("this test sees nothing")
 	}
 }
@@ -379,7 +372,7 @@ func TestAProgramOpensItLater(t *testing.T) {
 		}
 	}
 	run := m.clean(l, "work")
-	if m.want(run, "cache kept", "work/a left"); !run.IsPartly() {
+	if m.want(run, "cache kept", "work/a left"); !run.IsPartly() || !run.Folders[0].Late {
 		t.Error("it is partly done")
 	}
 	m.there("work/a/new")
@@ -436,7 +429,7 @@ func TestStopEndsAfterTheFolder(t *testing.T) {
 	}
 	run := m.clean(l)
 	m.want(run, "cache stopped", "work/a removed", "work/b stopped")
-	if m.there("work/b/deep/0", "cache/0"); !run.IsPartly() || !run.Ended {
+	if m.there("work/b/deep/0", "cache/0"); !run.IsPartly() || !run.Ended || run.Folders[1].Bytes != l.Folders[1].Bytes {
 		t.Errorf("%+v", run)
 	}
 }

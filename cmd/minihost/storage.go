@@ -21,14 +21,14 @@ func runStorage(verb string, args []string, stdout, stderr io.Writer, runner pro
 	fs := flag.NewFlagSet(verb, flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	cfgPath, asJSON := fs.String("config", "", "minihost.toml, or the folder with it"), fs.Bool("json", false, "emit JSON")
-	clean, only := cleanFlags{way: storage.AtOnce}, []string{}
+	way, id, apply, only := storage.AtOnce, "", false, []string{}
 	if verb == "storage clean" {
-		fs.BoolFunc("to-trash", "move to the Trash, and free no space yet", func(string) error { clean.way = storage.ToTrash; return nil })
-		fs.BoolVar(&clean.apply, "apply", false, "do what the list with --plan-id said")
-		fs.StringVar(&clean.id, "plan-id", "", "the id of the list")
+		fs.BoolFunc("to-trash", "move to the Trash, and free no space yet", func(string) error { way = storage.ToTrash; return nil })
+		fs.BoolVar(&apply, "apply", false, "do what the list with --plan-id said")
+		fs.StringVar(&id, "plan-id", "", "the id of the list")
 		fs.Func("only", "take only this thing of the list, can stand more than once", func(s string) error { only = append(only, s); return nil })
 	}
-	if fs.Parse(args) != nil || fs.NArg() > 0 || verb != "storage" && verb != "storage measure" && verb != "storage clean" || clean.apply != (clean.id != "") || len(only) > 0 && !clean.apply {
+	if fs.Parse(args) != nil || fs.NArg() > 0 || verb != "storage" && verb != "storage measure" && verb != "storage clean" || apply != (id != "") || len(only) > 0 && !apply {
 		fmt.Fprintln(stderr, "usage: minihost storage [measure] [--json] [--config path]\n       minihost storage clean [--to-trash] [--json] [--config path]\n       minihost storage clean --apply --plan-id id [--to-trash] [--only thing]... [--json] [--config path]")
 		return 2
 	}
@@ -46,22 +46,20 @@ func runStorage(verb string, args []string, stdout, stderr io.Writer, runner pro
 		return fail(err)
 	}
 	env.Places = storage.Places(cfg)
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGPIPE)
-	defer stop()
+	signals, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGPIPE)
+	defer stop() // not earlier: a second signal must not kill a clean-up that is ending
+	ctx, cancel := context.WithCancel(signals)
+	defer cancel()
+	if verb != "storage" {
+		go endsWithParent(ctx, cancel)
+	}
 	if verb == "storage clean" {
-		whole, cancel := context.WithCancel(ctx)
-		defer cancel()
-		go endsWithParent(whole, cancel)
-		clean.only = only
-		return runClean(whole, env, clean, *asJSON, stdout, stderr)
+		return runClean(ctx, env, apply, id, way, only, *asJSON, stdout, stderr)
 	}
 	if verb == "storage measure" {
 		storage.BeQuiet()
 		env.FullAccess = storage.HasFullAccess(env.Home)
-		whole, cancel := context.WithCancel(ctx)
-		defer cancel()
-		go endsWithParent(whole, cancel)
-		if err := env.Measure(whole); err != nil {
+		if err := env.Measure(ctx); err != nil {
 			fmt.Fprintln(stderr, "minihost: "+err.Error())
 			return 4
 		}
@@ -78,23 +76,17 @@ func runStorage(verb string, args []string, stdout, stderr io.Writer, runner pro
 	return 0
 }
 
-type cleanFlags struct {
-	way, id string
-	only    []string
-	apply   bool
-}
-
 // runClean makes the list, or does what a list said: 0 done, 3 refused and nothing changed, 4 partly done.
-func runClean(ctx context.Context, env storage.Env, f cleanFlags, asJSON bool, stdout, stderr io.Writer) int {
+func runClean(ctx context.Context, env storage.Env, apply bool, id, way string, only []string, asJSON bool, stdout, stderr io.Writer) int {
 	var l *storage.Clean
 	var err error
-	if f.apply {
-		l, err = env.Clean(ctx, f.id, f.way, f.only, func(one storage.Folder) {
+	if apply {
+		l, err = env.Clean(ctx, id, way, only, func(one storage.Folder) {
 			if asJSON {
 				writeCompactJSON(stdout, one)
 			}
 		})
-	} else if l, err = env.CleanList(ctx, f.way); err == nil && asJSON {
+	} else if l, err = env.CleanList(ctx, way); err == nil && asJSON {
 		writeCompactJSON(stdout, l)
 	}
 	if l != nil && !asJSON {

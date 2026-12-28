@@ -11,11 +11,10 @@ import (
 
 // gitProgram is a git itself. /usr/bin/git of macOS opens a window when the tools are not installed.
 func gitProgram() string {
-	all := []string{"/usr/bin/git"}
-	if runtime.GOOS == "darwin" {
-		all = []string{"/Library/Developer/CommandLineTools/usr/bin/git", "/Applications/Xcode.app/Contents/Developer/usr/bin/git", "/opt/homebrew/bin/git", "/usr/local/bin/git"}
+	if runtime.GOOS != "darwin" {
+		return "/usr/bin/git"
 	}
-	for _, path := range all {
+	for _, path := range []string{"/Library/Developer/CommandLineTools/usr/bin/git", "/Applications/Xcode.app/Contents/Developer/usr/bin/git", "/opt/homebrew/bin/git", "/usr/local/bin/git"} {
 		if fi, err := os.Stat(path); err == nil && fi.Mode()&0o111 != 0 {
 			return path
 		}

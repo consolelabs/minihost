@@ -71,6 +71,7 @@ type Folder struct {
 	State string `json:"state"`
 	Held  string `json:"held,omitempty"` // its name in the folder `cleaning`
 	At    int64  `json:"at,omitempty"`   // when it was moved there
+	Late  bool   `json:"late,omitempty"` // it was ready in the list and stays
 }
 
 // Clean is a list, and later what a run did with it.
@@ -279,8 +280,10 @@ func (c *cleaner) inside(ctx context.Context, p Place, f *Folder, at string) (st
 	defer stop()
 	w := &walker{env: c.Env, dev: c.dev, others: c.others, seen: map[uint64]bool{}, own: o}
 	part, err := w.add(ctx, at)
-	f.Bytes, f.Used = part.Bytes, part.Used
-	if err != nil || part.Holds {
+	if err != nil { // the size of the list is better than half of one
+		return Unsure, nil
+	}
+	if f.Bytes, f.Used = part.Bytes, part.Used; part.Holds {
 		return Unsure, nil
 	} else if p.ID == leftID { // a file that is younger than the move is of a program that still wrote
 		if f.At == 0 || o.wrote >= f.At {
@@ -292,16 +295,19 @@ func (c *cleaner) inside(ctx context.Context, p Place, f *Folder, at string) (st
 	return "", o
 }
 
+// isSame says that no link leads there, and that it is the folder of the list.
+func (c *cleaner) isSame(f *Folder) bool {
+	r, why, ok := c.look(f.Path, c.dev, true)
+	return f.Thing == leftID || ok && why == "" && r.id == f.Ino
+}
+
 // check says if a folder can go now. Each doubt is a no.
 func (c *cleaner) check(ctx context.Context, f *Folder, asked func() ([]string, bool)) string {
 	p := c.places[f.Thing]
 	if p.Next == "" || p.ID != leftID && c.holdsPlace(f.Path) {
 		return Unsure
-	}
-	if p.ID != leftID {
-		if r, why, ok := c.look(f.Path, c.dev, true); !ok || why != "" || r.id != f.Ino {
-			return HasMoved
-		}
+	} else if !c.isSame(f) {
+		return HasMoved
 	}
 	why, o := c.inside(ctx, p, f, f.Path)
 	if why == "" && p.ID != leftID {
@@ -397,11 +403,12 @@ func (e Env) stays() map[string]string {
 	if last == nil && len(r.Runs) > 0 {
 		last = &r.Runs[0]
 	}
-	if last != nil && e.Now().Sub(last.At) < 24*time.Hour {
-		for _, f := range last.Folders {
-			if slices.Contains([]string{HasGit, HasEnv, Refused, Left}, f.State) || f.State == Unsure && last.IsUseKnown {
-				all[f.Path] = f.State
-			}
+	if last == nil || e.Now().Sub(last.At) > 24*time.Hour {
+		return all
+	}
+	for _, f := range last.Folders {
+		if slices.Contains([]string{HasGit, HasEnv, Refused, Left}, f.State) || f.State == Unsure && last.IsUseKnown {
+			all[f.Path] = f.State
 		}
 	}
 	return all
@@ -475,6 +482,8 @@ func (e Env) Clean(ctx context.Context, id, way string, only []string, tell func
 		}
 		if f.State == Removed || f.State == InTrash {
 			e.forget(*f)
+		} else {
+			f.Late = true
 		}
 		tell(*f)
 	}
@@ -494,8 +503,7 @@ func (c *cleaner) one(ctx context.Context, way string, f *Folder, name string, k
 		f.State = Stopped
 		return err
 	}
-	isSame := func(o Folder) bool { return o.Thing == f.Thing && o.Path == f.Path }
-	if !slices.ContainsFunc(c.folders, isSame) { // the settings changed
+	if !slices.ContainsFunc(c.folders, func(o Folder) bool { return o.Thing == f.Thing && o.Path == f.Path }) { // the settings changed
 		f.State = HasMoved
 	} else if f.State = c.check(ctx, f, func() ([]string, bool) { return c.ask(ctx) }); f.State == Ready && way == ToTrash {
 		f.State = c.toTrash(ctx, f)
@@ -517,7 +525,7 @@ func (c *cleaner) one(ctx context.Context, way string, f *Folder, name string, k
 func (c *cleaner) toTrash(ctx context.Context, f *Folder) string {
 	ctx, stop := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 	defer stop()
-	if r, why, ok := c.look(f.Path, c.dev, true); f.Thing != leftID && (!ok || why != "" || r.id != f.Ino) { // lsof took a moment
+	if !c.isSame(f) { // lsof took a moment
 		return HasMoved
 	}
 	res := c.Run(ctx, c.trash(), "-s", f.Path)
@@ -556,9 +564,7 @@ func (c *cleaner) remove(ctx context.Context, f *Folder) string {
 		return Left
 	}
 	defer root.Close()
-	if fi, err := root.Stat("."); err != nil {
-		return Left
-	} else if s, _ := statOf(fi); s.id != (id{f.Dev, f.Ino}) || wipe(root, fi) != nil || os.Remove(held) != nil {
+	if wipe(root, id{f.Dev, f.Ino}) != nil || os.Remove(held) != nil {
 		return Left
 	}
 	return Removed
@@ -576,8 +582,13 @@ func isFree(ask func() ([]string, bool), paths ...string) string {
 }
 
 // wipe empties a folder, name by name. It follows no link and goes to no other disk.
-func wipe(at *os.Root, is fs.FileInfo) error {
-	if is.Mode().Perm()&0o700 != 0o700 {
+func wipe(at *os.Root, is id) error {
+	fi, err := at.Stat(".")
+	if err != nil {
+		return err
+	} else if s, _ := statOf(fi); s.id != is {
+		return errors.New("another folder or another disk")
+	} else if fi.Mode().Perm()&0o700 != 0o700 {
 		if err := at.Chmod(".", 0o700); err != nil {
 			return err
 		}
@@ -588,52 +599,31 @@ func wipe(at *os.Root, is fs.FileInfo) error {
 	}
 	list, err := dir.ReadDir(-1)
 	dir.Close()
-	if err != nil {
-		return err
-	}
-	here, _ := statOf(is)
 	for _, e := range list {
-		fi, err := at.Lstat(e.Name())
 		if err != nil {
 			return err
-		}
-		if s, _ := statOf(fi); s.dev != here.dev {
-			return errors.New("another disk")
-		}
-		if fi.IsDir() {
-			sub, err := at.OpenRoot(e.Name())
-			if err != nil {
-				return err
-			}
-			in, err := sub.Stat(".")
-			if err == nil && !os.SameFile(in, fi) {
-				err = errors.New("another folder")
-			}
-			if err == nil {
-				err = wipe(sub, fi)
-			}
-			sub.Close()
-			if err != nil {
-				return err
+		} else if fi, err = at.Lstat(e.Name()); err == nil && fi.IsDir() {
+			var sub *os.Root
+			if sub, err = at.OpenRoot(e.Name()); err == nil {
+				s, _ := statOf(fi)
+				err = wipe(sub, id{is.dev, s.ino})
+				sub.Close()
 			}
 		}
-		if err := at.Remove(e.Name()); err != nil {
-			return err
+		if err == nil {
+			err = at.Remove(e.Name())
 		}
 	}
-	return nil
+	return err
 }
 
 // forget takes a folder that is gone out of the kept sizes, so the card is right before the next measurement.
 func (e Env) forget(f Folder) {
 	k, err := e.load()
-	if err != nil {
+	if err != nil || k.Places[f.Thing] == nil {
 		return
 	}
 	r := k.Places[f.Thing]
-	if r == nil {
-		return
-	}
 	r.Parts = slices.DeleteFunc(r.Parts, func(p Part) bool {
 		if p.Path == f.Path && r.Tried == k.Round && len(k.Days) > 0 {
 			k.Days[len(k.Days)-1].Groups[f.Thing+"/"+p.Kind] -= p.Bytes
