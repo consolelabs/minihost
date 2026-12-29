@@ -156,6 +156,7 @@ type cleaner struct {
 	folders []Folder
 	offered []string // the paths of the folders
 	others  map[uint64]bool
+	program string // git
 }
 
 // begin takes the lock, and reads the record and the places.
@@ -173,6 +174,11 @@ func (e Env) begin() (free func(), r record, c *cleaner, err error) {
 
 func (e Env) cleaner(r record) (*cleaner, error) {
 	readQuietly(true)
+	for _, v := range os.Environ() {
+		if name, _, _ := strings.Cut(v, "="); strings.HasPrefix(name, "GIT_") {
+			os.Unsetenv(name) // a git of the caller would answer about its own repo
+		}
+	}
 	e.FullAccess = false // what macOS guards is never cleaned, also when this program may look there
 	fi, err := os.Stat(e.Disk)
 	if err != nil {
@@ -193,7 +199,7 @@ func (e Env) cleaner(r record) (*cleaner, error) {
 		}
 	}
 	disk, _ := statOf(fi)
-	c := &cleaner{Env: e, dev: disk.dev, places: map[string]Place{}, others: map[uint64]bool{}}
+	c := &cleaner{Env: e, dev: disk.dev, places: map[string]Place{}, others: map[uint64]bool{}, program: gitProgram()}
 	all := e.find(c.dev)
 	for _, f := range all {
 		for _, r := range f.roots {
