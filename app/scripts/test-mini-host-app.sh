@@ -440,6 +440,7 @@ if OUT_MSG="$(python3 "$ROOT/docs/design/flow-boards" --check 2>&1)"; then ok "f
 if OUT_MSG="$(node "$ROOT/docs/design/devices/draw.mjs" --check 2>&1)"; then ok "the drawn devices are in step"; else bad "the drawn devices are in step" "$OUT_MSG"; fi
 if OUT_MSG="$(python3 "$ROOT/docs/design/other-boards" --check 2>&1)"; then ok "other-boards --check"; else bad "other-boards --check" "$OUT_MSG"; fi
 if OUT_MSG="$(python3 "$ROOT/docs/design/wide-boards" --check 2>&1)"; then ok "wide-boards --check"; else bad "wide-boards --check" "$OUT_MSG"; fi
+if OUT_MSG="$(python3 "$ROOT/docs/design/storage-boards" --check 2>&1)"; then ok "storage-boards --check"; else bad "storage-boards --check" "$OUT_MSG"; fi
 if OUT_MSG="$(python3 "$ROOT/docs/design/wide-boards" --self-test 2>&1)"; then ok "wide-boards --self-test"; else bad "wide-boards --self-test" "$OUT_MSG"; fi
 if OUT_MSG="$(python3 "$ROOT/docs/design/wide-compare" --self-test 2>&1)"; then ok "wide-compare --self-test"; else bad "wide-compare --self-test" "$OUT_MSG"; fi
 if OUT_MSG="$(python3 "$ROOT/docs/design/walk-check" 2>&1)"; then ok "every walk for someone else goes through"; else bad "every walk for someone else goes through" "$OUT_MSG"; fi
@@ -462,7 +463,7 @@ design_case() { # script, label, wanted text, then a command run inside the canv
   shift 3
   rm -rf "$SANDBOX/theme"
   mkdir -p "$copy" "$SANDBOX/theme/Sources/"{MiniHostApp,MiniHostCore} "$SANDBOX/theme/Tests/MiniHostCoreTests/Fixtures"
-  cp -R "$ROOT/docs/design/"{sync,layout,device_signs.py,flow-boards,screen-boards,other-boards,wide-boards,wide,OTHER-MACHINES.md,devices,window.css,signs,tokens.json,logo.svg,canvas} "$copy/"
+  cp -R "$ROOT/docs/design/"{sync,layout,load_script.py,device_signs.py,flow-boards,screen-boards,other-boards,wide-boards,storage-boards,storage,wide,OTHER-MACHINES.md,devices,window.css,signs,tokens.json,logo.svg,canvas} "$copy/"
   cp "$ROOT/Sources/MiniHostApp/Theme.swift" "$SANDBOX/theme/Sources/MiniHostApp/"
   cp "$ROOT/Sources/MiniHostCore/ViewModels.swift" "$SANDBOX/theme/Sources/MiniHostCore/"
   cp "$ROOT/Tests/MiniHostCoreTests/Fixtures/"home-devices*.json "$SANDBOX/theme/Tests/MiniHostCoreTests/Fixtures/"

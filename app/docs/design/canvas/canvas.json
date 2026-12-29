@@ -44,6 +44,10 @@
       "name": "4 Mac: Setup, apply, undo"
     },
     {
+      "id": "p-storage",
+      "name": "4 Mac: storage and clean-up"
+    },
+    {
       "id": "p-needs",
       "name": "5 Needs you"
     },
@@ -182,7 +186,7 @@
       "y": 0,
       "w": 1900,
       "h": 1470,
-      "title": "Nothing is open now. Six screens are in the app since 26 December",
+      "title": "1 thing is open: Clean Up in the card Storage",
       "page": "p-review"
     },
     "MapFlows.dc.html": {
@@ -1009,6 +1013,94 @@
       "title": "Rollback, a change that is stuck: in the app",
       "page": "p-setup"
     },
+    "StorageCard.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1060,
+      "h": 945,
+      "title": "Storage, what fills the disk: in the app",
+      "page": "p-storage"
+    },
+    "CleanCard.dc.html": {
+      "x": 0,
+      "y": 1265,
+      "w": 1060,
+      "h": 945,
+      "title": "Clean Up, the button in the card Storage: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanReview.dc.html": {
+      "x": 1180,
+      "y": 1265,
+      "w": 1060,
+      "h": 720,
+      "title": "Clean Up, the list: remove at once: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanWorking.dc.html": {
+      "x": 2360,
+      "y": 1265,
+      "w": 1060,
+      "h": 720,
+      "title": "Clean Up, working: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanDone.dc.html": {
+      "x": 0,
+      "y": 2330,
+      "w": 1060,
+      "h": 720,
+      "title": "Clean Up, done: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanPartly.dc.html": {
+      "x": 1180,
+      "y": 2330,
+      "w": 1060,
+      "h": 720,
+      "title": "Clean Up, one thing is left: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanNothing.dc.html": {
+      "x": 2360,
+      "y": 2330,
+      "w": 1060,
+      "h": 905,
+      "title": "Clean Up, nothing to clean right now: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanSettings.dc.html": {
+      "x": 0,
+      "y": 3555,
+      "w": 1060,
+      "h": 750,
+      "title": "Settings, how Clean Up removes: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanReviewTrash.dc.html": {
+      "x": 1180,
+      "y": 3555,
+      "w": 1060,
+      "h": 720,
+      "title": "Clean Up, the list: move to the Trash: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanDoneTrash.dc.html": {
+      "x": 2360,
+      "y": 3555,
+      "w": 1060,
+      "h": 720,
+      "title": "Clean Up, done: moved to the Trash: drawn, not in the app yet",
+      "page": "p-storage"
+    },
+    "CleanRules.dc.html": {
+      "x": 0,
+      "y": 4625,
+      "w": 1500,
+      "h": 930,
+      "title": "Clean Up, its states and rules: drawn, not in the app yet",
+      "page": "p-storage"
+    },
     "NeedsYouLight.dc.html": {
       "x": 0,
       "y": 0,
@@ -1073,17 +1165,9 @@
       "title": "Needs you, a restore waits: drawn, not in the app yet",
       "page": "p-needs"
     },
-    "DecideNodes.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 998,
-      "h": 795,
-      "title": "Decided for more than one machine: in the app in part",
-      "page": "p-nodes"
-    },
     "NodePicker.dc.html": {
       "x": 0,
-      "y": 1115,
+      "y": 0,
       "w": 1632,
       "h": 640,
       "title": "Machine picker: in the app in part",
@@ -1091,7 +1175,7 @@
     },
     "NodesMenu.dc.html": {
       "x": 0,
-      "y": 1875,
+      "y": 760,
       "w": 1060,
       "h": 720,
       "title": "Jobs, the open menu of machines: in the app in part",
@@ -1099,7 +1183,7 @@
     },
     "NodesJobsAir.dc.html": {
       "x": 1180,
-      "y": 1875,
+      "y": 760,
       "w": 1060,
       "h": 720,
       "title": "Jobs, one machine: Air: in the app in part",
@@ -1107,7 +1191,7 @@
     },
     "NodesViewOnly.dc.html": {
       "x": 2360,
-      "y": 1875,
+      "y": 760,
       "w": 1060,
       "h": 720,
       "title": "Jobs, a view-only machine: build-mini: in the app in part",
@@ -1115,7 +1199,7 @@
     },
     "NodesPane.dc.html": {
       "x": 3540,
-      "y": 1875,
+      "y": 760,
       "w": 906,
       "h": 725,
       "title": "Detail pane that names the machine: in the app in part",
@@ -1123,7 +1207,7 @@
     },
     "NodeStates.dc.html": {
       "x": 0,
-      "y": 2920,
+      "y": 1805,
       "w": 1180,
       "h": 700,
       "title": "What a machine can say: in the app in part",
@@ -1131,7 +1215,7 @@
     },
     "NodesAsleep.dc.html": {
       "x": 0,
-      "y": 3740,
+      "y": 2625,
       "w": 1060,
       "h": 720,
       "title": "Jobs, the Air is asleep: in the app in part",
@@ -1139,7 +1223,7 @@
     },
     "NodesNeedsYou.dc.html": {
       "x": 1180,
-      "y": 3740,
+      "y": 2625,
       "w": 1060,
       "h": 720,
       "title": "Needs You, a machine and Watchkeeper refused: in the app in part",
@@ -1147,7 +1231,7 @@
     },
     "NetworkDevices.dc.html": {
       "x": 0,
-      "y": 4780,
+      "y": 3665,
       "w": 1060,
       "h": 720,
       "title": "Network, a device joins and one leaves: drawn, not in the app yet",
@@ -1155,7 +1239,7 @@
     },
     "NodesOneMac.dc.html": {
       "x": 1180,
-      "y": 4780,
+      "y": 3665,
       "w": 1060,
       "h": 720,
       "title": "Jobs, only one Mac: in the app in part",
@@ -2465,24 +2549,8 @@
       "title": "Home, all groups, the map was not read: in the app in part",
       "page": "p-wide-new"
     },
-    "WideJourney.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 1060,
-      "h": 950,
-      "title": "The journey of one person, seven legs and their stories: drawn, not in the app yet",
-      "page": "p-wide-how"
-    },
-    "WideWhere.dc.html": {
-      "x": 1180,
-      "y": 0,
-      "w": 1060,
-      "h": 650,
-      "title": "Where each kind stands in the app: drawn, not in the app yet",
-      "page": "p-wide-how"
-    },
     "WideDevices.dc.html": {
-      "x": 2360,
+      "x": 0,
       "y": 0,
       "w": 1060,
       "h": 1460,
@@ -2775,14 +2843,6 @@
       "w": 1140,
       "h": 435,
       "title": "Today strip: in the app",
-      "page": "p-ui-foundations"
-    },
-    "StatesMatrix.dc.html": {
-      "x": 0,
-      "y": 6803,
-      "w": 1800,
-      "h": 1080,
-      "title": "State matrix",
       "page": "p-ui-foundations"
     },
     "CoverBrand.dc.html": {
@@ -3333,7 +3393,7 @@
       "x": 0,
       "y": 1268,
       "w": 1854,
-      "h": 1048,
+      "h": 1114,
       "title": "Where each fact comes from",
       "page": "p-tech-data"
     },
@@ -3341,7 +3401,7 @@
       "x": 1974,
       "y": 1268,
       "w": 1409,
-      "h": 1305,
+      "h": 1425,
       "title": "Lifetime of each stored file",
       "page": "p-tech-data"
     },
@@ -3355,7 +3415,7 @@
     },
     "TechDataNodes.dc.html": {
       "x": 0,
-      "y": 2693,
+      "y": 2813,
       "w": 1580,
       "h": 843,
       "title": "Node, job, system and rights, not in the app yet",
@@ -4056,30 +4116,6 @@
       "h": 400,
       "title": "Mini Host against Apple's guideline: the owner kept the own look",
       "page": "p-old"
-    },
-    "AppleTokens.dc.html": {
-      "x": 650,
-      "y": 0,
-      "w": 670,
-      "h": 735,
-      "title": "Tokens, the first look and native: the owner kept the own colours",
-      "page": "p-old"
-    },
-    "AppleChoiceIcon.dc.html": {
-      "x": 0,
-      "y": 855,
-      "w": 530,
-      "h": 230,
-      "title": "Choice 3, app icon: the owner picked the Mac mini drawing",
-      "page": "p-old"
-    },
-    "AppleChoiceSystem.dc.html": {
-      "x": 650,
-      "y": 855,
-      "w": 530,
-      "h": 165,
-      "title": "Choice 4, oldest macOS: the owner picked macOS 26, for a native build",
-      "page": "p-old"
     }
   },
   "order": [
@@ -4187,6 +4223,17 @@
     "RollbackDone.dc.html",
     "RollbackFailed.dc.html",
     "StuckChange.dc.html",
+    "StorageCard.dc.html",
+    "CleanCard.dc.html",
+    "CleanReview.dc.html",
+    "CleanWorking.dc.html",
+    "CleanDone.dc.html",
+    "CleanPartly.dc.html",
+    "CleanNothing.dc.html",
+    "CleanSettings.dc.html",
+    "CleanReviewTrash.dc.html",
+    "CleanDoneTrash.dc.html",
+    "CleanRules.dc.html",
     "NeedsYouLight.dc.html",
     "NeedsYouChosen.dc.html",
     "EmptyNeedsYou.dc.html",
@@ -4195,7 +4242,6 @@
     "PermissionTerminal.dc.html",
     "NeedsYouStuck.dc.html",
     "NeedsYouRestore.dc.html",
-    "DecideNodes.dc.html",
     "NodePicker.dc.html",
     "NodesMenu.dc.html",
     "NodesJobsAir.dc.html",
@@ -4369,8 +4415,6 @@
     "WideGroups.dc.html",
     "WideGroupsFine.dc.html",
     "WideGroupsUnread.dc.html",
-    "WideJourney.dc.html",
-    "WideWhere.dc.html",
     "WideDevices.dc.html",
     "WideRules.dc.html",
     "WideScan.dc.html",
@@ -4408,7 +4452,6 @@
     "DetailSheetLog.dc.html",
     "StateParts.dc.html",
     "TodayStrip.dc.html",
-    "StatesMatrix.dc.html",
     "CoverBrand.dc.html",
     "BrandLogo.dc.html",
     "BrandConstruction.dc.html",
@@ -4567,16 +4610,13 @@
     "HandQuietDark.dc.html",
     "HandFailedDark.dc.html",
     "HandUnsureDark.dc.html",
-    "AppleAudit.dc.html",
-    "AppleTokens.dc.html",
-    "AppleChoiceIcon.dc.html",
-    "AppleChoiceSystem.dc.html"
+    "AppleAudit.dc.html"
   ],
   "notes": {
     "row-p-review-0": {
       "x": 0,
       "y": -154,
-      "text": "Open choices\nNothing is open. The six screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
+      "text": "Open choices\nOne thing is open: Clean Up, on the page 4 Mac: storage and clean-up. Then the screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
       "page": "p-review",
       "kind": "note",
       "maxW": 900
@@ -4789,6 +4829,38 @@
       "kind": "note",
       "maxW": 900
     },
+    "row-p-storage-0": {
+      "x": 0,
+      "y": -130,
+      "text": "The card Storage\nOn Setup. ../storage-boards writes every board of this page.",
+      "page": "p-storage",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-storage-1": {
+      "x": 0,
+      "y": 1135,
+      "text": "Clean Up, one flow\nOpen: it waits for the yes of the owner. The list always comes first. Only what a program makes again can go.",
+      "page": "p-storage",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-storage-2": {
+      "x": 0,
+      "y": 3425,
+      "text": "The other way: the Trash\nA setting. The default is to remove at once.",
+      "page": "p-storage",
+      "kind": "note",
+      "maxW": 900
+    },
+    "row-p-storage-3": {
+      "x": 0,
+      "y": 4495,
+      "text": "The rules\nIn full: ../storage/RULES.md.",
+      "page": "p-storage",
+      "kind": "note",
+      "maxW": 900
+    },
     "row-p-needs-0": {
       "x": 0,
       "y": -130,
@@ -4816,30 +4888,22 @@
     "row-p-nodes-0": {
       "x": 0,
       "y": -130,
-      "text": "Decided\nBy the owner on 22 Dec.",
+      "text": "Pick a machine",
       "page": "p-nodes",
       "kind": "note",
       "maxW": 900
     },
     "row-p-nodes-1": {
       "x": 0,
-      "y": 985,
-      "text": "Pick a machine",
+      "y": 1675,
+      "text": "A machine that does not answer",
       "page": "p-nodes",
       "kind": "note",
       "maxW": 900
     },
     "row-p-nodes-2": {
       "x": 0,
-      "y": 2790,
-      "text": "A machine that does not answer",
-      "page": "p-nodes",
-      "kind": "note",
-      "maxW": 900
-    },
-    "row-p-nodes-3": {
-      "x": 0,
-      "y": 4650,
+      "y": 3535,
       "text": "A device comes or goes, and only one Mac",
       "page": "p-nodes",
       "kind": "note",
@@ -5159,8 +5223,8 @@
     },
     "row-p-wide-how-0": {
       "x": 0,
-      "y": -154,
-      "text": "The journey, the places, the devices\nThe words of the first two come from ../wide/PLACES.md. The rules of the devices stand there too, under Device signs.",
+      "y": -130,
+      "text": "The devices\nThe rules stand in ../wide/PLACES.md, under Device signs.",
       "page": "p-wide-how",
       "kind": "note",
       "maxW": 900
@@ -5257,14 +5321,6 @@
       "x": 0,
       "y": 4533,
       "text": "Components\nEvery shared part. ../screen-boards draws them with the same styles as the pages.",
-      "page": "p-ui-foundations",
-      "kind": "note",
-      "maxW": 900
-    },
-    "row-p-ui-foundations-4": {
-      "x": 0,
-      "y": 6673,
-      "text": "What the app does today in each state\nRead from the Swift code. How each state looks stands on the pages before this one.",
       "page": "p-ui-foundations",
       "kind": "note",
       "maxW": 900

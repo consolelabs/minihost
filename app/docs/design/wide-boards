@@ -142,8 +142,7 @@ def tables(text):
 
 
 PLACES = tables((HERE / "wide" / "PLACES.md").read_text())
-JOURNEY, STORIES = PLACES["The journey"][1:], PLACES["The 20 stories"][1:]
-KINDS = PLACES["One app, no page for \"kinds\""][1:]
+STORIES = PLACES["The 20 stories"][1:]
 story_title = lambda want: f"{want[0].upper()}{want[1:]}: {TODO}"
 
 
@@ -1175,26 +1174,6 @@ def stories():
 
 
 # ---------- the text on boards: the journey, the map of places, all devices
-def journey():
-    xs = [70 + i * 141.7 for i in range(len(JOURNEY))]
-    pts = [(x, 132 - int(s[-1]) * 1.12) for x, s in zip(xs, JOURNEY)]
-    d = f"M{pts[0][0]:.0f} {pts[0][1]:.0f}" + "".join(f"C{(a[0] + b[0]) / 2:.0f} {a[1]:.0f} {(a[0] + b[0]) / 2:.0f} {b[1]:.0f} {b[0]:.0f} {b[1]:.0f}" for a, b in zip(pts, pts[1:]))
-    curve = f'<svg width="992" height="150" viewBox="0 0 992 150"><defs><linearGradient id="mood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".14"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><path d="M20 78H972" stroke="var(--dvb)"/><path d="{d}L{xs[-1]:.0f} 150L{xs[0]:.0f} 150Z" fill="url(#mood)"/><path d="{d}" fill="none" stroke="var(--acc)" stroke-width="2.600"/>' + "".join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="5" fill="#fff" stroke="var(--acc)" stroke-width="2.400"/>' for x, y in pts) + "</svg>"
-    cols = ""
-    for leg, when, sees, lose, _mood in JOURNEY:
-        said = "".join(f'<div style="margin-top:9px"><p class="note">{h}</p><div style="font-size:12px;line-height:1.4">{esc(v)}</div></div>' for h, v in (("Sees", sees), ("We lose them because", lose)))
-        mine = "".join(f'<div style="font-size:12px;line-height:1.35;padding:6px 0;border-top:1px solid var(--ln)">{esc(s[1][0].upper() + s[1][1:])}</div>' for s in STORIES if s[0] == leg[0])
-        cols += f'<div class="box" style="padding:11px 11px 13px;display:grid;grid-row:span 4;grid-template-rows:subgrid"><div><div class="h3">{esc(leg)}</div><p class="note" style="margin:0">{esc(when[0].upper() + when[1:])}</p></div>{said}<div><p class="note" style="margin:12px 0 5px">I want to</p>{mine}</div></div>'
-    return paper(f"The journey of one person, seven legs and their stories: {TODO}", "Somebody with a Mac mini, a NAS and a Linux machine. The line is how they feel. It is our guess, nobody was asked.", f'{curve}<div style="display:grid;grid-template-columns:repeat({len(JOURNEY)},1fr);grid-template-rows:auto auto auto 1fr;gap:0 9px;margin-top:10px">{cols}</div>', 1060, 950)
-
-
-def where_board():
-    lead = dict(zip((r[0] for r in KINDS), (hold("router"), hold("vps"), small("back"), hold("mini"), small("brew"), hold("hub"), hold("ups"), hold("vps"))))
-    lead["Way in from outside"] = ring(78)
-    rows = [(f'<span style="display:flex;align-items:center;gap:12px">{lead[r[0]]}{esc(r[0])}</span>', *r[1:]) for r in KINDS]
-    return paper(f"Where each kind stands in the app: {TODO}", "There is no page for kinds. Each one stands in the page where you meet it, and says itself when something is wrong.", table(("Kind", "On Home", "Its page", "When something is wrong"), rows, ("21%", "24%", "30%", "25%"), "mid"), 1060, 650)
-
-
 KIND = (("mini", "Mac mini"), ("book", "MacBook"), ("ai", "AI computer, PC"), ("vps", "Rented server"), ("lab", "Cluster"), ("nas", "Storage box"), ("router", "Router"), ("mesh", "Wi-Fi point"), ("board", "Small board"), ("ups", "UPS"), ("tv", "TV"), ("hub", "Smart home hub"), ("any", "Not known"),
         ("phone", "Phone"), ("tablet", "Tablet"), ("speaker", "Speaker"), ("light", "Light"), ("plug", "Plug"), ("fan", "Fan"), ("camera", "Camera"), ("printer", "Printer"), ("game", "Game console"), ("robot", "Robot vacuum"), ("ac", "Air conditioner"))
 
@@ -1311,14 +1290,14 @@ def reports():
 
 # ---------- the first page of the canvas: what is open
 NEXT = (  # the board, what is new, what the app does today, what the owner decides
+    ("CleanReview", "Clean Up: free the disk from the card Storage", "The list comes first. A setting says: remove at once, or the Trash.", "Nothing yet, it is only drawn.", "are these screens right? All of them: page 4 Mac: storage and clean-up."),
+    ("StorageCard", "Setup: what fills the disk", "The whole disk in one bar, then what can be made again, and what not.", "As drawn. It measures once a day and removes nothing.", ""),
     ("WideReportMonth", "Reports: a month, and what is usual", "Press Month. The page says what is usual and which day was odd.", "It works on Summary, Network and Use of each part. A day that nobody measured has a broken frame.", ""),
     ("WidePorts", "Ports: is this new port fine?", "A new port is marked. Say that it is fine, or see how to close it. Mini Host closes nothing by itself.", "It marks a new port and keeps the answer. It gives the way to close it as text, and closes nothing.", ""),
     ("WideReportNetwork", "Reports: the laptop too", "Each Mac has its own line. The laptop counts for itself, also when it is away.", "Each Mac that is measured has its row. The owner turns it on for the laptop, in Terminal.", ""),
     ("WideStops", "If this stops: what goes on", "The panel also says what goes on, and which machines depend on it.", "The panel says what stops, what may stop as a guess, and what goes on. What nobody read stands under Not read.", ""),
-    ("HandTwo", "Two failed steps, sent at once", "Two steps of one job failed in the same run: one question, one send.", "One card asks once and sends one packet. Each step keeps its own state after that.", ""),
-    ("OwnUse", "Settings: what Mini Host itself uses", "Memory, processor and space of Mini Host, with a limit that it keeps.", "It shows memory, processor and space. The limit is for what it measured, not for all.", ""),
 )
-LIGHTER = (("Space of the app", "16.8 MB", "15.7 MB, and the build stops above 15.8"), ("Processor of the helpers, closed window", "1.6% of one core", "about 1%, worked out"), ("Memory of the app", "35 MB", "38 MB, no growth in a test with the answers of 24 hours"),
+LIGHTER = (("Space of the app", "16.8 MB", "16.5 MB with the card Storage, and the build stops above 16.55"), ("Processor of the helpers, closed window", "1.6% of one core", "about 1%, worked out"), ("Memory of the app", "35 MB", "38 MB, no growth in a test with the answers of 24 hours"),
            ("Memory of the largest helper", "124 MB for a second", "about 50 MB, and 124 after a change of Homebrew"), ("Measurements", "2.5 MB a day", "1.4 MB a day, old days get small, always under 16 MB"), ("Files of the repo", "about 55 MB", "about 36 MB"), ("Installer", "none, only a build on this Mac", "still none. It waits until the app goes out"))
 WAITS = (("The first real change by Mini Host", "The plan has one step today, to free the inside disk, and that one is for a person."), ("The order when the power is out", "This home has no battery that a Mac can read."), ("The rooms behind the hub", "The hub does not say them without its account."),
          ("Mini Host for other people", "Drawn on the pages 8. It waits until the app goes out."))
@@ -1327,13 +1306,19 @@ WAITS = (("The first real change by Mini Host", "The plan has one step today, to
 DEMO = {"Photo check", "Home backup", "build-mini", "Runnerpool", "Example finance", "Example team", "work gateway", "minihost.toml"}
 
 
+def so_css(disk):
+    """The style of the card Storage and its sheet, only for their pictures: its class names mean other things on the other ones"""
+    return disk.so.CSS + disk.CSS
+
+
 def decide():
     """What is open, and the screens that came last, each with its picture. A picture has no scene: its own board is checked for that"""
-    k, all_ = .69, {**drawn_boards(), "OwnUse": (None, sb.settings())}
-    all_["HandTwo"] = sb.boards()["HandTwo"]
+    k, disk = .69, load("storage_boards", HERE / "storage-boards")
+    all_ = {**drawn_boards(), **disk.boards()}
     plain = lambda name: re.sub(' data-scene="[^"]*"', "", all_[name][1]).replace("mh light ", "mh ", 1)
     def card(i, name, title, new, today, ask):
-        shot = f'<div class="small" style="width:{838 * k:.0f}px;height:{566 * k:.0f}px;border-radius:12px"><div style="transform:scale({k}) translate(-222px,0)">{plain(name)}</div></div>'
+        at = f"scale({k * 566 / 720:.4f}) translate(4px,0)" if name == "CleanReview" else f"scale({k}) translate(-222px,0)"   # a sheet is shown whole, with its button
+        shot = f'<div class="small{" disk" if name in disk.boards() else ""}" style="width:{838 * k:.0f}px;height:{566 * k:.0f}px;border-radius:12px"><div style="transform:{at}">{plain(name)}</div></div>'
         ask_ = f'<p style="font-size:13.5px;line-height:1.45;margin:4px 0 0;color:var(--wa)">Needs a yes: {esc(ask)}</p>' if ask else ""
         return f'<div><div style="font-size:17px;font-weight:600;margin:0 0 9px"><span style="color:var(--i3);font-weight:400;margin-right:8px">{i}</span>{esc(title)}</div>{shot}<p style="font-size:13.5px;line-height:1.45;margin:10px 0 0">{esc(new)}</p><p style="font-size:13.5px;line-height:1.45;margin:4px 0 0;color:var(--i3)">In the app: {esc(today)}</p>{ask_}</div>'
     cards = grid("1fr 1fr 1fr", *(card(i, *n) for i, n in enumerate(NEXT, 1)), gap="30px")
@@ -1342,7 +1327,7 @@ def decide():
     waits = "".join(f'<p style="font-size:13.5px;line-height:1.45;margin:0 0 9px"><b style="font-weight:600">{esc(a)}.</b> <span style="color:var(--i3)">{esc(b)}</span></p>' for a, b in WAITS)
     head = lambda text: f'<div style="font-size:17px;font-weight:600;margin:0 0 10px">{esc(text)}</div>'
     foot = grid("1.75fr 1fr", f'<div>{head("Lighter and cleaner")}{lighter}</div>', f'<div>{head("Waits, with the reason")}{waits}</div>', gap="60px")
-    return paper("Nothing is open now. Six screens are in the app since 26 December", "The pictures are the drawings, without the sidebar. Below each stands what the app does. Say a number to change it.", f'<style>.small .side *{{font-size:0!important}}</style>{cards}<div style="height:30px"></div>{foot}', 1900, 1470)
+    return paper("1 thing is open: Clean Up in the card Storage", "Number 1 needs a yes, the other five are in the app. The pictures are the drawings, below each stands what the app does. Say a number to change it.", f'<style>.small .side *{{font-size:0!important}}.small.disk{{{so_css(disk)}}}</style>{cards}<div style="height:24px"></div>{foot}', 1900, 1470)
 
 
 # ---------- write, check, and break on purpose
@@ -1356,7 +1341,7 @@ def drawn():
 
 def drawn_boards():
     t = lambda name, body, h=720: (f"{name}: {TODO}", body, 1060, h)
-    return {**stories(), "WideJourney": journey(), "WideWhere": where_board(), "WideDevices": devices_board(),
+    return {**stories(), "WideDevices": devices_board(),
             "WideRules": rules_board(), **levels(), "WideScan": scan_board(), "WidePlaces": places_board(), "WideStates": states_board(),
             "WideUpdatesOpen": (f"Setup, the names behind Homebrew tools and the card Storage are open: {TODO}", story_updates(True), 1060, 1270), "WideMap": t("Home, all is well", map_calm()), "WideMapService": t("Home, a service is picked", map_service()), "WideMapMachine": t("Home, a machine is picked", map_machine()), "WideMapWeb": t("Home, the web server and one address are open", map_web()), **{name: t(*rest) for name, rest in devices_all().items()}, "WideMapOne": t("Home, one machine only", map_one()), "WideMapFour": t("Home, 4 machines on the map", map_four()), "WideMapTwelve": t("Home, 12 machines on the map", map_twelve()), "WideMapTwenty": t("Home, 20 machines, so a kind is one tile", map_twenty()), "WideMapCluster": t("Home, a cluster of 20", map_cluster()), "WideMapMoved": t("Home, a machine was moved", map_moved()),
             "WideMapOld": t("Home, old numbers", map_old()), "WideMapNoRouter": t("Home, the router gives no answer", map_no_router()), "WideMapLook": t("Home, the list after Look", map_look()), "WideMapList": t("Home, the list with the same facts", map_list()),

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Write the boards of the canvas row "Apple look, not chosen", small, on the page "9 Old options", from tokens-native.json and AUDIT.md.
+"""Write the board of the canvas row "Apple look, not chosen", small, on the page "9 Old options", from AUDIT.md.
 
-  make-boards           write the Apple*.dc.html boards into ../canvas, then run ../sync
+  make-boards           write AppleAudit.dc.html into ../canvas, then run ../sync
   make-boards --check   change nothing, exit 1 when a board differs
 """
 import html
@@ -12,9 +12,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CANVAS = HERE.parent / "canvas"
-OLD = {n: c | dict(zip(("light", "dark"), c.get("app", (c["light"], c["dark"])))) for n, c in json.loads((HERE.parent / "tokens.json").read_text())["colors"].items()}   # the app as it was
-NEW = json.loads((HERE / "tokens-native.json").read_text())
-SYSTEM = json.loads((HERE / "contrast" / "system-colors.json").read_text())["colors"]
 AUDIT = (HERE / "AUDIT.md").read_text()
 STYLE = """
 *{box-sizing:border-box;margin:0}
@@ -100,88 +97,9 @@ def audit_board():
                  + '<p class="muted" style="margin-top:14px">Every point with file and line: docs/design/native/AUDIT.md</p>', 1060, 800)
 
 
-def css(value):
-    code, _, alpha = value.partition(" ")
-    return code if not alpha else "rgba(%d,%d,%d,%s)" % (*bytes.fromhex(code[1:]), alpha)
-
-
-def swatch(light, dark):
-    return (f'<span class="sw"><i style="background:linear-gradient({css(light)},{css(light)}),#fff"></i>'
-            f'<i style="background:linear-gradient({css(dark)},{css(dark)}),#1E1E1E"></i></span>')
-
-
-def tokens_board():
-    rows = []
-    for group in ("text", "surface", "control", "state", "map", "log"):
-        for name, token in NEW[group].items():
-            if not isinstance(token, dict) or name == "softOpacity":
-                continue
-            old = token.get("replaces", [])
-            before = " ".join(f'{swatch(OLD[o]["light"], OLD[o]["dark"])} {o}' for o in old[:2]) + (f" and {len(old) - 2} more" if len(old) > 2 else "")
-            if "fixed" in token:
-                pair, source = (token["fixed"]["light"], token["fixed"]["dark"]), '<span class="tag choose">fixed</span>'
-            else:
-                color = SYSTEM[token["system"]]
-                pair = (color["dark"],) * 2 if token.get("look") == "dark" else (color["light"], color["dark"])
-                if "opacity" in token:
-                    pair = tuple(f'{p.split()[0]} {float((p.split() + ["1"])[1]) * token["opacity"]:.2f}' for p in pair)
-                source = token["system"] + (f' at {token["opacity"]:.0%}' if "opacity" in token else "")
-            back = "#11151D" if group == "log" and name != "background" else None
-            new = swatch(*pair) if not back else f'<span class="sw"><i style="background:linear-gradient({css(pair[0])},{css(pair[0])}),{back}"></i></span>'
-            rows.append([f"<b>{group}.{name}</b>", before or '<span class="muted">new</span>', f"{new} {source}", html.escape(token["use"])])
-    lead = ("Left swatch light, right swatch dark. Today 83 fixed values. In the proposal 20 stay: four state colours in four looks, the log box and the logo. "
-            "Everything else is an Apple colour by name, so it follows the user's accent, contrast and later versions of macOS. The swatches show macOS 27.3.")
-    sizes = [[f"<b>{k}</b>", f"{v['was']}", (f"{v['style']}, {v['pt']} pt" if v["pt"] else "drawn by the window")] for k, v in NEW["type"].items()]
-    return board("Tokens, the first look and native: the owner kept the own colours", lead,
-                 cells("150px 330px 300px 1fr", rows, ["Role", "Today", "Native", "Used for"])
-                 + '<h2 style="margin:22px 0 8px">Text sizes</h2>' + cells("150px 330px 1fr", sizes, ["Role", "Today, pt", "Native, Apple text style"]), 1340, 1470)
-
-
-def choice(number, question, picked, a, b, pick, why, width=1060, height=720):
-    """picked: what the owner chose, for the title. pick: the letter of that way."""
-    def side(letter, title, body):
-        mine = letter == pick
-        return (f'<div class="card pad{" pick" if mine else ""}"><h2 style="margin-bottom:10px">{letter}. {title}'
-                + (' <span class="tag ok">The owner, 22 Dec</span>' if mine else "") + f"</h2>{body}</div>")
-    return board(f"Choice {number}, {question}: the owner picked {picked}", why,
-                 '<div class="cols" style="grid-template-columns:1fr 1fr">' + side("A", *a) + side("B", *b) + "</div>", width, height)
-
-
-def points(*items):
-    return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
-
-
-def logo(size):
-    return f'<svg data-logo viewBox="0 0 32 32" width="{size}" height="{size}" aria-hidden="true"></svg>'
-
-
 def boards():
-    return {
-        "AppleAudit": audit_board(),
-        "AppleTokens": tokens_board(),
-        "AppleChoiceIcon": choice(
-            3, "app icon", "the Mac mini drawing",
-            ("Keep the Mac mini drawing", f'<div style="display:flex;gap:18px;align-items:end;margin-bottom:12px">{logo(128)}{logo(64)}{logo(32)}</div>' + points(
-                "Approved, and in use everywhere.",
-                "Apple's guideline rules out drawings of its products. Mini Host is private, so Apple never reviews it.",
-                "It still becomes a layered icon: tile, body, light.")),
-            ("A new drawing that is not the machine", '<div style="display:flex;gap:18px;align-items:end;margin-bottom:12px"><svg width="128" height="128" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7.2" fill="#0D1117"/><circle cx="16" cy="16" r="8" fill="none" stroke="#E6EDF3" stroke-width="3.4"/><circle cx="16" cy="16" r="2.6" fill="#45F1A6"/></svg></div>' + points(
-                "Rough sketch only, to show the direction: the light, without the machine.",
-                "Free of Apple's rule, so safe for a public release.",
-                "A new logo round, and new boards on the Brand page.")),
-            "A", "The Mac mini drawing stays while the app is private. Way B comes back before any public release.", 1060, 460),
-        "AppleChoiceSystem": choice(
-            4, "oldest macOS", "macOS 26, for a native build",
-            ("macOS 26 and up", points(
-                "One look, all system parts, less code.",
-                "Mini Host runs on this Mac, which is on macOS 27.3.",
-                "An older Mac cannot open it any more.")),
-            ("Keep macOS 14", points(
-                "Older Macs still work.",
-                "Two looks to draw, test and keep right: Liquid Glass and the one before.",
-                "No Mac that runs Mini Host needs it today.")),
-            "A", "No native build is planned, so the app stays on macOS 14 and up.", 1060, 330),
-    }
+    """The other three boards left the canvas on 28 December, see ../canvas/README.md"""
+    return {"AppleAudit": audit_board()}
 
 
 def main():

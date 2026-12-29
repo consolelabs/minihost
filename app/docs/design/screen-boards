@@ -858,11 +858,12 @@ def own_use():
                                       setting("Space on this Mac", "The app 14 MB, what it measured 6 MB, its other files 1 MB. It keeps what it measured under 16 MB.", value("21 MB")))
 
 
-def settings(key="", file=None, more_nodes=True, **more):
+def settings(key="", file=None, more_nodes=True, extra="", **more):
+    """extra: a group that the app does not have yet, before Files"""
     others = [setting("Read the other machines", "Air, build-mini and the work gateway.", choose("Every 5 minutes"))] if more_nodes else []
     file = file or setting("Settings of this host", "minihost.toml", btn("Show in Finder"))
     body = (own_use() + sh("App") + cd(setting("Open at login", "", SWITCH), setting("Show the number of problems in the menu bar", "", SWITCH))
-            + sh("Reading") + cd(setting("Read this Mac", "Jobs, disks and network.", choose("Every minute")), setting("Measure use for Reports", MEASURE, SWITCH), *others) + sh("Files") + cd(file))
+            + sh("Reading") + cd(setting("Read this Mac", "Jobs, disks and network.", choose("Every minute")), setting("Measure use for Reports", MEASURE, SWITCH), *others) + extra + sh("Files") + cd(file))
     return window("settings", "", body, None, key, top='<div class="top" style="height:54px"><div><h1>Settings</h1></div></div>\n', **more)
 
 
@@ -1057,25 +1058,6 @@ def node_states():
 def node_pane():
     cells = opt("Mini", "Everything works. This one failed.", ISSUE["failed"]), opt("Air", "The same job runs on two machines: Also on.", AIR), opt("build-mini", "Only what the Hub says.", M6)
     return paper(f"Detail pane that names the machine{NODES_DONE}", "The machine stands with the group. A button that is off says why, above it.", grid("repeat(3,258px)", *cells, gap="32px"), 906, 725)
-
-
-def decide_nodes():
-    def picked(n, title, body, why, dropped, first=False):
-        return (f'<div class="sec"{""" style="margin-top:0" """.rstrip() if first else ""}>{n}. {title}<span style="font-weight:400;font-size:12px;color:var(--i3);margin-left:9px">The owner, 22 Dec</span></div>{body}'
-                f'<p class="why"><b>Why:</b> {why} <b>Dropped:</b> {dropped}</p>')
-
-    column = cd(job("Runnerpool Hub", "Mini", "Running"), job("Runner node", "Air", "Running"), job("Runner node", "build-mini", "Running"), cls="lead2")
-    asleep = cd(*(f'<div class="rw low"><i class="dot {k}"></i><span class="n">{n}</span>{fact(t)}</div>' for n, k, t, _ in MENU_ASLEEP[:3]))
-    name = cd(f'<div class="big">{LOGO.format(34)}<div class="n"><b>Mini Host</b><small>The name stays</small></div></div>')
-    left = (picked(1, "Where do you pick a machine?", sidebar("all", node_menu(), height=430), "the sidebar holds pages, and one button is enough for four machines.", "a list of machines in the sidebar.", True))
-    right = (picked(2, "Where does a job row say its machine?", column, "with 67 rows, one straight column is found at a glance.", "a small tag after the name.", True)
-             + picked(3, "What is the app called?", name, "the app lives on the Mini, and the Mini is the only machine it can change.", "Home Nodes, Fleet Host.")
-             + picked(4, "Which colour has a machine that is asleep?", asleep, "the Air sleeps after a minute on battery, so amber would be there most of the time and mean nothing.", "amber.")
-             + '<div class="sec">5. May the Mini reach the work gateway?<span style="font-weight:400;font-size:12px;color:var(--i3);margin-left:9px">The owner, 22 Dec</span></div><p class="why">Yes, for now. The Mini keeps its path to the work gateway, a known exception: the isolation check reports it, never in red. '
-               'Mini Host only shows what Watchkeeper says: up or down. The report is not built yet.</p>')
-    return paper(f"Decided for more than one machine{NODES_DONE}", "What the owner picked, as it is drawn on every board.", grid("360px 520px", f"<div>{left}</div>", f"<div>{right}</div>", gap="50px"), 998, 795)
-
-
 
 
 def today_strip():
@@ -1360,7 +1342,7 @@ def boards():
             "MenuQuiet": ("Menu bar, no news from the agent: in the app in part", menu_bar("quiet", "Tue 11:50", "1 job without news · 13 checks pass", "Checked 11:50", rows=(mi("Photo check, no news"), *COUNTED[1:]), wide=316), 1060, 440),
             "StaleMenu": ("Stale data, menu bar: in the app in part", menu_bar("stale", "Tue 08:02", "Old numbers, last read 07:50", more=aside), 1060, 440)}
     new |= {"IssueFlowLight": issue_flow(), "IssuePlacesLight": issue_places(), "SheetReasons": sheet_reasons()}
-    new |= {"DesignLanguage": language(), "CardsTable": lists_board(), "IconsPillsButtons": parts_board(), "DetailSheetLog": pane_board(), "StateParts": state_parts(), "TodayStrip": today_strip(), "NodePicker": node_picker(), "NodeStates": node_states(), "NodesPane": node_pane(), "DecideNodes": decide_nodes()}
+    new |= {"DesignLanguage": language(), "CardsTable": lists_board(), "IconsPillsButtons": parts_board(), "DetailSheetLog": pane_board(), "StateParts": state_parts(), "TodayStrip": today_strip(), "NodePicker": node_picker(), "NodeStates": node_states(), "NodesPane": node_pane()}
     return new
 
 
