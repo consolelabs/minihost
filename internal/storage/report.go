@@ -36,6 +36,7 @@ type Report struct {
 	NextAt        string   `json:"next_at"`      // when the next measurement is due
 	IsUseKnown    bool     `json:"is_use_known"` // false: nobody could ask which folders are open
 	Groups        []Group  `json:"groups"`       // the largest, by kind
+	Clean         CanGo    `json:"clean"`        // what a clean-up can take now, as far as the last measurement knows
 	Rest          Rest     `json:"rest"`
 	NotMeasured   []Unread `json:"not_measured"`
 }
@@ -98,7 +99,10 @@ func (e Env) openFolders(ctx context.Context) (all []string, ok bool) {
 	disk = plain(disk)
 	for _, l := range strings.Split(res.Stdout, "\n") {
 		if strings.HasPrefix(l, "n/") {
-			path := plain(l[1:])
+			path := sameName(unescaped.ReplaceAllStringFunc(l[1:], func(x string) string {
+				b, _ := hex.DecodeString(strings.TrimPrefix(x[1:], "x"))
+				return cmp.Or(string(b), x)
+			}))
 			if rest, ok := strings.CutPrefix(path+"/", disk+"/"); ok {
 				path = strings.TrimSuffix(home+"/"+rest, "/")
 			}
@@ -106,17 +110,20 @@ func (e Env) openFolders(ctx context.Context) (all []string, ok bool) {
 		}
 	}
 	slices.Sort(all)
-	return all, res.Err == nil && len(all) > 0
+	return all, res.Err == nil && (res.ExitCode == 0 || res.ExitCode == 1) && len(all) > 0 // one that was killed gave half an answer
 }
 
-var escaped = regexp.MustCompile(`\\x[0-9a-f]{2}`)
+// unescaped finds the bytes that lsof wrote as \xe1. A backslash that is part of a name stands there two times.
+var unescaped = regexp.MustCompile(`\\\\|\\x[89a-f][0-9a-f]`)
 
-// plain puts the bytes that lsof wrote as \xe1 back, as sameName does. Both sides go through it, so a name that really has such letters still fits.
+// plain writes a name as lsof does: \\ for a backslash, \n for a new line, ^A for other signs that nobody sees. The other way round is not
+// possible, because a name can have the letters ^A too.
 func plain(path string) string {
-	return sameName(escaped.ReplaceAllStringFunc(path, func(x string) string {
-		b, _ := hex.DecodeString(x[2:])
-		return string(b)
-	}))
+	out := strings.NewReplacer(`\`, `\\`, "\b", `\b`, "\f", `\f`, "\n", `\n`, "\r", `\r`, "\t", `\t`, "\x7f", `\x7f`).Replace(path)
+	for c := range rune(' ') {
+		out = strings.ReplaceAll(out, string(c), "^"+string(c+'@'))
+	}
+	return sameName(out)
 }
 
 func isOpen(open []string, folder string) bool {
@@ -140,7 +147,7 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 		return nil, err
 	}
 	now := e.Now()
-	rep := &Report{SchemaVersion: schema, CheckedAt: now.UTC().Format(time.RFC3339), Before: []Before{}, Groups: []Group{}, NotMeasured: []Unread{}, Done: k.done(), Of: len(k.Of)}
+	rep := &Report{SchemaVersion: schema, CheckedAt: now.UTC().Format(time.RFC3339), Before: []Before{}, Groups: []Group{}, Clean: CanGo{Things: []CleanSoon{}}, NotMeasured: []Unread{}, Done: k.done(), Of: len(k.Of)}
 	if rep.Total, rep.Free, err = e.Space(); err != nil {
 		return nil, fmt.Errorf("the free space cannot be read")
 	}
@@ -167,6 +174,8 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 	open, isKnown := e.openFolders(ctx)
 	rep.IsUseKnown = isKnown
 	all, last, told := []Group{}, int64(0), map[string]bool{}
+	stays, isChecked := e.stays()
+	rep.Clean.IsChecked = isChecked
 	for _, p := range e.Places {
 		r := k.Places[p.ID]
 		if r == nil || r.Tried == "" || told[p.ID] { // the settings can name one folder twice
@@ -185,10 +194,12 @@ func (e Env) Report(ctx context.Context) (*Report, error) {
 			rep.NotMeasured = append(rep.NotMeasured, u)
 			continue
 		}
-		all = append(all, p.groups(r, func(part Part) bool {
-			since := min(now.Unix(), r.At.Unix()) - 24*3600
-			return !isKnown || part.Used >= since || isOpen(open, part.Path)
-		})...)
+		inUse := func(idle int64) func(Part) bool {
+			since := min(now.Unix(), r.At.Unix()) - idle
+			return func(part Part) bool { return !isKnown || part.Used >= since || isOpen(open, part.Path) }
+		}
+		all = append(all, p.groups(r, inUse(24*3600))...)
+		rep.Clean.takes(p, r, stays, inUse(p.idle()))
 	}
 	for i := 0; base != nil && i < len(all); i++ {
 		g := all[i]

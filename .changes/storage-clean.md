@@ -1,0 +1,1 @@
+- cli: `minihost storage clean` lists what programs make again and nobody uses, with an id. `--apply --plan-id` removes only what that list said, at once or with `--to-trash` to the Trash. What is open, was used lately or has git in it stays.
