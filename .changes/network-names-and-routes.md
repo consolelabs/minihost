@@ -1,0 +1,2 @@
+- cli: `topology --json` tells no e-mail address in `tailscale_peers` when a device has no DNS name. It is `Device` then.
+- cli: a Mac that is offline in a network with public addresses says that its way to the internet is not known, in place of its own.

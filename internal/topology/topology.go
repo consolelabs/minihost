@@ -526,6 +526,14 @@ func tsShortName(p tsPeerRaw) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(p.HostName), " ", "-"))
 }
 
+// peerName is the name that is told. Without a DNS name it is the one that the device gave itself, and that can hold an e-mail address.
+func peerName(p tsPeerRaw) string {
+	if name := tsShortName(p); !strings.Contains(name, "@") {
+		return name
+	}
+	return "Device"
+}
+
 func hasTag(tags []string, want string) bool {
 	for _, t := range tags {
 		if t == want {

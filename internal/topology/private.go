@@ -123,7 +123,7 @@ type route struct {
 	isLink   bool // the port reaches it without a router
 }
 
-// parseRoutes reads the lines of `netstat -rn`, which cuts zeros: 192.0.2 is 192.0.2.0/24, and 128.0/1 is half of all.
+// parseRoutes reads the IPv4 lines of `netstat -rn`, which cuts zeros: 192.0.2 is 192.0.2.0/24, and 128.0/1 is half of all.
 func parseRoutes(table string) []route {
 	var out []route
 	for _, line := range strings.Split(table, "\n") {
@@ -142,7 +142,7 @@ func parseRoutes(table string) []route {
 		for len(parts) < 4 {
 			parts = append(parts, "0")
 		}
-		if to, err := netip.ParsePrefix(strings.Join(parts, ".") + "/" + bits); err == nil {
+		if to, err := netip.ParsePrefix(strings.Join(parts, ".") + "/" + bits); err == nil && to.Addr().Is4() {
 			out = append(out, route{to, f[3], strings.Contains(f[2], "I"), strings.HasPrefix(f[1], "link#")})
 		}
 	}
@@ -157,7 +157,8 @@ func isTunnel(port string) bool {
 var notPublic = parseRoutes("0/8 - - x\n10/8 - - x\n100.64/10 - - x\n127/8 - - x\n169.254/16 - - x\n172.16/12 - - x\n192.168/16 - - x\n224/3 - - x") // private-data: allow the ranges of the standards
 
 // wayOutPort is the port that a normal program takes to the public addresses, by the share of them that each port has. A VPN can take them with one
-// default route, with two halves, or with many parts around the home. Empty when it is not clear.
+// default route, with two halves, or with many parts around the home. Empty when it is not clear, or when most of them have no port: a home network can
+// have public addresses, and it is no way out by itself.
 func wayOutPort(routes []route) string {
 	span := func(p netip.Prefix) (from, to uint64) {
 		at := p.Masked().Addr().As4()
@@ -202,7 +203,7 @@ func wayOutPort(routes []route) string {
 	}
 	if top[true] != "" && has[top[true]] > public*3/4 {
 		return top[true]
-	} else if tunnels < public/10 {
+	} else if tunnels < public/10 && has[top[false]] > public*3/4 {
 		return top[false]
 	}
 	return ""
