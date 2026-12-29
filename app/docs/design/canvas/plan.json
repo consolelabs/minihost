@@ -5,7 +5,7 @@
   "rows": [
    {
     "name": "Open choices",
-    "note": "One thing is open: Clean Up, on the page 4 Mac: storage and clean-up. Then the screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
+    "note": "Nothing is open. The screens that came last, what the app does, and what waits. ../wide-boards writes this board.",
     "boards": [
      "Decide"
     ]
@@ -323,7 +323,7 @@
    },
    {
     "name": "Clean Up, one flow",
-    "note": "Open: it waits for the yes of the owner. The list always comes first. Only what a program makes again can go.",
+    "note": "In the app. The list always comes first. Only what a program makes again can go.",
     "boards": [
      "CleanCard",
      "CleanReview",

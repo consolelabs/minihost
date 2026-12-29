@@ -120,6 +120,7 @@ struct SettingsView: View {
                             SettingRow(title: "Read the other machines", text: text) { Text(store.readEvery.others).font(.system(size: 13)).foregroundStyle(t.ink1) }
                         }
                     }
+                    group("Clean Up", detail: "what happens to the folders you clean") { CleanUpRows(store: store) }
                     group("Files") { settingsFile }
                 }
                 .pageEdges()
@@ -182,8 +183,8 @@ struct SettingsView: View {
         if panel.runModal() == .OK, let path = panel.url?.path { store.chooseSettingsFile(path) }
     }
 
-    private func group(_ title: String, @ViewBuilder content: @escaping () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) { GroupTitle(title: title); InsetGroupCard(content: content) }
+    private func group(_ title: String, detail: String = "", @ViewBuilder content: @escaping () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) { GroupTitle(title: title, detail: detail); InsetGroupCard(content: content) }
     }
 
     private func line(_ t: MHTheme) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.horizontal, 14) }

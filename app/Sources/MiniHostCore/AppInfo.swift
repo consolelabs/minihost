@@ -135,8 +135,14 @@ public struct AppPreferences {
         nonmutating set { store.set(newValue, forKey: "logos") }
     }
 
+    /// How Clean Up removes. The default is at once.
+    public var cleanUpWay: CleanUpWay {
+        get { CleanUpWay.of(store.object(forKey: "cleanUpWay").map { $0 as? String ?? "" }) }
+        nonmutating set { store.set(newValue.rawValue, forKey: "cleanUpWay") }
+    }
+
     /// What a person sets, and where the windows stand.
-    static let known = ["showsProblemCount", "hasNodes", "readEverySeconds", "logos", "NSWindow Frame main", "NSWindow Frame details"]
+    static let known = ["showsProblemCount", "cleanUpWay", "hasNodes", "readEverySeconds", "logos", "NSWindow Frame main", "NSWindow Frame details"]
 
     /// macOS keeps preferences for each app id. After a change of the id this copies them once. The old ones stay, for the way back.
     @discardableResult

@@ -27,11 +27,20 @@ public struct CLIStorageReport: CLIReport {
         enum CodingKeys: String, CodingKey { case name, by, why, maker, limit = "limit_seconds", last = "last_bytes", lastAt = "last_at" }
     }
 
-    let total, free: Int64, before: [Before], done, of: Int
+    /// What a clean-up can take now. The largest thing first.
+    public struct Clean: Codable, Sendable {
+        public struct Thing: Codable, Sendable { let name: String, copies: Int?, paths: [String] }
+        let bytes: Int64, things: [Thing], hasGit: Bool
+        /// A list looked into the folders today. Before that nobody knows if one of them has unsaved work.
+        let isChecked: Bool?
+        enum CodingKeys: String, CodingKey { case bytes, things, hasGit = "has_git", isChecked = "is_checked" }
+    }
+
+    let total, free: Int64, before: [Before], done, of: Int, clean: Clean?
     public let isRunning: Bool
     let nextAt: String, isUseKnown: Bool, groups: [Group], rest: Rest, notMeasured: [Unread]
     enum CodingKeys: String, CodingKey {
-        case before, groups, rest, total = "total_bytes", free = "free_bytes", done = "places_done", of = "places", isRunning = "is_running", nextAt = "next_at", isUseKnown = "is_use_known", notMeasured = "not_measured"
+        case before, groups, rest, clean, total = "total_bytes", free = "free_bytes", done = "places_done", of = "places", isRunning = "is_running", nextAt = "next_at", isUseKnown = "is_use_known", notMeasured = "not_measured"
     }
 
     var next: Date? { JobRunFormatting.parseDate(nextAt) }
@@ -56,13 +65,13 @@ public struct StorageCard: Sendable {
         public var use = "", isUsed = false
         public let value: String
         public var small = ""
-        /// The step stands under the open row.
-        public var step: Step?
         public var spoken: String { [name, detail, use, value, small].filter { !$0.isEmpty }.joined(separator: ", ") }
     }
-    public struct Step: Equatable, Sendable { public let title, text: String, paths: [String] }
+    /// The box above the first rows. `folder` holds the largest thing. Without it there is nothing to clean right now.
+    public struct Step: Equatable, Sendable { public let title, text: String, folder: String? }
     public struct Part: Sendable, Identifiable {
         public let title: String, mark: Mark?, sum: String, rows: [Row]
+        public var step: Step?
         public var id: String { title }
     }
     public struct Piece: Sendable { public let mark: Mark, bytes: Int64 }
@@ -88,16 +97,15 @@ public struct StorageCard: Sendable {
         (title, progress) = (free, nil)
         text = isFirst ? "This is the first measurement. What grew shows tomorrow." : isFull == true ? Self.less(report) : Self.more(report) + (isFull == false ? " Nothing to do." : "")
 
-        // The one next step is about the largest part that a program makes again and nobody uses.
-        let idle = report.groups.filter { $0.kind == Mark.again.rawValue && $0.inUse != nil && Self.round($0.unused ?? 0) > 0 && $0.paths?.isEmpty == false }
-        let open = isFull == true && report.isUseKnown ? idle.max { ($0.unused ?? 0) < ($1.unused ?? 0) }?.id : nil
+        // The one next step is to clean up.
+        let step = isFull == true && report.isUseKnown ? Self.step(report) : nil
         var bar: [Piece] = [], parts: [Part] = []
         for mark in [Mark.again, .costly, .only] {
             let groups = report.groups.filter { (Mark(rawValue: $0.kind) ?? .only) == mark }
-            guard !groups.isEmpty else { continue }
+            guard !groups.isEmpty || mark == .again && step != nil else { continue }
             bar += groups.map { Piece(mark: mark, bytes: $0.bytes) }
             // The sum of what the rows say, so that it adds up.
-            parts.append(Part(title: Self.names[mark.rawValue] ?? "", mark: mark, sum: "\(groups.reduce(0) { $0 + Self.round($1.bytes) }) GB", rows: groups.map { Self.row($0, isUseKnown: report.isUseKnown, isOpen: $0.id == open) }))
+            parts.append(Part(title: Self.names[mark.rawValue] ?? "", mark: mark, sum: groups.isEmpty ? "" : "\(groups.reduce(0) { $0 + Self.round($1.bytes) }) GB", rows: groups.map { Self.row($0, isUseKnown: report.isUseKnown) }, step: mark == .again ? step : nil))
         }
         let rest = report.rest, under = Self.gb(rest.under)
         parts.append(Part(title: "All the rest", mark: .rest, sum: "", rows: [Row(
@@ -136,22 +144,33 @@ public struct StorageCard: Sendable {
         }.joined(separator: ", ")) + "."
     }
 
-    private static func sign(_ by: String, _ maker: String?) -> Sign { by == "job" ? .job : by == "bot" ? .bot : by == "app" ? .app(maker ?? "") : .you }
+    /// "71 GB can be cleaned now", or why nothing can. Nil when nobody measured something that a program makes again.
+    private static func step(_ report: CLIStorageReport) -> Step? {
+        guard let clean = report.clean else { return nil }
+        if round(clean.bytes) > 0, let first = clean.things.first {
+            let name = first.name.tidy(60), count = first.copies ?? 0, others = clean.things.count - 1
+            let isChecked = clean.isChecked == true, many = "\(count) \(name.prefix(1).lowercased())\(name.dropFirst())", more = others == 0 ? "" : ", and \(HomeWords.many(others, "smaller thing", "smaller things"))"
+            let what = !isChecked ? count > 1 ? many : name : count > 1 ? many + " that nobody uses" : name + ", which nobody uses"
+            // Only the folder around them, and nothing in it is marked: a person could delete what is marked.
+            return Step(title: "\(isChecked ? "" : "Up to ")\(gb(clean.bytes)) can be cleaned\(isChecked ? " now" : "")", text: "\(what)\(more). \(isChecked ? "Programs make all of it again when they need it." : "Clean Up checks each thing first.")", folder: first.paths.first.map { ($0 as NSString).deletingLastPathComponent } ?? "/")
+        }
+        let groups = report.groups.filter { $0.kind == Mark.again.rawValue }, makers = groups.compactMap { $0.maker?.tidy(40) }.filter { !$0.isEmpty }
+        guard !groups.isEmpty else { return nil }
+        let who = makers.isEmpty || makers.count < groups.count ? "nobody uses it" : makers.count == 1 ? "\(makers[0]) is done with it" : "\(makers.dropLast().joined(separator: ", ")) and \(makers[makers.count - 1]) are done with it"
+        let isUsed = groups.allSatisfy { ($0.inUse ?? 0) >= max(1, $0.copies ?? 0) }
+        return Step(title: "Nothing to clean right now", text: isUsed ? "All of this is in use. It can be cleaned when \(who)." : clean.hasGit ? "What nobody uses here has work in git that is saved nowhere else." : "What nobody uses here is not something that Clean Up takes.", folder: nil)
+    }
+
+    static func sign(_ by: String, _ maker: String?) -> Sign { by == "job" ? .job : by == "bot" ? .bot : by == "app" ? .app(maker ?? "") : .you }
     private static func made(_ by: String, _ maker: String?) -> String {
         guard let maker, !maker.isEmpty else { return by == "app" ? "Many apps" : "You" }
         return "\(upper(by)): \(maker.tidy(40))"
     }
 
-    private static func row(_ group: CLIStorageReport.Group, isUseKnown: Bool, isOpen: Bool) -> Row {
-        let copies = group.copies ?? 0, inUse = isUseKnown ? group.inUse : nil, idle = copies == 0 ? 0 : group.paths?.count ?? 0, name = group.name.tidy(60)
+    private static func row(_ group: CLIStorageReport.Group, isUseKnown: Bool) -> Row {
+        let copies = group.copies ?? 0, inUse = isUseKnown ? group.inUse : nil
         let use = inUse.map { $0 == 0 ? "" : copies == 0 ? "In use" : "\($0) of \(copies) in use" } ?? "Use not checked"
-        var row = Row(id: group.id, sign: sign(group.by, group.maker), name: name, detail: made(group.by, group.maker), use: use, isUsed: (inUse ?? 0) > 0, value: gb(group.bytes), small: grew(group.change))
-        guard isOpen else { return row }
-        let maker = group.maker?.tidy(40) ?? "", isOne = idle <= 1 // also a whole
-        let title = copies == 0 ? "Next: look at \(name), which nobody uses" : isOne ? "Next: look at the copy that nobody uses" : "Next: look at the \(idle) copies that nobody uses"
-        let again = maker.isEmpty ? "\(isOne ? "It" : "They") can be made again." : "\(maker) makes \(isOne ? "it" : "them") again when it needs \(isOne ? "it" : "them")."
-        row.step = Step(title: title, text: "\(again) \(isOne ? "It holds" : "They hold") \(gb(group.unused ?? 0)).", paths: group.paths ?? [])
-        return row
+        return Row(id: group.id, sign: sign(group.by, group.maker), name: group.name.tidy(60), detail: made(group.by, group.maker), use: use, isUsed: (inUse ?? 0) > 0, value: gb(group.bytes), small: grew(group.change))
     }
 
     private static func unread(_ report: CLIStorageReport, now: Date) -> [Row] {

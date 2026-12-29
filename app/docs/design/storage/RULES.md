@@ -1,6 +1,6 @@
 # Clean Up in the Storage card: the rules
 
-The command line is built, the screens are not in the app yet. The screens are on the canvas page "4 Mac: storage and clean-up", [storage-boards](../storage-boards) writes them.
+In the app. The screens are on the canvas page "4 Mac: storage and clean-up", [storage-boards](../storage-boards) writes them.
 
 ```text
  card --Clean Up...--> [reading] --list--> [review] --the button-------> [working] --all gone--> [done]
@@ -11,7 +11,9 @@ The command line is built, the screens are not in the app yet. The screens are o
   +-------------------------------- Done: the card reads again -----------------------------------+
 ```
 
-After Stop, `done` says what is still there. When the command gives no answer, the screen reads the record.
+After Stop, `done` says what is still there. When the command gives no answer, the screen reads the record. A run without an end in it broke off: then the screen says so, and no free space, because nobody measured it.
+
+The sheet is as high as its content, up to the height of the window, and then the rows scroll. The title, the way and the buttons always stay. The remove button works only after a row that can go was on the screen.
 
 ## What is offered
 
@@ -26,7 +28,15 @@ Safe goes before useful: a checkout whose remote is a mirror in the same folder 
 
 Never, whatever the settings call it: each place that Mini Host itself knows as costly or the only copy, and each folder in it. So no session logs, AI models, virtual machines, work folders of agents or data of apps. The same for what macOS guards (photos, messages, mail, documents), also when Mini Host has Full Disk Access.
 
-**Right before each removal** it checks 1 to 4 again, and that path, disk and file number are those of the list. After the move it reads the folder once more, for a file or a disk that came in that moment. The record says when that second look was passed. A folder that a kill left before it is checked in full in the next list, with git, and stays when anything in it is young. The list can only get shorter: a new folder is never added. Then the folder moves in one step: to `~/.local/state/minihost/cleaning/`, where it is removed, or to the Trash. Before a folder in `cleaning/` is removed, `lsof` is asked once more: if it was opened in between, it goes back to its place. In the Trash it stays, because Finder can put it back. So no program ever sees half a folder.
+**Right before each removal** it checks 1 to 4 again, and that path, disk and file number are those of the list. After the move it reads the folder once more, for a file or a disk that came in that moment. The record says when that second look was passed, and nothing is removed before that line stands. The list can only get shorter: a new folder is never added. Then the folder moves in one step: to `~/.local/state/minihost/cleaning/`, where it is removed, or to the Trash. Before a folder in `cleaning/` is removed, `lsof` is asked once more: if it was opened in between, it goes back to its place. In the Trash it stays, because Finder can put it back. So no program ever sees half a folder.
+
+**A list changes nothing but this:** it first puts back what a run that broke off had moved, when the record says that nothing of it was removed. Then the folder is checked at its place like all others. The reason: git may not be read below `~/.local/state/minihost`, so a copy with git in `cleaning/` could never be checked there, and stayed for good.
+
+- The list says it once: "Put back: 1 folder from a run that broke off."
+- It goes back in one step that fails when anything has that name, also an empty folder or a link. The folder around the place must be there and be no link.
+- A folder in `cleaning/` with another file number than the record says still goes back, by its name, because a program swapped it just before the move.
+- When the place is taken, locked or gone, the folder waits in `cleaning/`, whole. It is not offered. Its row says where it is and has Show in Finder. The next list tries again.
+- A folder from which something can be gone is never put back. It stands in the list as "Left from last time" and can be cleaned.
 
 ## The setting: remove at once, or the Trash
 
@@ -45,19 +55,19 @@ The owner decided on 28 December: a person can choose, and "Remove at once" is t
 
 ## The command line
 
-- `minihost storage clean [--to-trash] [--json]`: the list, with an id. It changes nothing. Its first line says the way.
+- `minihost storage clean [--to-trash] [--json]`: the list, with an id. It changes nothing but what "A list changes nothing but this" says. Its first line says the way.
 - `minihost storage clean --apply --plan-id <id> [--only <thing>]...`: does what that list said, one JSON line for each folder. The id works once, for 15 minutes. Exit `0` done, `3` refused and nothing changed, `4` partly done.
 - It needs the flag and does not read the setting of the app: the app passes `--to-trash` when it is set, with `--apply` too. An id of the other way is refused. So a line in Terminal does the same on each Mac.
-- It holds the lock of the measurement, so only one of them runs. Stop, Ctrl-C and closing the app end it after the folder it is at.
+- It holds the lock of the measurement, so only one of them runs. Stop, Ctrl-C and closing the app end it after the folder it is at. Cmd-Q waits for that folder, at most 60 seconds. Then the app ends the command and quits, and the next list shows what is left. A second Cmd-Q changes nothing. Stop without Quit gives the folder up to 30 minutes.
 - **Recorded** in `~/.local/state/minihost/clean.json`, only for this user, the last 20 runs: when, each folder with its size and result (removed, in the Trash, in use, changed, refused, stopped), and the free space before and after from the disk. It writes the line before it moves a folder.
 
 | Odd case | What happens |
 |---|---|
-| Power loss | The record names what was under way. The rest in `cleaning/` stands in the next list as "Left from last time" |
+| Power loss | The record names what was under way. A folder that is still whole goes back with the next list. The rest in `cleaning/` stands there as "Left from last time" |
 | Disk full | If the record cannot be written, nothing is removed. It keeps 1 MB aside, so a full disk can still be cleaned |
 | No permission | The folder stays, or goes back when the move worked. The run goes on. Screen "partly" |
 | Folder of another user | Never offered. No password is asked |
 
 ## Size of the code
 
-An estimate: 470 lines of Go, 420 of Swift, 540 of tests. Measured against the storage reader and its card, that is about 180 KB in the app. MAX_SIZE in `app/scripts/build.sh` has 1,252 bytes left, so the build would stop. The change must raise it to about 16,740,000 with the measured number and the reason, or first take 180 KB out elsewhere.
+Measured with a real signature on 29 December: the command adds 117 KB to the helper, and the screens 239 KB to the window program. The app has 16,905,532 bytes. The estimate before was 180 KB.

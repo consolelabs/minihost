@@ -15,6 +15,7 @@ import MiniHostCore
 ///   things   a scene of Fixtures/noa/scenes.json, for a page about the home. Such a state is drawn in light only. Without it only the name of the Mac is known
 ///   cards   the cards of Setup that are open, for example "storage"
 ///   storage   keys that replace the ones in storage.json, what fills the inside disk. Without it nobody asked. `size` of the window, for a long card
+///   clean   the sheet of Clean Up: its `way`, and what a `run` did with the list of clean.json, with the `states` of the folders. `phase`: reading or working
 ///   logos, logoSearch   what the person chose, by the id of the job, and the picker with its search
 ///   home   what is open on Home, see `HomeSamples`. The section `copy` has keys of its own, see `CopySamples.swift`
 ///   agentChange   what an agent prepared. The section `agent` has keys of its own, see `AgentSamples.swift`
@@ -81,6 +82,28 @@ struct StateFixture {
             store.rollbackFlow.ended(end)
             if case .done(let line) = end { store.resultLine = line }
         }
+    }
+
+    /// Walks the sheet of Clean Up: the list, and then what the record says of the run.
+    @MainActor
+    private func openCleanUp(_ clean: [String: Any], _ store: HostStore) throws {
+        func answer(_ changes: Any?) throws -> CLIClean {
+            var all = try JSONSerialization.jsonObject(with: Data(contentsOf: fixtures.appendingPathComponent("clean.json"))) as? [String: Any] ?? [:]
+            guard let changes = changes as? [String: Any] else { return try JSONDecoder().decode(CLIClean.self, from: JSONSerialization.data(withJSONObject: all)) }
+            // The states of the folders, in their order. The rest replaces a key.
+            if let states = changes["states"] as? [String], let folders = all["folders"] as? [[String: Any]] {
+                all["folders"] = zip(folders, states).map { folder, state in folder.merging(["state": state, "late": folder["state"] as? String == "ready" && !["removed", "trashed"].contains(state)]) { $1 } }
+            }
+            all.merge(changes) { $1 }
+            return try JSONDecoder().decode(CLIClean.self, from: JSONSerialization.data(withJSONObject: all))
+        }
+        _ = store.cleanUp.open(CleanUpWay.of(clean["way"] as? String))
+        if clean["phase"] as? String == "reading" { return }
+        store.cleanUp.listed(.success(try answer(nil)))
+        store.cleanUp.saw()
+        guard let run = clean["run"], store.cleanUp.confirm() != nil else { return }
+        let now = try answer(run)
+        clean["phase"] as? String == "working" ? store.cleanUp.goesOn(now) : store.cleanUp.ended(now, error: nil)
     }
 
     /// `issue` is an entry of issues.json for the picked job. `asks` opens the card that asks before a send.
@@ -152,6 +175,7 @@ struct StateFixture {
         if raw["tab"] as? String == "routes" { store.openRoutes() }
         store.agentChange = try raw["agentChange"].flatMap { AgentChange(try JSONSerialization.data(withJSONObject: $0)) }
         store.storage = raw["storage"] == nil ? nil : try report("storage", base: "storage.json")
+        if let clean = raw["clean"] as? [String: Any] { try openCleanUp(clean, store) }
         store.things.openedCards = Set((raw["cards"] as? [String] ?? []).compactMap { (name: String) in SetupRow.Card(rawValue: name) })
         store.fleet = raw["fleet"] == nil ? nil : try report("fleet", base: "fleet.json")
         if raw["fleetError"] != nil { for _ in 0 ..< 2 { store.fleetTrouble.ended(CLIError("x", exitCode: 124, kind: .timedOut), hadNodes: true) } }

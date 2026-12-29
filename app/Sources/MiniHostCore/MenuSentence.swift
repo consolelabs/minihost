@@ -3,7 +3,7 @@ import Foundation
 /// The words of the board WideFirst. The second sentence is a decision of the lead, see PENDING.md.
 public enum FirstWords {
     public static let title = "This is your Mac. Let's look around it."
-    public static let text = "Mini Host reads this Mac, measures what its programs use and looks for the devices on your home network. It changes nothing."
+    public static let text = "Mini Host reads this Mac, measures what its programs use and looks for the devices on your home network. It changes nothing by itself."
     public static let button = "Look Around"
     public static let note = "macOS asks once about your local network"
 }

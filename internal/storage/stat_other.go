@@ -19,3 +19,11 @@ func placeOf(f *os.File) string {
 	path, _ := os.Readlink(fmt.Sprintf("/proc/self/fd/%d", f.Fd()))
 	return path
 }
+
+func moveInto(around *os.File, name, from string) error {
+	to := fmt.Sprintf("/proc/self/fd/%d/%s", around.Fd(), name)
+	if isThere(to) {
+		return os.ErrExist
+	}
+	return os.Rename(from, to)
+}

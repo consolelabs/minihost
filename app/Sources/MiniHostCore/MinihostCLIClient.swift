@@ -159,6 +159,20 @@ public struct MinihostCLIClient: Sendable {
     /// The one measurement of a day. The CLI gives each place 60 seconds, or up to 8 minutes after a try that was too short, takes them one after the other, and ends when this app is gone.
     public func measureStorage() -> Result<CLIResponse<CLIStorageReport>, CLIError> { runJSON(["storage", "measure", "--json"], timeout: 2 * 3600) }
 
+    /// The list of Clean Up. It checks each folder, and changes none but those that a broken run left on their way out. A large Mac needs some minutes.
+    public func listClean(_ way: CleanUpWay) -> Result<CLIClean, CLIError> {
+        runJSON(["storage", "clean", "--json"] + (way == .trash ? ["--to-trash"] : []), timeout: 3600).map { (answer: CLIResponse<CLIClean>) in answer.value }
+    }
+
+    /// Does what that list said, for the things in `only`. Its record says what happened, see `cleanRecord`. A reason only when it was refused.
+    public func clean(_ id: String, _ way: CleanUpWay, only: [String]) -> CLIError? {
+        let args = ["storage", "clean", "--apply", "--plan-id", id, "--json"] + (way == .trash ? ["--to-trash"] : []) + only.flatMap { ["--only", $0] } + (configPath.map { ["--config", $0] } ?? [])
+        let out = runner.run(binaryPath, args: args, home: home, timeout: 6 * 3600)
+        return out.exitCode == 0 ? nil : CLIError(out.stderr.isEmpty ? "The command gave no reason" : out.stderr, exitCode: out.exitCode)
+    }
+
+    public var cleanRecord: Data? { FileManager.default.contents(atPath: "\(home)/.local/state/minihost/clean.json") }
+
     public func fetchDevices(live: Bool = true, timeout: TimeInterval = 30) -> Result<CLIResponse<CLIDeviceListReport>, CLIError> {
         var args = ["device", "list"]
         if live { args.append("--live") }

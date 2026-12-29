@@ -395,9 +395,7 @@ func TestAProgramOpensItLater(t *testing.T) {
 	}
 	m.there("work/a/new")
 	m.then = nil
-	m.want(m.list(AtOnce), "cache ready", "left open", "work/a ready")
-	m.users = nil
-	m.want(m.clean(m.list(AtOnce), leftID), "cache kept", "left removed", "work/a kept")
+	m.want(m.list(AtOnce), "cache ready", "left apart", "work/a ready")
 	m.there("work/a/new")
 }
 
@@ -471,6 +469,22 @@ func TestStopEndsAfterTheFolder(t *testing.T) {
 	}
 }
 
+// A stop also ends lsof. That is no reason of the folder.
+func TestStopDuringTheLook(t *testing.T) {
+	m := newCleanMac(t)
+	l := m.list(AtOnce)
+	ctx, stop := context.WithCancel(m.ctx)
+	defer stop()
+	m.ctx = ctx
+	m.then = func(asked int) {
+		if asked == 1 {
+			stop()
+			m.bad = &probe.CmdResult{ExitCode: 2, Err: context.Canceled}
+		}
+	}
+	m.want(m.clean(l), "cache stopped", "work/a stopped", "work/b stopped")
+}
+
 func TestAKillInTheMiddle(t *testing.T) {
 	m := newCleanMac(t)
 	l := m.list(AtOnce)
@@ -490,11 +504,10 @@ func TestAKillInTheMiddle(t *testing.T) {
 		t.Error("it did not end")
 	}
 	l = m.list(AtOnce)
-	m.want(l, "cache ready", "left ready", "work/b ready")
-	m.want(m.clean(l, leftID), "cache kept", "left removed", "work/b kept")
+	m.want(l, "cache ready", "work/a ready", "work/b ready")
 	// What the record does not know stays.
 	must(t, errors.Join(os.MkdirAll(m.state("cleaning/strange"), 0o700), os.WriteFile(m.state("cleaning/strange/0"), make([]byte, mb), 0o600)))
-	m.want(m.list(AtOnce), "cache ready", "left unsure", "work/b ready")
+	m.want(m.list(AtOnce), "cache ready", "left unsure", "work/a ready", "work/b ready")
 }
 
 // After the last look the removal began, so a kill in the middle of it leaves young folders, and they can still go.
@@ -530,7 +543,7 @@ func TestAKillDuringTheRemoval(t *testing.T) {
 
 // What came into the folder after the last check stays, also when a kill follows on the move.
 func TestAKillKeepsWhatCameLate(t *testing.T) {
-	for _, how := range []string{"written", "swapped", "moved in", "work in git"} {
+	for how, want := range map[string]string{"written": "used", "swapped": "ready", "moved in": "used", "work in git": "unsure"} { // the other folder is a copy that nobody used
 		m := newCleanMac(t)
 		l := m.list(AtOnce)
 		m.then = func(asked int) {
@@ -565,8 +578,8 @@ func TestAKillKeepsWhatCameLate(t *testing.T) {
 			m.clean(l, "work")
 		}()
 		m.then = nil
-		m.want(m.list(AtOnce), "cache ready", "left unsure", "work/b ready")
-		m.there(".local/state/minihost/cleaning/" + l.ID + "-0/notes")
+		m.want(m.list(AtOnce), "cache ready", "work/a "+want, "work/b ready")
+		m.there("work/a/notes", "!"+waits+l.ID+"-0")
 	}
 }
 

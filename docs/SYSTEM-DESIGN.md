@@ -398,7 +398,7 @@ edges:
 
 `state/` is short for `~/.local/state/`. No code removes old journals, file backups or app backups, so they grow slowly.
 
-`storage clean` keeps its last list and 20 runs in `state/minihost/clean.json`, with a line before and after each folder that goes, and moves a folder on its way out to `state/minihost/cleaning/`. What a kill leaves there stands in the next list. `clean.aside` makes room for the record on a full disk. See [CLI-DESIGN.md](design/CLI-DESIGN.md#minihost-storage).
+`storage clean` keeps its last list and 20 runs in `state/minihost/clean.json`, with a line before and after each folder that goes, and moves a folder on its way out to `state/minihost/cleaning/`. What a kill leaves there whole goes back with the next list, and the rest stands in it. `clean.aside` makes room for the record on a full disk. See [CLI-DESIGN.md](design/CLI-DESIGN.md#minihost-storage).
 
 What keeps the files small: `kept.json` is written only with a new part and up to 512 KB, `runs.json` holds 256 KB, `found.json` 3000 things, `links.json` 10 reads of 2000 links each, and `brew.json`, the last answer of `brew outdated`, 1 MB. In the app `things.json` is written when a thing came or went, else every 30 minutes, and remembers 1000 things. A file with the same bytes is not written again. `handoff/taken/` keeps the newest 200 packets for 90 days, and each one that an entry still names.
 

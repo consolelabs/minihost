@@ -17,6 +17,9 @@ final class MiniHostLaunch: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// Cmd-Q and Quit in the menu bar. A folder that Clean Up has on its way out goes first.
+    func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply { Self.store.mayQuit() ? .terminateNow : .terminateLater }
+
     /// macOS says it in the event that opens the app.
     private static var isLoginStart: Bool {
         let event = NSAppleEventManager.shared().currentAppleEvent

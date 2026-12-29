@@ -14,7 +14,7 @@ Boards named in [PENDING.md](PENDING.md) are not published yet.
 
 ## The pages
 
-The first page, `0 Review here`, holds only the open choices, and the canvas opens on it. When nothing is open, it says so and names what comes next. Since 28 Dec one thing is open, Clean Up. Beside it stand the five screens that came last, each with its drawing and what the app does. The owner said yes on 24 Dec to the wider app, and to Home in the place of the old map page. To see the app, look at the pages `10 Wider: first minutes`, `connect more`, `every day`, `trouble` and `one more thing` in this order. Then the map. After it the pages follow the way a person uses the app, not the order of our work: first look, a job fails and gets fixed, look after the Mac, needs you, more than one Mac, settings. The foundations, the brand and the technical pages come after them. A page has at most 20 boards, and `../layout` refuses more.
+The first page, `0 Review here`, holds only the open choices, and the canvas opens on it. When nothing is open, as since 28 Dec, it says so and names what comes next. It has the six screens that came last, each with its drawing and what the app does. The owner said yes on 24 Dec to the wider app, and to Home in the place of the old map page. To see the app, look at the pages `10 Wider: first minutes`, `connect more`, `every day`, `trouble` and `one more thing` in this order. Then the map. After it the pages follow the way a person uses the app, not the order of our work: first look, a job fails and gets fixed, look after the Mac, needs you, more than one Mac, settings. The foundations, the brand and the technical pages come after them. A page has at most 20 boards, and `../layout` refuses more.
 
 | Page | Rows |
 |---|---|
@@ -26,7 +26,7 @@ The first page, `0 Review here`, holds only the open choices, and the canvas ope
 | 3 Jobs: run again, and the other places | Run it again, then what Overview and the menu bar say about a failed job. |
 | 4 Mac: Network, All addresses | Both pages, and what they show in trouble. All addresses opens from Network. |
 | 4 Mac: Setup, apply, undo | The plan, the sheets, a change that failed, stopped halfway or is stuck. |
-| 4 Mac: storage and clean-up | The card Storage, as it is in the app. Then Clean Up, drawn and open: the button, the list, working, done, the setting for the Trash, and a board with the states and the rules. The text: [RULES.md](../storage/RULES.md). |
+| 4 Mac: storage and clean-up | The card Storage, as it is in the app. Then Clean Up, in the app: the button, the list, working, done, the setting for the Trash, and a board with the states and the rules. The text: [RULES.md](../storage/RULES.md). |
 | 5 Needs you | Passwords, full disks, a stuck change, a restore that waits. |
 | 6 More than one Mac | The node menu, one node, a node that does not answer, a device that comes or goes. The text: [FLEET-DESIGN.md](../../../../docs/design/FLEET-DESIGN.md). In the app in part. A device that joins or leaves (`NetworkDevices`) is not. |
 | 7 Settings, About | Both open in the page area. |

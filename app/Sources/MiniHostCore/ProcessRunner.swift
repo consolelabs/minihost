@@ -35,12 +35,14 @@ extension CommandRunning {
 public final class CommandStop: @unchecked Sendable {
     private let lock = NSLock()
     private var isPulled = false
-    private var wake: DispatchSemaphore?
+    private var wake: DispatchSemaphore?, end: (() -> Void)?
     public init() {}
 
     public func pull() { lock.withLock { isPulled = true; wake?.signal() } }
     var wasPulled: Bool { lock.withLock { isPulled } }
-    fileprivate func wakes(_ waiting: DispatchSemaphore) { lock.withLock { wake = waiting; if isPulled { waiting.signal() } } }
+    /// Ends the command at once, also one that does not react to `pull`.
+    public func kill() { lock.withLock { end }?() }
+    fileprivate func wakes(_ waiting: DispatchSemaphore, end: @escaping () -> Void) { lock.withLock { (wake, self.end) = (waiting, end); if isPulled { waiting.signal() } } }
 }
 
 public struct SystemProcessRunner: CommandRunning {
@@ -93,7 +95,7 @@ public struct SystemProcessRunner: CommandRunning {
         let out = PipeReader(outPipe.fileHandleForReading)
         let err = PipeReader(errPipe.fileHandleForReading)
 
-        stop?.wakes(ready)
+        stop?.wakes(ready) { if proc.isRunning { kill(proc.processIdentifier, SIGKILL) } }
         let isLate = ready.wait(timeout: deadline) == .timedOut
         if isLate || stop?.wasPulled == true && proc.isRunning {
             proc.terminate()
