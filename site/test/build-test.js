@@ -49,6 +49,7 @@ check("pictures are kept for a day", headersFor(rules, "/img/og.jpg")["cache-con
 for (const f of pages) {
   const html = read(f);
   check(`${f}: no script, no inline style, nothing from another host`, !/<script|<style|\sstyle\s*=|\son\w+\s*=|javascript:|srcset=|data:/i.test(html) && all(html, /(?:\ssrc|<link rel="(?:icon|stylesheet)" href)="([^"]*)"/g).every((u) => /^\/(?!\/)/.test(u)));
+  check(`${f}: no word of the script got into the page`, !/undefined|\[object|=>|\$\{/.test(html));
   check(`${f}: Cloudflare leaves the mail links alone`, !/mailto:|\w@\w/.test(html.replace(/<!--email_off-->.*?<!--\/email_off-->/g, "")));
 }
 check("site.css loads nothing", !/@import|url\(|https?:/i.test(read("site.css")));
