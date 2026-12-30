@@ -34,6 +34,17 @@ final class UseRowsTests: UTCTestCase {
         XCTAssertEqual(try rows("Who used the most", page(.summary, calm())).map(\.value), ["2.3 GB", "995 MB", "369 MB", "284 MB"])
         XCTAssertEqual(try rows("By machine", page(.network, calm())).map(\.words), ["Studio mini, 3 GB in, 883 MB out, 100% of all, 3.9 GB", "Your other machines, No reader there yet, Not measured"])
     }
+    /// A real Mac has hundreds of programs, and the sample has a few. Reports works out its week several times for each click.
+    func testManyProgramsDoNotSlowTheWeek() throws {
+        let program = #"{"id":"program:p%d","kind":"program","name":"p%d","on":"machine:this","facts":[]}"#
+        let many = (0 ..< 3000).map { program.replacingOccurrences(of: "%d", with: "\($0)") }.joined(separator: ",")
+        let home = try home([.use: "use.first-week"]) { $0.replacingOccurrences(of: #""things":["#, with: #""things":["# + many + ",") }
+        XCTAssertGreaterThan(try XCTUnwrap(home.answers[.use]).things.count, 3000)
+        let clock = ContinuousClock()
+        // The best of three, because the Mac can be busy with something else.
+        let best = try XCTUnwrap((0 ..< 3).map { _ in clock.measure { XCTAssertNotNil(UseWeek(home)) } }.min())
+        XCTAssertLessThan(best, .milliseconds(200))
+    }
     /// The CLI gives a box to the 100 programs that used the most, and puts the others in a list. The page says the same for both.
     func testAProgramInTheListOfTheOthersCountsTheSame() throws {
         let boxes = try calm()

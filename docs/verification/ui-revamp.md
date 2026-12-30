@@ -1,6 +1,6 @@
-# Verification: Dock icon, one appearance, Reports timing
+# Verification: Dock icon, one appearance, faster Reports
 
-Three changes of the window in one pull request, so that one build can be tried before the merge. Mini Host stands in the Dock while its window is open, each page follows light and dark, and a click on Reports writes to the log of the Mac how long each step takes. The timing repairs nothing yet.
+Three changes of the window in one pull request, so that one build can be tried before the merge. Mini Host stands in the Dock while its window is open, each page follows light and dark, and Reports no longer holds up the window. A click on it also writes to the log of the Mac how long each step takes.
 
 ```
 Command: swift build --package-path app --build-tests
@@ -14,7 +14,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
 Exit: 0
 Output:
-Executed 736 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 737 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -66,6 +66,8 @@ Output:
 Verdict: PASS
 ```
 
+The repair of Reports moved 4 to 7 points of 18 pictures by 1 of 255, and nothing else.
+
 The agent that made the change looked at all 137 new dark pictures. The light ones are the same as on main but for rounding (2 of 255 at most) and `menu-no-answer-light`, which differs in the menu bar corner between two runs of main as well.
 
 ## In the running app
@@ -96,9 +98,20 @@ Reports: drawn without rows 32 ms
 Verdict: PASS
 ```
 
+## Why Reports was slow
+
+A real Mac with this timing, 17 clicks on Reports: the click was heard after 1 to 4 ms, and the page was drawn after 802 to 1341 ms. Each time the page was worked out, its rows took about 105 ms and its times about 310 ms, and that ran two or three times before the page was there. The files took 1 to 11 ms.
+
+The cause: `UseWeek` made the name of each day again for each thing it compared. The sample has 17 things and a real Mac has hundreds. Now the name is made once for a day. With 250 more programs in the sample, five runs each, in a throwaway test:
+
+| | Before | After |
+|---|---|---|
+| The times that can be picked | 333 ms | 2 ms |
+| The rows | 111 ms | 2 ms |
+
 ## Negative control
 
-Each was run on the branch of its own change, before the three were put together. Each file was restored after it, and the tests are green again.
+The first three were run on the branch of their own change, before they were put together. The last one was run here. Each file was restored after it, and the tests are green again.
 
 The icon listens to minimise in place of close (`willCloseNotification` changed in `DockIcon.swift`):
 
@@ -135,12 +148,24 @@ testOnlyReportsStartsTheClock : XCTAssertEqual failed: ("0") is not equal to ("1
 Verdict: RED, as expected
 ```
 
+The name of the day is made for each thing again (`UseWeek.swift` as it was before):
+
+```
+Command: TZ=UTC swift test --package-path app --filter UseRowsTests
+Exit: 1
+Output:
+testManyProgramsDoNotSlowTheWeek : XCTAssertLessThan failed: ("1.283056333 seconds") is not less than ("0.2 seconds")
+Executed 14 tests, with 1 failure (0 unexpected)
+(paths and the other lines are cut)
+Verdict: RED, as expected
+```
+
 ## Not proven
 
 - Nobody clicked the icon in the Dock or used the menus with a mouse.
 - The number on the Dock icon was tested, but not seen: nothing needed a look in the empty home.
 - Quit while Clean Up runs was not tried.
 - Nobody switched macOS between light and dark with the window open on Home, on Network and on a sheet.
-- The cause of the wait on Reports. It needs this build on a Mac where it happens.
+- The clicks after the repair, on the Mac where they were slow. The goal is 100 ms.
 - The size with a real signature. The limit in `build.sh` is calculated: main and this branch, both built ad hoc, differ by 38 KB.
 - `bash scripts/check.sh` and the git hooks were not run here: they need the repokit engine, which is not on this Mac.
