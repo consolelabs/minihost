@@ -50,6 +50,8 @@ struct SettingRow<Value: View>: View {
     var text = ""
     /// A machine shows what it looks like.
     var device: DeviceShape.Sign?
+    /// A product shows its logo.
+    var sign: AnyView?
     @ViewBuilder let value: () -> Value
     @Environment(\.colorScheme) private var scheme
 
@@ -57,6 +59,7 @@ struct SettingRow<Value: View>: View {
         let t = MHTheme(scheme)
         return HStack(spacing: 12) {
             if let device { DeviceView(device, fit: 30, 24).frame(width: 30, height: 26).accessibilityHidden(true) }
+            if let sign { sign.accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 13)).foregroundStyle(t.ink1)
                 if !text.isEmpty { Text(text).font(.system(size: 11.5)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true) }

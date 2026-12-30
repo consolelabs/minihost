@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17709870 bytes of 17789000, window program 7285776, helper 10169968
+build.sh: size: 17693486 bytes of 17789000, window program 7269392, helper 10169968
 Verdict: PASS
 ```
 
@@ -62,7 +62,7 @@ Verdict: PASS
 Command: TZ=UTC app/.build/debug/MiniHostApp --render-screenshots DIR --fixture-dir app/Tests/MiniHostCoreTests/Fixtures
 Exit: 0
 Output:
-636 pictures, each state in light and in dark
+638 pictures, each state in light and in dark
 Verdict: PASS
 ```
 

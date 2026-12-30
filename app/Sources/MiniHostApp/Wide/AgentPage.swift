@@ -97,6 +97,7 @@ struct AgentPageView: View {
     @Environment(\.colorScheme) private var scheme
     var now = Date()
     var openNeedsYou: () -> Void = {}
+    @Environment(\.logos) private var logos
     @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
@@ -164,11 +165,22 @@ struct AgentPageView: View {
     // MARK: Connect, and an example
 
     @ViewBuilder
+    private func sign(_ way: AgentPage.Way) -> some View {
+        switch way {
+        case .claude: SignTile(sign: (logos ?? Signs.catalog).logo(of: .title("Claude")).sign, size: 24) { tile("sparkle", 0xD97757) }
+        case .other: tile("sparkle", 0x8A63D2)
+        case .text: tile("doc.text", 0x777C86)
+        }
+    }
+
+    private func tile(_ symbol: String, _ color: UInt32) -> SquircleIcon { SquircleIcon(symbol: symbol, colors: [MHTheme.hex(color), MHTheme.hex(color)], size: 24) }
+
+    @ViewBuilder
     private func right(_ page: AgentPage, _ t: MHTheme) -> some View {
         SettingsGroup(title: "Connect") {
             ForEach(page.ways) { (row: AgentPage.WayRow) in
-                if row.way != .claude { RowLine() }
-                SettingRow(title: row.way.rawValue, text: row.words) {
+                if row.way != .claude { RowLine(leading: 48) }
+                SettingRow(title: row.way.rawValue, text: row.words, sign: AnyView(sign(row.way))) {
                     if let button = row.button {
                         SecondaryActionButton(title: button, disabled: !row.canPress) {
                             switch row.way {
