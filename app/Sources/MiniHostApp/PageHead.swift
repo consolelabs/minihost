@@ -19,8 +19,8 @@ struct PageHead<Tools: View>: ViewModifier {
     private func live(_ content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .navigationTitle(title)
-            .navigationSubtitle(subtitle)
+            // The first row does not touch the toolbar, and it still scrolls below it.
+            .safeAreaPadding(.top, 12)
             .toolbar {
                 if let back {
                     ToolbarItem(placement: .navigation) {
@@ -30,6 +30,8 @@ struct PageHead<Tools: View>: ViewModifier {
                 ToolbarItemGroup(placement: .primaryAction) { tools() }
             }
             .modifier(Searches(text: search))
+            .navigationTitle(title)
+            .navigationSubtitle(subtitle)
     }
 
     private func drawn(_ content: Content) -> some View {
@@ -103,7 +105,8 @@ struct TableAndPane<Item, Table: View, Pane: View>: View {
                 }
             }
         } else {
-            table().padding(.horizontal, 20)
+            // The space below the toolbar reaches only what stands outside of the inspector.
+            table().padding(.horizontal, 20).padding(.top, 10)
                 .inspector(isPresented: Binding<Bool>(get: { picked != nil }, set: { if !$0 { close() } })) {
                     ScrollView { if let picked { pane(picked).padding(16) } }
                         .inspectorColumnWidth(min: 240, ideal: 280, max: 420)

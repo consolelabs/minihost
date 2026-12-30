@@ -5,6 +5,6 @@
   "added": {},
   "section": "apps",
   "look": {
-    "picked": "machine:this|job:user:homebrew.mxcl.postgresql@17"
+    "picked": "machine:this|program:postgres"
   }
 }

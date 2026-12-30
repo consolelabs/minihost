@@ -37,14 +37,14 @@ public struct MyMachines: Equatable, Sendable {
 
     public init(home: ThingsHome, told: ThingsTold, nodes: NodeJobs, apps: CLIApps?, added: CLIAdded?, disk: Double?, now: Date) {
         let all = Machine.all(home, told, now: now).sorted { ($0.rank, $0.name, $0.thing.id) < ($1.rank, $1.name, $1.thing.id) }
-        let asked = all.filter { $0.isUnknown || $0.isNew }
+        let asked = all.filter { $0.isAsked(told) }
         new = asked.map { NearbyMachine(id: $0.thing.id, name: $0.isNew ? "New machine" : $0.name, detail: MachinesPage.clean($0.thing.text("address").map { "Answers at \($0)" } ?? "", 80), sign: $0.sign) }
         hidden = home.things.filter { told.things[$0.id]?.isMine == false }.map { NearbyMachine(id: $0.id, name: MachinesPage.name($0.name, 60), detail: $0.text("address") ?? "", sign: .any) }
 
         var out: [MyMachine] = [], left = added?.machines ?? []
         if !all.contains(where: \.isThisMac) { out.append(Self.thisMac(nil, apps, disk, nodes)) }
         // A power supply runs nothing. It stays on the map of Network.
-        for machine in all where !machine.isUnknown && !machine.isNew && machine.sign != .ups && machine.thing.kind != "ups" {
+        for machine in all where !machine.isAsked(told) && machine.sign != .ups && machine.thing.kind != "ups" {
             if machine.isThisMac { out.append(Self.thisMac(machine, apps, disk, nodes)); continue }
             let names = Set([machine.name, machine.thing.name, machine.thing.text("host_name") ?? "", machine.near?.text("host_name") ?? "", machine.thing.text("address") ?? ""].map(Self.short).filter { !$0.isEmpty })
             if let at = left.firstIndex(where: { names.contains(Self.short(Self.host($0.target))) || names.contains(Self.short($0.name)) }) { out.append(Self.read(left.remove(at: at), machine)); continue }
@@ -87,11 +87,16 @@ public struct MyMachines: Equatable, Sendable {
     public func machine(_ id: String?) -> MyMachine? { mine.first { $0.id == id } }
 }
 
+extension Machine {
+    /// Nobody said yet whose it is. What the person says is stronger than what the readers know.
+    func isAsked(_ told: ThingsTold) -> Bool { (isUnknown || isNew) && told.things[thing.id]?.isMine != true }
+}
+
 extension ThingsTold {
     /// The map draws only the machines of the person: what nobody knows is on the page Nearby devices.
     public func withoutUnknown(_ home: ThingsHome, now: Date) -> ThingsTold {
         var all = self
-        for machine in Machine.all(home, self, now: now) where machine.isUnknown || machine.isNew { all.things[machine.thing.id, default: Word()].isMine = false }
+        for machine in Machine.all(home, self, now: now) where machine.isAsked(self) { all.things[machine.thing.id, default: Word()].isMine = false }
         return all
     }
 }

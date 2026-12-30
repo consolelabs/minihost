@@ -120,7 +120,7 @@ struct SettingsWindow: View {
                     List(selection: Binding<SettingsPane?>(get: { store.settingsPane }, set: { if let pane = $0 { store.settingsPane = pane } })) {
                         ForEach(SettingsPane.allCases) { (pane: SettingsPane) in label(pane).tag(pane) }
                     }
-                    .navigationSplitViewColumnWidth(200).toolbar(removing: .sidebarToggle)
+                    .frame(minWidth: 210).navigationSplitViewColumnWidth(min: 210, ideal: 215, max: 230).toolbar(removing: .sidebarToggle)
                 } detail: {
                     SettingsPaneView(store: store, agent: agent, pane: store.settingsPane).navigationTitle(store.settingsPane.title)
                 }
@@ -179,7 +179,7 @@ struct SettingsGroup<Rows: View>: View {
 
     var body: some View {
         if isInForm {
-            Section { rows() } header: { if !title.isEmpty { Text(title) } } footer: { if !note.isEmpty { Text(note) } }
+            Section { rows() } header: { if !title.isEmpty { Text(title) } } footer: { if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) } }
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 if !title.isEmpty { GroupTitle(title: title) }

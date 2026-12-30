@@ -281,7 +281,7 @@ struct CleanUpRows: View {
         let t = MHTheme(scheme)
         ForEach(CleanUpWay.allCases) { (way: CleanUpWay) in
             let isOn = way == store.cleanUpWay, isOff = way == .trash && !isSnapshot && !CleanUpWay.hasTrash
-            if way != .remove { Rectangle().fill(t.hairline).frame(height: 1).padding(.horizontal, 14) }
+            if way != .remove { RowLine(leading: 14) }
             SettingRow(title: way.title, text: isOff ? "It needs macOS 15 or later." : way.text) {
                 Button { store.setCleanUpWay(way) } label: {
                     Circle().strokeBorder(isOn ? t.accentFill : t.ink4, lineWidth: isOn ? 5 : 1.5).background(Circle().fill(isOn ? .white : .clear).padding(3)).frame(width: 16, height: 16).contentShape(Rectangle())

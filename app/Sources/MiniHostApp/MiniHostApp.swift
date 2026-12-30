@@ -102,6 +102,7 @@ enum MiniHostEntry {
         _ = OwnWork.started
         let args = CommandLine.arguments
         #if !SHIPPED
+        if let idx = args.firstIndex(of: "--capture-window"), idx + 3 < args.count { WindowCapture.run(state: args[idx + 1], out: args[idx + 2], fixtures: args[idx + 3], isDark: args.contains("--dark")) }
         if let idx = args.firstIndex(of: "--render-screenshots"), idx + 1 < args.count {
             let outDir = args[idx + 1]
             let fixtureDir: String

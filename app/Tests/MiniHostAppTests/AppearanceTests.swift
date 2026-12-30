@@ -8,7 +8,7 @@ final class AppearanceTests: XCTestCase {
         XCTAssertGreaterThan(files.count, 40)
         let own = try Regex(#"MHTheme\(\.(light|dark)\)|colorScheme, *\.(light|dark)|ColorScheme\.(light|dark)|preferredColorScheme|NSAppearance\(named"#)
         var found: [String] = []
-        for file in files where !["Look.swift", "OffscreenSnapshotRenderer.swift"].contains(file.lastPathComponent) {
+        for file in files where !["Look.swift", "WindowCapture.swift", "OffscreenSnapshotRenderer.swift"].contains(file.lastPathComponent) {
             for (index, line) in try String(contentsOf: file, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false).enumerated() where try own.firstMatch(in: line) != nil {
                 found.append("\(file.lastPathComponent):\(index + 1) \(line.trimmingCharacters(in: .whitespaces))")
             }

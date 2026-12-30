@@ -9,7 +9,7 @@ struct AppsView: View {
     @ObservedObject var apps: AppsStore
     @Environment(\.colorScheme) private var scheme
 
-    private static let cpu: CGFloat = 54, memory: CGFloat = 66, port: CGFloat = 96, status: CGFloat = 132
+    private static let cpu: CGFloat = 54, memory: CGFloat = 66, port: CGFloat = 96, fullStatus: CGFloat = 132
 
     var body: some View {
         let t = MHTheme(scheme), page = store.appsPage, look = apps.look
@@ -84,10 +84,19 @@ struct AppsView: View {
 
     // MARK: - table
 
+    /// Beside the pane there is room for the lamp alone, and the pane says the word.
+    private var hasPane: Bool { apps.look.picked != nil }
+    private var status: CGFloat { hasPane ? 10 : Self.fullStatus }
+
+    @ViewBuilder
+    private func lamp(_ text: String, _ tone: AppRow.Tone, _ t: MHTheme) -> some View {
+        if hasPane { Circle().fill(t.dot(tone.pill)).frame(width: 7, height: 7) } else { StatusPill(text: text, tone: tone.pill) }
+    }
+
     private func heads(_ t: MHTheme) -> some View {
         HStack(spacing: 10) {
             head("Name", .name, t).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 60)
-            head("Status", .status, t).frame(width: Self.status, alignment: .leading)
+            head(hasPane ? "" : "Status", .status, t).frame(width: status, alignment: .leading)
             head("CPU", .cpu, t).frame(width: Self.cpu, alignment: .trailing)
             head("Memory", .memory, t).frame(width: Self.memory, alignment: .trailing)
             head("Port", .port, t).frame(width: Self.port, alignment: .leading)
@@ -152,7 +161,7 @@ struct AppsView: View {
                 if showsMachine { Text(row.machineName).font(.system(size: 11)).foregroundStyle(t.ink3) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            StatusPill(text: row.word, tone: row.tone.pill).frame(width: Self.status, alignment: .leading)
+            lamp(row.word, row.tone, t).frame(width: status, alignment: .leading)
             Text(row.cpu).frame(width: Self.cpu, alignment: .trailing)
             Text(row.memory).frame(width: Self.memory, alignment: .trailing)
             HStack(spacing: 5) {
@@ -178,7 +187,7 @@ struct AppsView: View {
             } else {
                 Text(child.name).foregroundStyle(t.ink2).frame(maxWidth: .infinity, alignment: .leading)
             }
-            Group { if let tone = child.tone { StatusPill(text: child.word, tone: tone.pill) } }.frame(width: Self.status, alignment: .leading)
+            Group { if let tone = child.tone { lamp(child.word, tone, t) } }.frame(width: status, alignment: .leading)
             Text(child.cpu ?? "").frame(width: Self.cpu, alignment: .trailing)
             Text(child.memory ?? "").frame(width: Self.memory, alignment: .trailing)
             Color.clear.frame(width: Self.port, height: 1)
