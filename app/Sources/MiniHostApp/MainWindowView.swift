@@ -14,6 +14,8 @@ final class SidebarSize: ObservableObject {
     @Published private(set) var isSmall = UserDefaults.standard.bool(forKey: SidebarSize.key)
     /// As wide as the three buttons of the window need.
     static let small: CGFloat = 78
+    /// So wide that "Nearby devices" stands whole beside a number of three digits.
+    static let least: CGFloat = 198
 
     func turn(isKept: Bool = true) {
         isSmall.toggle()
@@ -53,8 +55,8 @@ struct MainWindowView: View {
                         else { SidebarList(store: store, things: things, apps: apps) }
                     }
                     .toolbar(removing: .sidebarToggle)
-                    .frame(minWidth: size.isSmall ? SidebarSize.small : 184)
-                    .navigationSplitViewColumnWidth(min: size.isSmall ? SidebarSize.small : 184, ideal: size.isSmall ? SidebarSize.small : 208, max: size.isSmall ? SidebarSize.small : 260)
+                    .frame(minWidth: size.isSmall ? SidebarSize.small : SidebarSize.least)
+                    .navigationSplitViewColumnWidth(min: size.isSmall ? SidebarSize.small : SidebarSize.least, ideal: size.isSmall ? SidebarSize.small : 208, max: size.isSmall ? SidebarSize.small : 260)
                 } detail: {
                     PageView(store: store, things: things, apps: apps, copy: copy).background(PageGround())
                 }
@@ -164,7 +166,7 @@ private struct SidebarList: View {
         List(selection: Binding<SidebarRow?>(get: { store.sidebarRow }, set: { store.sidebarRow = $0 })) {
             Section {
                 ForEach(AppSection.pages) { (page: AppSection) in
-                    Label { Text(page.title).foregroundStyle(t.ink1) } icon: { Image(systemName: page.symbolName).foregroundStyle(t.accent) }.badge(page == .overview ? count : 0).tag(SidebarRow.page(page))
+                    Label { Text(page.title).font(.system(size: 13)).foregroundStyle(t.ink1) } icon: { Image(systemName: page.symbolName).foregroundStyle(t.accent) }.badge(page == .overview ? count : 0).tag(SidebarRow.page(page))
                         .accessibilityLabel(page == .overview && count > 0 ? "\(page.title), \(count) to look at" : page.title)
                 }
             }
@@ -172,10 +174,10 @@ private struct SidebarList: View {
                 ForEach(machines.mine) { (machine: MyMachine) in
                     MachineLabel(machine: machine).tag(SidebarRow.machine(machine.id))
                 }
-                Button { apps.adding = AddMachineFlow() } label: { Label { Text("Add Machine\u{2026}") } icon: { Image(systemName: "plus").foregroundStyle(.secondary) } }.buttonStyle(.plain).foregroundStyle(.secondary)
+                Button { apps.adding = AddMachineFlow() } label: { Label { Text("Add Machine\u{2026}").font(.system(size: 13)) } icon: { Image(systemName: "plus").foregroundStyle(.secondary) } }.buttonStyle(.plain).foregroundStyle(.secondary)
             }
         }
-        .listStyle(.sidebar).environment(\.sidebarRowSize, .small).environment(\.defaultMinListRowHeight, 26).font(.system(size: 13))
+        .listStyle(.sidebar).environment(\.sidebarRowSize, .small).environment(\.defaultMinListRowHeight, 26) // small rows have a font of their own, so each text names its size
         .scrollContentBackground(look.isGlass ? .automatic : .hidden)
         .background { if !look.isGlass { t.sidebarBG.ignoresSafeArea() } }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -274,7 +276,7 @@ struct MachineLabel: View {
         let t = MHTheme(scheme)
         HStack(spacing: 7) {
             DeviceView(machine.sign, fit: 20, 15).opacity(t.strength(machine.isPale ? 0.5 : 1)).frame(width: 20, height: 16)
-            Text(machine.name).foregroundStyle(MHTheme(scheme).ink1).lineLimit(1)
+            Text(machine.name).font(.system(size: 13)).foregroundStyle(MHTheme(scheme).ink1).lineLimit(1)
             Spacer(minLength: 4)
             Circle().fill(machine.tone.dot(t)).frame(width: 7, height: 7)
         }

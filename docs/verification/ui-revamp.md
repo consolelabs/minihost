@@ -98,15 +98,16 @@ The test after that, by hand on the second Mac, found what still did not look ri
 
 The agent looked at each page and each pane of Settings with `--capture-window`, in light and dark, beside the changed design, and switched the sidebar to icons and back in the running window.
 
-That build then ran on the second Mac. The title bar, the tabs, Overview, Jobs, Maintenance, the sidebar with only icons, and the blue switches were right there. Three things were not. The first and the last cannot be seen in a picture off screen. The second could, and was missed when the map was laid beside the design:
+That build then ran on the second Mac. The title bar, the tabs, Overview, Jobs, Maintenance, the sidebar with only icons, and the blue switches were right there. Four things were not. The first and the last cannot be seen in a picture off screen. The two between them could, and were missed when the pages were laid beside the design:
 
 | Seen there | Cause | Now |
 |---|---|---|
 | Settings had its title in the middle and the two arrows in a second row, in a window 36 points too tall | macOS forces that bar on the scene `Settings` | A window of its own, 740 by 540, with arrows and title in one row. Settings in the menu and Command and comma open it |
 | "Internet" stood beside a line that the tabs cut off | The page left out the strip above the map | The word stands above its line, as on the board |
+| "Nearby devices" was cut off, and it and Settings were larger than the rows above | macOS gives small rows of a list a smaller font of its own | 13 points in every row, and the narrowest sidebar is 198 wide |
 | A job of an app without an icon showed an empty tile | That tile is not quite flat | It is compared with the general icon of macOS. The nearest real app differs four times as much |
 
-The new Settings was opened in the running app here, with its own home and a stand-in for the helper, from its menu item: 740 by 540, one bar, and not open at the start. The map was looked at in nine homes. These three were not yet seen on the second Mac.
+The new Settings was opened in the running app here, with its own home and a stand-in for the helper, from its menu item: 740 by 540, one bar, and not open at the start. The map was looked at in nine homes. These four were not yet seen on the second Mac.
 
 ## In the running app
 
@@ -381,4 +382,4 @@ Verdict: RED, as expected
 - The clicks on Activity after the repair, on the Mac where they were slow. The goal is 100 ms.
 - How Finder shows the disk image.
 - The size with a real signature. The limit in `build.sh` is calculated from two builds without one.
-- The new bar of Settings, the word above the map and the sign of an app without an icon, on the second Mac. Also the panel of the menu bar and light mode there.
+- The new bar of Settings, the word above the map, the rows of the sidebar and the sign of an app without an icon, on the second Mac. Also the panel of the menu bar and light mode there.
