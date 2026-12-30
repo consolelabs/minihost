@@ -101,7 +101,7 @@ struct TableAndPane<Item, Table: View, Pane: View>: View {
                 table().padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 if let picked {
                     Rectangle().fill(MHTheme(scheme).hairline).frame(width: 1)
-                    SnapshotScroll { pane(picked).padding(16) }.frame(width: 270)
+                    SnapshotScroll { pane(picked).padding(16) }.frame(width: 270).overlay(alignment: .topTrailing) { PaneClose(close: close).padding(10) }
                 }
             }
         } else {
@@ -109,6 +109,7 @@ struct TableAndPane<Item, Table: View, Pane: View>: View {
             table().padding(.horizontal, 20).padding(.top, 10)
                 .inspector(isPresented: Binding<Bool>(get: { picked != nil }, set: { if !$0 { close() } })) {
                     ScrollView { if let picked { pane(picked).padding(16) } }
+                        .overlay(alignment: .topTrailing) { PaneClose(close: close).padding(10) }
                         .inspectorColumnWidth(min: 240, ideal: 280, max: 420)
                 }
         }
