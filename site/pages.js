@@ -3,7 +3,7 @@
 const ORIGIN = 'https://minihost.console.so';
 const SOURCE = 'https://github.com/consolelabs/minihost';
 const DOWNLOAD = `${SOURCE}/releases/latest`;
-const MAIL = 'support@console.so';
+const MAIL = 'support@console.so'; // private-data: allow our public support address
 // A phone cannot install a Mac app, so there the main button writes a mail with the link.
 const EMAIL_LINK = `mailto:?subject=${encodeURIComponent('Mini Host for Mac')}&amp;body=${encodeURIComponent(`${ORIGIN}/`)}`;
 const NAV = [['Support', '/support/'], ['Contribute', '/contribute/']];
