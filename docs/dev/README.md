@@ -14,6 +14,7 @@ What Mini Host is stands in the [README](../../README.md). This page is for a pe
 | `docs/` | Design documents, figures, decisions |
 | `examples/noa/` | The made-up home of Noa, settings to copy |
 | `scripts/` | `build-test-cli`, `private-facts` |
+| `site/` | The website: words, pictures, build, test and deploy ([site/README.md](../../site/README.md)) |
 
 `contract.json` is what scripts of a host may lean on, a Go test keeps it current.
 

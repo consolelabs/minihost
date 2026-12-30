@@ -13,6 +13,7 @@ Run `bash scripts/check.sh` before every push (run-checks-locally). Fill this ta
 | Build | `go build ./cmd/minihost`, `swift build --package-path app` | before a push that changes that part |
 | Test | `go test -race ./...`, `swift test --package-path app` | before a push that changes that part |
 | Lint | `go vet ./...` | before every push |
+| Website | `node site/build.js`, `node site/test/build-test.js` ([site/README.md](site/README.md)) | a change to `site/`, or to a document its pages name |
 
 ## Branch, commit, and PR shape
 
