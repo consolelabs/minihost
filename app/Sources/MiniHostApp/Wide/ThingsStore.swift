@@ -178,7 +178,7 @@ final class ThingsStore: ObservableObject {
     private func keep(always: Bool = false) {
         let new = ThingsKept(home, told: told), age = kept.map { clock().timeIntervalSince($0.at) } ?? .infinity
         guard always || saveError != nil || new.isNews(after: kept?.things) || age < 0 || age >= ThingsKept.saveEvery else { return }
-        saveError = thingsFile.save(new)
+        saveError = Timing.shared.step("things.json") { thingsFile.save(new) }
         kept = saveError == nil ? (new, clock()) : nil
     }
 

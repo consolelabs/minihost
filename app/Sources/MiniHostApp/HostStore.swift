@@ -71,6 +71,7 @@ final class HostStore: ObservableObject {
 
     @Published var selectedSection: AppSection = .overview {
         didSet {
+            if selectedSection != .reports { Timing.shared.leaves() } else if oldValue != .reports || footPage != nil { Timing.shared.opens("Reports") }
             footPage = nil
             chosenRow = nil
             if oldValue != selectedSection || showsRoutes { search = "" }
@@ -364,10 +365,10 @@ final class HostStore: ObservableObject {
 
     private func readDue() {
         guard pollTask != nil else { return }
-        readAgentChange()
+        Timing.shared.step("agent files") { readAgentChange() }
         guard !isRefreshing else { return dueAgain = true }
-        pace.sees(planFiles())
-        read(dueParts, byItself: true)
+        Timing.shared.step("settings files") { pace.sees(planFiles()) }
+        Timing.shared.step("start of due reads") { read(dueParts, byItself: true) }
     }
 
     private func readAgentChange() {

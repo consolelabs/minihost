@@ -21,11 +21,14 @@ struct ReportsView: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         let home = pick.drawn?.home ?? things.home, nodes = host.nodeJobs
-        let page = UseReport.of(pick.part, span: pick.span, home: home, nodes: nodes, told: things.told, catalog: Signs.catalog, now: pick.drawn?.now ?? Date())
+        let page = Timing.shared.step("rows") { UseReport.of(pick.part, span: pick.span, home: home, nodes: nodes, told: things.told, catalog: Signs.catalog, now: pick.drawn?.now ?? Date()) }
         VStack(spacing: 0) {
             head(page, home, nodes)
             SnapshotScroll { content(page).pageEdges() }
         }
+        // After this turn of the main thread the page is on the screen.
+        .onAppear { [hasRows = !page.groups.isEmpty] in DispatchQueue.main.async { Timing.shared.draws("Reports", rows: hasRows) } }
+        .onChange(of: page.groups.isEmpty) { _, isEmpty in DispatchQueue.main.async { Timing.shared.draws("Reports", rows: !isEmpty) } }
         .alert(says?.title ?? "", isPresented: Binding<Bool>(get: { says != nil }, set: { if !$0 { says = nil } }), presenting: says) { (_: UseReport.Button) in
             Button("OK") {}
         } message: { (button: UseReport.Button) in
