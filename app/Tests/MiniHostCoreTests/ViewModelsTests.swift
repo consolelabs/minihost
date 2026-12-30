@@ -404,6 +404,12 @@ final class ViewModelsTests: XCTestCase {
         XCTAssertEqual(try kind(#","start_mode":"on_demand""#, running: true), "On demand")
         XCTAssertEqual(try kind(#","next_run":"2026-12-23T00:00:00Z""#, running: true), "Scheduled")
         XCTAssertEqual(try kind("", running: true), "Always on")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","daily_at":["07:34"]"#, running: false), "Every day at 07:34")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","daily_at":["07:34","19:34"]"#, running: false), "Every day at 07:34 and 19:34")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","daily_at":["01:00","02:00","03:00"]"#, running: false), "3 times every day")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","interval_sec":900"#, running: false), "Every 15 minutes")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","interval_sec":3600"#, running: false), "Every hour")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","interval_sec":90"#, running: false), "Every 90 seconds")
         XCTAssertEqual(try kind("", running: false), "Scheduled")
     }
 

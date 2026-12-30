@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -737,9 +738,16 @@ func TestTheTimesOfTheRestOfTheDay(t *testing.T) {
 	if r := m.row(); len(r.LaterToday) != 3 || r.LaterToday[0].At.Format(time.RFC3339) != r.NextRun || r.IntervalSec != 0 {
 		t.Errorf("at 03:00: %v, next %s", r.LaterToday, r.NextRun)
 	}
+	if got := m.row().DailyAt; len(got) != 3 || !slices.IsSorted(got) {
+		t.Errorf("three times on every day: %v", got)
+	}
 	m.now = day(19)
 	if got := m.row().LaterToday; got != nil {
 		t.Errorf("tomorrow is not today: %v", got)
+	}
+	m.setPlist("<key>StartCalendarInterval</key><dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>34</integer></dict>")
+	if got := m.row().DailyAt; got != nil {
+		t.Errorf("a day of the week is not every day: %v", got)
 	}
 	m.now = day(0)
 	m.setPlist("<key>StartCalendarInterval</key><dict/>")
@@ -756,7 +764,7 @@ func TestTheTimesOfTheRestOfTheDay(t *testing.T) {
 	} {
 		m.job = &JobFacts{}
 		off()
-		if r := m.row(); r.IntervalSec != 0 || r.LaterToday != nil {
+		if r := m.row(); r.IntervalSec != 0 || r.LaterToday != nil || r.DailyAt != nil {
 			t.Errorf("%s: %d %v", name, r.IntervalSec, r.LaterToday)
 		}
 	}

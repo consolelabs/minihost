@@ -15,3 +15,4 @@
 - app: Add Machine reads another Mac or a Linux machine. You run one command in Terminal, and it shows what that command does before.
 - app: Settings stands at the bottom of the sidebar. The first screen can be seen again from Settings or the menu Help, and nothing is reset.
 - app: buttons, switches and the title bar look like those of the macOS that runs, not like those of macOS 14.
+- cli: `minihost status --json` has `daily_at` for a job that is due at the same times on every day, and Jobs shows it.

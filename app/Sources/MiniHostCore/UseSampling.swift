@@ -82,7 +82,7 @@ public enum MeasuredUse {
     /// The limit of all samples together, in bytes. The CLI makes old days small before it is reached.
     static let most: Int64 = 15 << 20
     public static let title = "Measure use for Activity", button = "Delete Measured Use..."
-    public static let text = "Which program used how much. It stays on this Mac."
+    public static let text = "Which program used how much. It stays on this Mac"
     public static let question = "Delete the measured use?", yes = "Delete"
     public static let warning = "Activity loses every number it has. This cannot be undone."
     public static func folder(home: String) -> String { "\(home)/.local/state/minihost/use" }

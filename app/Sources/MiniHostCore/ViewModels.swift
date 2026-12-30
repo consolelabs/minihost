@@ -131,8 +131,21 @@ public enum HumanNaming {
         }.joined(separator: " ")
     }
 
+    /// "Every day at 07:34", when the job says so itself.
+    private static func plan(_ row: CLIJobRow) -> String? {
+        if let times = row.dailyAt, let first = times.first {
+            return times.count > 2 ? "\(times.count) times every day" : "Every day at \(first)" + (times.count == 2 ? " and \(times[1])" : "")
+        }
+        guard let every = row.intervalSec, every > 0 else { return nil }
+        for (size, word) in [(86400, "day"), (3600, "hour"), (60, "minute"), (1, "second")] where every % size == 0 {
+            return every == size ? "Every \(word)" : "Every \(every / size) \(word)s"
+        }
+        return nil
+    }
+
     public static func jobKind(_ row: CLIJobRow) -> String {
         if row.isStage { return "Stage" }
+        if let plan = plan(row) { return plan }
         if row.isRoot { return "Root" }
         // A CLI that predates start_mode still gives next_run for a calendar job.
         if row.startMode == "scheduled" || row.nextRun != nil { return "Scheduled" }

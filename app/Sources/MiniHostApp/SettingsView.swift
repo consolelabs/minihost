@@ -211,17 +211,17 @@ struct SettingsPaneView: View {
                 Switch(label: "Open at login", isOn: store.loginState == .on, isOff: store.loginState == .unknown) { setLogin($0) }
             }
             RowLine()
-            SettingRow(title: "Show in Dock", text: "Mini Host stays in the menu bar either way.") {
+            SettingRow(title: "Show in Dock", text: "Mini Host stays in the menu bar either way") {
                 choice("Show in Dock", DockWhen.allCases, store.dockWhen, \.title) { store.setDockWhen($0) }
             }
             RowLine()
-            SettingRow(title: "Welcome screen", text: "The first screen of the app. Nothing is reset.") { SecondaryActionButton(title: "Show Again", disabled: store.isBeforeFirstLook) { store.showFirstAgain() } }
+            SettingRow(title: "Welcome screen", text: "The first screen of the app. Nothing is reset") { SecondaryActionButton(title: "Show Again", disabled: store.isBeforeFirstLook) { store.showFirstAgain() } }
             RowLine()
             SettingRow(title: "Version", text: AboutView.appVersion) { SecondaryActionButton(title: "About\u{2026}") { store.wantsAbout = true } }
         }
         SettingsGroup(title: "Another Mac") {
-            SettingRow(title: "Set up another Mac like this", text: "One file, without passwords.") {
-                SecondaryActionButton(title: "Make a File\u{2026}") { CopyStore.shared.openMake(); store.wantsWindow = true }
+            SettingRow(title: "Set up another Mac like this", text: "One file, without passwords") {
+                SecondaryActionButton(title: "Save File\u{2026}") { CopyStore.shared.openMake(); store.wantsWindow = true }
             }
         }
         SettingsGroup(title: "Clean Up") { CleanUpRows(store: store) }
@@ -312,7 +312,7 @@ struct SettingsPaneView: View {
                 Switch(label: "Number of things that need you", isOn: store.showsProblemCount) { store.setShowsProblemCount($0) }
             }
             RowLine()
-            SettingRow(title: "Processor and memory next to the icon", text: "Mini Host then reads them all the time, also with its window closed.") {
+            SettingRow(title: "Processor and memory next to the icon", text: "Mini Host then reads them all the time, also with its window closed") {
                 Switch(label: "Processor and memory next to the icon", isOn: store.showsLoad) { store.setShowsLoad($0) }
             }
         }
@@ -328,7 +328,7 @@ struct SettingsPaneView: View {
 
     @ViewBuilder private var reading: some View {
         SettingsGroup {
-            SettingRow(title: "Read this Mac", text: "Apps, jobs, disks and network.") { choice("Read this Mac", ReadEvery.allCases, store.readEvery, \.title) { store.setReadEvery($0) } }
+            SettingRow(title: "Read this Mac", text: "Apps, jobs, disks and network") { choice("Read this Mac", ReadEvery.allCases, store.readEvery, \.title) { store.setReadEvery($0) } }
             if let text = store.allNodes.readText {
                 RowLine()
                 SettingRow(title: "Read the other machines", text: text) { Text(store.readEvery.others) }
@@ -446,7 +446,7 @@ struct AboutView: View {
                         link(one.id, one.address, t)
                         line(t)
                     }
-                    SettingRow(title: "Report a problem", text: "Copies versions and which reads failed. No log text.") {
+                    SettingRow(title: "Report a problem", text: "Copies versions and which reads failed. No log text") {
                         SecondaryActionButton(title: isCopied ? "Copied" : "Copy details") { store.copyCommand(report, says: nil); isCopied = true }
                     }
                 }

@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17638158 bytes of 17668000, window program 7214080, helper 10169952
+build.sh: size: 17638318 bytes of 17668000, window program 7214224, helper 10169968
 Verdict: PASS
 ```
 
@@ -80,6 +80,7 @@ What this found, and what is there now:
 | Jobs were folded into groups | One list, with the group in each row |
 | Most apps had the same gray tile | Their own icon, or a colour for their kind |
 | Raw ids such as a reverse address, and "Failed --:--" | Words, and no time when there is none |
+| Each job with a plan said "Scheduled" | "Every day at 07:34" or "Every 15 minutes", from the new field `daily_at` and from `interval_sec` |
 
 ## In the running app
 

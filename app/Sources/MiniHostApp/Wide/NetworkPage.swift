@@ -35,8 +35,13 @@ struct NetworkHead: ViewModifier {
 
     func body(content: Content) -> some View {
         content.pageHead(AppSection.network.title, subtitle, back: back) {
-            Tabs(tabs: HostStore.NetworkTab.allCases.map { (tab: $0, title: $0.rawValue) }, picked: tab, isInToolbar: true) { (next: HostStore.NetworkTab) in host.openNetwork(next) }
+            Tabs(tabs: HostStore.NetworkTab.allCases.map { (tab: $0, title: title($0)) }, picked: tab, isInToolbar: true) { (next: HostStore.NetworkTab) in host.openNetwork(next) }
             ReadHomeButton(store: host, things: things)
         }
+    }
+
+    private func title(_ tab: HostStore.NetworkTab) -> String {
+        let count = tab == .map ? 0 : things.home.of(tab == .ports ? "port" : "site").count
+        return count == 0 ? tab.rawValue : "\(tab.rawValue) \(count)"
     }
 }

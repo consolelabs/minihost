@@ -255,6 +255,7 @@ What a row says about its runs. All of it is new and optional, so `schema_versio
 | `day_runs` | One day of runs, oldest first, for whole jobs and steps. See [RUN-HISTORY.md](RUN-HISTORY.md) |
 | `later_today` | What the calendar of the plist names until midnight, by ten minutes: `[{"at": "...", "runs": 10}]`, with the first time of the ten minutes. Missing for a step, which has only `next_run`, for a plist with `Disabled`, and for a job that is not known to be loaded |
 | `interval_sec` | The seconds between two runs of a job with a `StartInterval`. launchd counts them from the load, so there is no exact next time. Missing in the same cases |
+| `daily_at` | The times of a job that is due at the same times on every day: `["07:34"]`. Missing when its calendar names a day, a month or no hour, and in the same cases |
 | `failure` | `crash_loop` for an always-on job that starts again all the time. Its `state` is `failed`, so a reader that does not know the field counts it too |
 
 A whole job can have `evidence`, and so can each service of this Mac in `minihost topology --json`. All its fields are optional, and it holds only names. A step has none.

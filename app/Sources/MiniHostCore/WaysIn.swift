@@ -339,7 +339,7 @@ extension Thing {
 }
 
 extension ThingsHome {
-    func of(_ kind: String) -> [Thing] { if case .found(let list) = list(kind, from: .ports) { return list } else { return [] } }
+    public func of(_ kind: String) -> [Thing] { if case .found(let list) = list(kind, from: .ports) { return list } else { return [] } }
     func isOld(_ part: HomePart, _ now: Date) -> Bool { tracks[part]?.at != nil && tracks[part]?.isGood(now: now) == false }
     /// The name that a reader gave to this Mac, else the one that macOS gives to the app.
     func name(of mac: String) -> String { things.first { $0.id == Thing.thisMac && $0.name != "This machine" }?.name ?? mac }

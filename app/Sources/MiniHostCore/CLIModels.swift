@@ -198,6 +198,8 @@ public struct CLIJobRow: Codable, Sendable, Equatable, Identifiable {
     public var laterToday: [CLIDueRuns]?
     /// The seconds between two runs of a job that has no fixed times.
     public var intervalSec: Int?
+    /// "07:34", for a job that is due at the same times on every day.
+    public var dailyAt: [String]?
     /// The last result that the CLI saw, also from before a restart of the Mac.
     public var lastResult: CLIJobResult?
     /// The last time the CLI saw it work. Later failures and days do not take it away.
@@ -252,7 +254,7 @@ public struct CLIJobRow: Codable, Sendable, Equatable, Identifiable {
         case state, restartedAfterExit = "restarted_after_exit"
         case lastRuns = "last_runs", nextRun = "next_run", lastDurationSec = "last_duration_sec", startMode = "start_mode"
         case failure, missedRun = "missed_run", lastResult = "last_result", runCount = "run_count", bootTime = "boot_time", dayRuns = "day_runs", dayRunsCut = "day_runs_cut"
-        case laterToday = "later_today", intervalSec = "interval_sec", evidence
+        case laterToday = "later_today", intervalSec = "interval_sec", dailyAt = "daily_at", evidence
     }
     public init(
         id: String, name: String, domain: String, isStage: Bool, isRoot: Bool,
