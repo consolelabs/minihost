@@ -77,10 +77,7 @@ struct MainWindowView: View {
                     let isSelected = store.footPage == nil && store.selectedSection == sec
                     let count = attention.count(in: sec)
                     Button {
-                        // The two pages over Home, see `WideWindow`: a press on Home goes back to it.
-                        CopyStore.shared.close()
-                        AgentStore.shared.close()
-                        store.selectedSection = sec
+                        store.turn(to: .mac(sec))
                     } label: {
                         sidebarRow(sec.title, symbol: sec.symbolName, colors: t.sectionGradient(sec), count: count > 0 ? count : nil, isSelected: isSelected, t: t)
                     }
@@ -102,7 +99,6 @@ struct MainWindowView: View {
                     .buttonStyle(.plain)
                     .focusable(false)
                     .arrowKeyRow(isSelected: isSelected, radius: 8)
-                    .keyboardShortcut(page == .settings ? KeyboardShortcut(",") : nil)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
@@ -213,7 +209,7 @@ struct MainWindowView: View {
             // Machines and Reports have no such button.
             if !sec.isWide {
                 HeadButton(
-                    symbol: "arrow.clockwise", label: store.isRefreshing ? "Refreshing" : "Refresh", isOff: store.isRefreshing, key: KeyboardShortcut("r")
+                    symbol: "arrow.clockwise", label: store.isRefreshing ? "Refreshing" : "Refresh", isOff: store.isRefreshing
                 ) { store.refreshAll() }
             }
             if sec == .jobs {

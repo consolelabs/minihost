@@ -112,7 +112,7 @@ struct AgentPageView: View {
                     Text(AgentPage.subtitle).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                HeadButton(symbol: "arrow.clockwise", label: agent.isReading ? "Reading" : "Read Again", isOff: agent.isReading, key: KeyboardShortcut("r")) { agent.readAgain() }
+                HeadButton(symbol: "arrow.clockwise", label: agent.isReading ? "Reading" : "Read Again", isOff: agent.isReading) { agent.readAgain() }
             }
             .padding(.leading, 16).padding(.trailing, 20).frame(height: 65)
             SnapshotScroll {

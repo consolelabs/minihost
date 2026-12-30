@@ -39,6 +39,10 @@ final class CopyStore: ObservableObject {
     func toggle(_ part: CopyPart) { made.toggle(part) }
 
     func readMake() { make(to: nil) }
+    /// Read Again in the head of the page.
+    func refresh(_ place: CopyPlace) -> (isOff: Bool, run: () -> Void) {
+        place == .make ? (made.isReading || made.isSaving, readMake) : (looked?.isReading == true, readLook)
+    }
 
     /// The person says where. The CLI writes the file, and never over a file that is not from `copy make`.
     func save(as name: String) {
@@ -123,7 +127,7 @@ struct CopyPage: View {
                     Text(subtitle).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                HeadButton(symbol: "arrow.clockwise", label: isReading ? "Reading" : "Read Again", isOff: isReading, key: KeyboardShortcut("r"), action: again)
+                HeadButton(symbol: "arrow.clockwise", label: isReading ? "Reading" : "Read Again", isOff: isReading, action: again)
             }
             .padding(.leading, 16).padding(.trailing, 20)
             .frame(height: 65).padding(.top, isBare ? 28 : 0)

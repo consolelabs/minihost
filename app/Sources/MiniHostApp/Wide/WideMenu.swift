@@ -38,7 +38,7 @@ struct WideMenu: View {
         } label: { Label("Settings...", systemImage: MenuSigns.settings) }
         .keyboardShortcut(",")
         Divider()
-        // The app has no icon in the Dock, so this is the way to end it.
+        // With the window closed the app has no icon in the Dock, so this is the way to end it.
         Button { NSApp.terminate(nil) } label: { Label("Quit", systemImage: MenuSigns.quit) }.keyboardShortcut("q")
     }
 
@@ -181,13 +181,17 @@ struct WideMenuIcon: View {
         let sentence = store.menuSentence(things.home, told: things.told)
         HStack(spacing: 3) {
             Image(nsImage: menuBarIconImage(hasFailedCheck: sentence.lamp == .look, isUnread: sentence.lamp == .quiet))
-            if store.showsProblemCount, store.problemCount > 0 { Text("\(store.problemCount)") }
+            if let number = store.shownNumber { Text(number) }
         }
+        .onChange(of: store.shownNumber, initial: true) { DockIcon.shared.badge = store.shownNumber }
         .accessibilityLabel("Mini Host: " + [sentence.text, sentence.detail].compactMap { $0 }.joined(separator: ". "))
     }
 }
 
 extension HostStore {
+    /// The number in the menu bar and on the icon in the Dock.
+    var shownNumber: String? { showsProblemCount && problemCount > 0 ? "\(problemCount)" : nil }
+
     func menuSentence(_ home: ThingsHome, told: ThingsTold) -> MenuSentence {
         let reading = Set<HostPart>(tracks.filter { $0.value.isReading }.map { $0.key })
         return MenuSentence.of(

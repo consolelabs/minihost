@@ -35,6 +35,12 @@ struct DevicesView: View {
         things.tell { (told: inout ThingsTold) in told.take(offer, for: row) }
     }
 
+    /// Refresh in the menu View. Nil while the map stands there.
+    static func refresh(_ things: ThingsStore) -> (isOff: Bool, run: () -> Void)? {
+        guard things.devicesLook != nil else { return nil }
+        return (things.devices.isReading, { things.readDevices() })
+    }
+
     private func headWords(_ page: DevicesPage, _ t: MHTheme) -> some View {
         HStack(spacing: 8) {
             Button { things.devicesLook = nil } label: {
@@ -47,7 +53,7 @@ struct DevicesView: View {
             }
             Spacer(minLength: 8)
             if !page.chips.isEmpty { SearchField(text: Binding<String>(get: { look.search }, set: { (text: String) in things.devicesLook?.search = text })) }
-            HeadButton(symbol: "arrow.clockwise", label: things.devices.isReading ? "Refreshing" : "Refresh", isOff: things.devices.isReading, key: KeyboardShortcut("r")) { things.readDevices() }
+            HeadButton(symbol: "arrow.clockwise", label: things.devices.isReading ? "Refreshing" : "Refresh", isOff: things.devices.isReading) { things.readDevices() }
         }
         .padding(.leading, 16).padding(.trailing, 20)
         .frame(height: Self.head)

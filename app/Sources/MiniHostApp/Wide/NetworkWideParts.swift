@@ -7,7 +7,7 @@ struct ReadHomeButton: View {
     @ObservedObject var things: ThingsStore
 
     var body: some View {
-        HeadButton(symbol: "arrow.clockwise", label: store.isReadingHome ? "Refreshing" : "Refresh", isOff: store.isReadingHome, key: KeyboardShortcut("r")) { store.readHomeAgain() }
+        HeadButton(symbol: "arrow.clockwise", label: store.isReadingHome ? "Refreshing" : "Refresh", isOff: store.isReadingHome) { store.readHomeAgain() }
     }
 }
 

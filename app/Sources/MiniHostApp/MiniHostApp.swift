@@ -17,6 +17,9 @@ final class MiniHostLaunch: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// It goes on reading in the menu bar.
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
+
     /// Cmd-Q and Quit in the menu bar. A folder that Clean Up has on its way out goes first.
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply { Self.store.mayQuit() ? .terminateNow : .terminateLater }
 
@@ -48,6 +51,7 @@ struct MiniHostMenuBarApp: App {
                 .onChange(of: store.wantsWindow, initial: true) {
                     guard store.wantsWindow else { return }
                     store.wantsWindow = false
+                    DockIcon.shared.opens()
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
@@ -60,12 +64,14 @@ struct MiniHostMenuBarApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1060, height: 720)
+        .commands { WindowMenus(store: store) }
     }
 
     @MainActor private func show(_ section: AppSection) {
         // The menu bar is about every node.
         store.pickNode(nil)
         store.selectedSection = section
+        DockIcon.shared.opens()
         openWindow(id: "main")
         NSApp.activate(ignoringOtherApps: true)
     }

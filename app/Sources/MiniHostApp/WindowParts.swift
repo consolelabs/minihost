@@ -25,6 +25,7 @@ enum FloatingSidebarWindow {
                 super.viewDidMoveToWindow()
                 guard let window else { return visible = nil }
                 FloatingSidebarWindow.setUp(window)
+                DockIcon.shared.follow(window)
                 // The menus can still hide the toolbar, and the window buttons would then leave the sidebar.
                 visible = window.toolbar?.observe(\.isVisible, options: [.new]) { toolbar, change in
                     if change.newValue == false { DispatchQueue.main.async { toolbar.isVisible = true } }
@@ -58,7 +59,6 @@ struct HeadButton: View {
     let symbol, label: String
     var isOn = false
     var isOff = false
-    var key: KeyboardShortcut?
     let action: () -> Void
     @Environment(\.colorScheme) private var scheme
 
@@ -72,7 +72,6 @@ struct HeadButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(key)
         .disabled(isOff)
         .opacity(isOff ? 0.4 : 1)
         .help(label)
