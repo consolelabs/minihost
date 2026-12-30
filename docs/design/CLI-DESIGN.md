@@ -431,7 +431,7 @@ Draws the map of the settings with what is true now: machines, disks, ports, sys
   - A client of Tailscale that does not run has no entry. One tailnet in both clients is one entry. `name` is the one of the organisation. A name with an e-mail address or a network address in it is never told: a tailnet is `Personal` then, a VPN is `VPN`, and a member is `Device`. Two with one name get a number, as in `Personal 2`.
   - A member has `id` (stays the same, also when two have one name), `node`, `is_this_mac`, `online`, `path` (`direct`, `relay`), `rtt_ms`, `last_seen` and `os`. `on_lan` says if it comes from this LAN, and is left out when its way does not say it. `same_spot` names the members that come from the same public address. No address of a member is told there. Rented exit nodes are no members.
   - WireGuard and VPN apps come from `scutil --nc list`, so their members cannot be read. No program of their maker is called.
-- `network.way_out` is `own`, `private` (one network has `is_way_out`) or `not_known`, from the routes of this Mac only: a tunnel with more than three quarters of the public IPv4 addresses is the way out, one with less than a tenth is not. In between, with two tunnels and no sign whose route it is, or with a tunnel while a Tailscale client gives no answer, it is `not_known`.
+- `network.way_out` is `own`, `private` (one network has `is_way_out`) or `not_known`, from the routes of this Mac only: a tunnel with more than three quarters of the public IPv4 addresses is the way out, one with less than a tenth is not. In between, without a route for most of them, with two tunnels and no sign whose route it is, or with a tunnel while a Tailscale client gives no answer, it is `not_known`.
 
 ### `minihost import`
 

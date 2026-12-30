@@ -599,7 +599,7 @@ func collectTailscalePeers(ctx context.Context, r probe.CmdRunner, cfg *config.C
 			}
 		}
 		peers[i] = TailscalePeer{
-			Node: tsShortName(c.peer), IP: ip, ViaLocal: c.viaLocal, Online: c.peer.Online,
+			Node: peerName(c.peer), IP: ip, ViaLocal: c.viaLocal, Online: c.peer.Online,
 			Path: path, Relay: c.peer.Relay, LastSeen: c.peer.LastSeen,
 			Source: "tailscale_status+ping", Mode: "live_5m",
 		}

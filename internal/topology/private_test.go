@@ -127,6 +127,9 @@ func TestPrivateNetworks(t *testing.T) {
 		"a VPN named by an address": {gone, gone, vpn("Connected", "com.example.vpn", "Home 203.0.113.77"), lanRoutes, "vpn VPN on | own"},
 		"a tunnel of nobody":        {gone, gone, "", tunnel, "vpn VPN on out | private"},
 		"two tunnels: no guess":     {gone, gone, wire + nord, tunnel, "wireguard Parents home on | vpn Example VPN on | not_known"},
+		"public LAN, offline":       {gone, gone, "", "203.0.113 link#14 UCS en1\n", "not_known"},
+		"public LAN":                {gone, gone, "", "default 203.0.113.1 UGScg en1\n203.0.113 link#14 UCS en1\n", "own"},
+		"IPv6 lines":                {gone, gone, "", lanRoutes + "::1 ::1 UHL lo0\ndefault fe80::1%en1 UGcg en1\n2001:db8::/32 link#14 UCS en1\n", "own"},
 		"no routes":                 {gone, gone, "", "", "not_known"},
 		"tailscale in the VPN list": {one, gone, vpn("Connected", "com.example.tailscale", "Tailscale"), lanRoutes, "tailscale Family on 2 | own"},
 	} {
@@ -194,6 +197,15 @@ func TestMembersOfANetwork(t *testing.T) {
 	}
 	if strings.Contains(raw, "192.0.3.9") || strings.Contains(raw, "192.0.2.40") {
 		t.Error("the address of a member is in the answer")
+	}
+}
+
+// Without a DNS name the peer has the name that a person gave the device.
+func TestAPeerNamedByAnAddressIsToldWithoutIt(t *testing.T) {
+	st := `{"BackendState":"Running","Self":{"ID":"n0","DNSName":"studio-mini.` + family + `."},"Peer":{"a":{"ID":"n1","HostName":"noa@example.com","TailscaleIPs":["198.51.100.21"]},"b":{"ID":"n2","HostName":"ip-203-0-113-77","TailscaleIPs":["198.51.100.22"]}}}`
+	_, _, raw := networksOf(t, gone, st, "", lanRoutes)
+	if strings.Contains(raw, "noa@") || !strings.Contains(raw, `"node":"Device","ip":"198.51.100.21"`) || !strings.Contains(raw, `"node":"ip-203-0-113-77","ip":"198.51.100.22"`) {
+		t.Errorf("the peers are told wrong: %s", raw)
 	}
 }
 
