@@ -7,7 +7,6 @@ The works of others in Mini Host. Each keeps its own license. Mini Host's own co
 | Component | Where | License |
 |---|---|---|
 | Go standard library and runtime, with the parts of `golang.org/x` inside it | linked into `minihost-cli` and the starter `minihost` | BSD-3-Clause, below |
-
 | `make.sh` and `layout.py`, from [leech](https://github.com/consolelabs/leech), commit `fe9501a`, changed by us | `app/scripts/dmg`. They make the disk image and are not in the app | MIT, below |
 
 Nothing else. `go.mod` names no module and `app/Package.swift` names no package. The app uses the frameworks of macOS, which are not in the download.

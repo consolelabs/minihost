@@ -27,6 +27,8 @@
 | `scripts/private-facts` | Find private facts of the owner in the files of the repo | @tieubao | |
 | `scripts/private-facts.todo` | The files that private-facts still allows, it only gets shorter | @tieubao | |
 | `app/scripts/release.sh` | Build, sign and notarize the download for other people; publishes only with `--publish` | @tieubao | |
+| `app/scripts/dmg/make.sh` | Make the disk image with its window; `release.sh` calls it | @tieubao | |
+| `app/scripts/test-dmg.sh` | Self-test of the disk image: it mounts it and reads the window back | @tieubao | |
 | `app/scripts/test-release.sh` | Self-test of release.sh with stand-ins for the tools of Apple, on Linux and on a Mac | @tieubao | |
 | `scripts/tests/test_private_facts.py` | Self-test of private-facts | @tieubao | |
 | `scripts/pr-shape.sh` | PR shape check: title, proof file and marker, board link, dashes, shellcheck, evidence links, changelog, proof index, rule mirror; runs in CI and by hand | @tieubao | |

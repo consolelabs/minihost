@@ -109,6 +109,22 @@ The cause: `UseWeek` made the name of each day again for each thing it compared.
 | The times that can be picked | 333 ms | 2 ms |
 | The rows | 111 ms | 2 ms |
 
+```
+Command: bash app/scripts/test-dmg.sh
+Exit: 0
+Output:
+14 passed, 0 failed
+Verdict: PASS
+```
+
+```
+Command: bash app/scripts/test-release.sh
+Exit: 0
+Output:
+PASS=68 FAIL=0
+Verdict: PASS
+```
+
 ## Negative control
 
 The first three were run on the branch of their own change, before they were put together. The last one was run here. Each file was restored after it, and the tests are green again.
@@ -157,6 +173,17 @@ Output:
 testManyProgramsDoNotSlowTheWeek : XCTAssertLessThan failed: ("1.283056333 seconds") is not less than ("0.2 seconds")
 Executed 14 tests, with 1 failure (0 unexpected)
 (paths and the other lines are cut)
+Verdict: RED, as expected
+```
+
+The folder stands where the app stands (`APP` in place of `FOLDER` in `layout.py`):
+
+```
+Command: bash app/scripts/test-dmg.sh
+Exit: 1
+Output:
+  FAIL the window is as drawn
+(the other lines are cut)
 Verdict: RED, as expected
 ```
 

@@ -3,3 +3,4 @@
 - app: Home, Network, "For AI agents", the copy pages and the first window follow light and dark like all other pages.
 - app: Reports opens without a wait. It held up the window for a second or more on a Mac with many programs.
 - dev: a click on Reports writes how long each step takes to the log of this Mac, in milliseconds and without names.
+- app: the dmg opens a window that shows what to do: drag Mini Host to Applications.
