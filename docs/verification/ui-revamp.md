@@ -1,6 +1,6 @@
-# Verification: Dock icon, one appearance, faster Reports
+# Verification: the new window of Mini Host
 
-Three changes of the window in one pull request, so that one build can be tried before the merge. Mini Host stands in the Dock while its window is open, each page follows light and dark, and Reports no longer holds up the window. A click on it also writes to the log of the Mac how long each step takes.
+The whole plan of the new window in one pull request, so that one build can be tried before the merge: six pages in a sidebar of macOS, Apps, your machines, Nearby devices, Add Machine, Settings, light, dark and glass, the panel of the menu bar, the Dock icon, faster Activity and the disk image. The helper got `apps`, `add` and `added` for it.
 
 ```
 Command: swift build --package-path app --build-tests
@@ -14,7 +14,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
 Exit: 0
 Output:
-Executed 737 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 705 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -38,15 +38,15 @@ Verdict: PASS
 Command: bash app/scripts/test-mini-host-app.sh
 Exit: 0
 Output:
-PASS=204 FAIL=0
+PASS=203 FAIL=0
 Verdict: PASS
 ```
 
 ```
-Command: go vet ./...
+Command: go vet ./... && go test -count=1 -race ./...
 Exit: 0
 Output:
-(nothing, no finding)
+34 packages ok, none failed
 Verdict: PASS
 ```
 
@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 16870743 bytes of 16950000, window program 6769024, helper 9848896
+build.sh: size: 17588446 bytes of 17668000, window program 7164368, helper 10169952
 Verdict: PASS
 ```
 
@@ -62,17 +62,15 @@ Verdict: PASS
 Command: TZ=UTC app/.build/debug/MiniHostApp --render-screenshots DIR --fixture-dir app/Tests/MiniHostCoreTests/Fixtures
 Exit: 0
 Output:
-596 pictures (459 on main, 137 new dark ones)
+636 pictures, each state in light and in dark
 Verdict: PASS
 ```
 
-The repair of Reports moved 4 to 7 points of 18 pictures by 1 of 255, and nothing else.
-
-The agent that made the change looked at all 137 new dark pictures. The light ones are the same as on main but for rounding (2 of 255 at most) and `menu-no-answer-light`, which differs in the menu bar corner between two runs of main as well.
+The agent that made the change looked at all dark pictures and at each new page in light. The real window was also drawn off screen with `--capture-window`, which only a debug build has: Overview, Apps, a machine, Jobs, Network, Maintenance, Activity, Nearby devices, two parts of Settings and the panel, and four of them in dark.
 
 ## In the running app
 
-A copy of the app with its own id, an empty home and a made-up helper was opened, and a small library inside it pressed the keys and asked macOS where the app stands. This tool is not in the repo.
+This was done with the first three changes, before the new window. A copy of the app with its own id, an empty home and a made-up helper was opened, and a small library inside it pressed the keys and asked macOS where the app stands. This tool is not in the repo.
 
 | Step | In the Dock | Menu bar belongs to |
 |---|---|---|
@@ -84,7 +82,7 @@ A copy of the app with its own id, an empty home and a made-up helper was opened
 | Opened again | yes | Mini Host |
 | Quit with Command Q | ended | |
 
-A copy of the app with an empty home got two clicks on Reports:
+A copy of the app with an empty home got two clicks on Reports, as the page Activity was called then:
 
 ```
 Command: /usr/bin/log show --last 3m --style compact --predicate 'subsystem == "MiniHost" AND category == "timing"'
@@ -98,7 +96,7 @@ Reports: drawn without rows 32 ms
 Verdict: PASS
 ```
 
-## Why Reports was slow
+## Why Activity was slow
 
 A real Mac with this timing, 17 clicks on Reports: the click was heard after 1 to 4 ms, and the page was drawn after 802 to 1341 ms. Each time the page was worked out, its rows took about 105 ms and its times about 310 ms, and that ran two or three times before the page was there. The files took 1 to 11 ms.
 
@@ -125,9 +123,138 @@ PASS=68 FAIL=0
 Verdict: PASS
 ```
 
+## What runs on this Mac: `minihost apps`
+
+`minihost apps` gives one row for each app that runs, with its programs, ports, jobs and web addresses. It only looks.
+
+```
+Command: go vet ./... && go test -race -count=1 ./internal/apps ./internal/things/... ./internal/probe ./cmd/minihost .
+Exit: 0
+Output:
+ok  	github.com/consolelabs/minihost/internal/apps
+ok  	github.com/consolelabs/minihost/internal/things/ports
+ok  	github.com/consolelabs/minihost/internal/things/use
+ok  	github.com/consolelabs/minihost/internal/probe
+ok  	github.com/consolelabs/minihost/cmd/minihost
+Verdict: PASS
+
+Command: minihost apps --json on a real Mac with about 900 processes, five times
+Exit: 0
+Output:
+0.5 seconds the first time after a build, then 0.07 to 0.09 seconds. No home path and no name of the user in the answer.
+Verdict: PASS
+```
+
+The other packages passed `go test ./...` without `-race`.
+
+### The tests can fail
+
+Each negative control breaks one rule in the code, and each break was taken back.
+
+```
+Broken: A parent that is younger than its child still counts (`q.start.After(p.start)` taken out)
+Command: go test -count=1 -run TestEachProgram ./internal/apps
+Exit: 1
+Output:
+--- FAIL: TestEachProgramStandsInItsApp
+Verdict: RED, as expected
+
+Broken: A new terminal session does not end the search (`p.tty != q.tty` taken out)
+Command: go test -count=1 -run TestEachProgram ./internal/apps
+Exit: 1
+Output:
+--- FAIL: TestEachProgramStandsInItsApp
+Verdict: RED, as expected
+
+Broken: Nobody asks which program started a program
+Command: go test -count=1 -run TestEachProgram ./internal/apps
+Exit: 1
+Output:
+--- FAIL: TestEachProgramStandsInItsApp
+Verdict: RED, as expected
+
+Broken: The name of a helper keeps its arguments (`return rest` in `nameOf`)
+Command: go test -count=1 -run TestEachProgram ./internal/apps
+Exit: 1
+Output:
+apps_test.go: "SECRET" came out
+Verdict: RED, as expected
+
+Broken: The search for a project looks outside the home folder
+Command: go test -count=1 -run TestTheProject ./internal/apps
+Exit: 1
+Output:
+apps_test.go: nobody may look at /opt/elsewhere/.git
+Verdict: RED, as expected
+
+Broken: A disk that was not read is no gap
+Command: go test -count=1 -run TestAFailedSource ./internal/apps
+Exit: 1
+Output:
+--- FAIL: TestAFailedSourceIsAGap
+Verdict: RED, as expected
+```
+
+### Not proven
+
+- Helpers that macOS itself starts for an app, such as the web pages of Safari, stand under macOS: `ps` does not say for whom they work.
+- Ports of root and of other users are not seen, so a Caddy that runs as root has no port and no web address here.
+- An app whose `Info.plist` is not text has the name of its folder in its ID.
+- The sites were read from made-up files only. The Mac of the real run has none in its settings.
+
+## Another machine: `minihost add`
+
+This Mac reads another machine over SSH, with a key that can run one reading script and nothing else.
+
+```
+Command: go test -race -count=1 ./internal/addmachine ./cmd/minihost ./internal/gate ./internal/testenv
+Exit: 0
+Output:
+ok  	github.com/consolelabs/minihost/internal/addmachine	22.161s
+ok  	github.com/consolelabs/minihost/cmd/minihost	23.825s
+ok  	github.com/consolelabs/minihost/internal/gate	4.168s
+ok  	github.com/consolelabs/minihost/internal/testenv	1.421s
+Verdict: PASS
+```
+
+### Against a real SSH server
+
+The tests in `server_test.go` start `/usr/sbin/sshd` as the user who runs them, on 127.0.0.1 with a free port. Its host key, settings, `authorized_keys` and home are in a temp folder. sshd starts each login in the home folder that the system knows, so the test sends it to the temp home, and first asks with a harmless command where it landed. When that is another place the test is skipped before anything of Mini Host runs there.
+
+- `add` puts the script and one line there, and a second run leaves the file byte for byte as it was.
+- The key asks for another command and gets only the script.
+- A line without `command=` is `not_held`, and our half of the key is deleted. `added` finds it too.
+- A changed script, a script that is gone, a line that is gone and another host key each have their own word, and the last answer stays.
+- In a terminal ssh asks about the host key. "no" puts nothing there and leaves no key, "yes" goes on.
+- The words that a program was started with, and those in a job file, are not in the answer.
+
+### The negative control
+
+Each change below was made in a copy of the repo, and the tests named went red.
+
+```
+Command: go test ./internal/addmachine, with one guard taken out at a time
+Exit: 1
+Output:
+the answer of another command counts as good: FAIL TestJudge, TestWhatIsWrongThere
+the line has no command=: FAIL TestTheLineInAuthorizedKeys, TestAddOnARealServer
+a wrong line is kept and a new one is added: FAIL TestTheLineInAuthorizedKeys
+a script with another sum counts as good: FAIL TestJudge, TestWhatIsWrongThere
+a name that leads to a barred address passes: FAIL TestTheSettingsAreAskedFirst
+the host key is asked for and not held: FAIL TestTheWordsForSSH
+the key stays after not_held: FAIL TestAReadFindsAKeyThatIsNotHeld
+Verdict: RED
+```
+
+### Not tried
+
+- A real Linux machine. The script for Linux ran in `sh` and `dash` on a Mac, with made-up programs and a made-up `/proc`.
+- A password. No test has one: ssh asks for it itself, in the same terminal as for the host key.
+- A second real machine, a name that Bonjour finds, and a Mac on which nobody is logged in.
+
 ## Negative control
 
-The first three were run on the branch of their own change, before they were put together. The last one was run here. Each file was restored after it, and the tests are green again.
+The first four were run on the branch of their own change, before they were put together. Each file was restored after it, and the tests are green again.
 
 The icon listens to minimise in place of close (`willCloseNotification` changed in `DockIcon.swift`):
 
@@ -183,16 +310,34 @@ Command: bash app/scripts/test-dmg.sh
 Exit: 1
 Output:
   FAIL the window is as drawn
+11 passed, 3 failed
 (the other lines are cut)
+Verdict: RED, as expected
+```
+
+Four rules of the new window at once: a new computer is never asked about, the glass goes on over Reduce Transparency, a host name may start with a dash, and the helper calls the disk by another name:
+
+```
+Command: TZ=UTC xcrun xctest -XCTest AppsTests app/.build/debug/MiniHostCoreTests.xctest, then LookTests of MiniHostAppTests
+Exit: 1
+Output:
+testAnUnknownComputerIsNotMineUntilThePersonSaysIt : XCTUnwrap failed
+testOnlyAPlainAddressBecomesACommand : XCTAssertFalse failed - -oProxyCommand=x
+testTheAnswerOfTheToolIsRead : XCTAssertEqual failed
+testReduceTransparencyIsStronger : XCTAssertFalse failed
+(paths and the other lines are cut)
 Verdict: RED, as expected
 ```
 
 ## Not proven
 
-- Nobody clicked the icon in the Dock or used the menus with a mouse.
-- The number on the Dock icon was tested, but not seen: nothing needed a look in the empty home.
+- Nobody used the new window by hand yet: clicks, the keyboard, VoiceOver, a second screen, full screen.
+- Glass over a real desktop. A picture off screen cannot show what stands behind the window.
+- Add Machine against a second real machine, or a real Linux machine. The sheet was drawn in each step, and the command ran against a throwaway SSH server on this Mac.
+- A line that keeps `command=` but lost `restrict` is not found: that key could open a forwarding. Running `add` again puts it right.
+- The number on the Dock icon was tested, but not seen.
 - Quit while Clean Up runs was not tried.
-- Nobody switched macOS between light and dark with the window open on Home, on Network and on a sheet.
-- The clicks after the repair, on the Mac where they were slow. The goal is 100 ms.
-- The size with a real signature. The limit in `build.sh` is calculated: main and this branch, both built ad hoc, differ by 38 KB.
+- The clicks on Activity after the repair, on the Mac where they were slow. The goal is 100 ms.
+- How Finder shows the disk image.
+- The size with a real signature. The limit in `build.sh` is calculated from two builds without one.
 - `bash scripts/check.sh` and the git hooks were not run here: they need the repokit engine, which is not on this Mac.
