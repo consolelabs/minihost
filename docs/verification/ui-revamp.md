@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17588446 bytes of 17668000, window program 7164368, helper 10169952
+build.sh: size: 17604942 bytes of 17668000, window program 7180864, helper 10169952
 Verdict: PASS
 ```
 
