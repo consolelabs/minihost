@@ -1,0 +1,6 @@
+ingress:
+  - hostname: pictures.example.com
+    service: http://localhost:2342
+  - hostname: off.example.com
+    service: http://localhost:9999
+  - service: http_status:404

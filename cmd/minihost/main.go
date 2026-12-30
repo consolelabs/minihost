@@ -158,6 +158,9 @@ func run(args []string, stdout, stderr io.Writer, runner probe.CmdRunner) int {
 	if strings.HasPrefix(verb, "storage") {
 		return runStorage(verb, rest, stdout, stderr, runner)
 	}
+	if verb == "apps" {
+		return runApps(rest, stdout, stderr, runner)
+	}
 	flagArgs, posArgs := splitFlagsAndPos(rest)
 	fs := flag.NewFlagSet("minihost", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -206,7 +209,7 @@ func run(args []string, stdout, stderr io.Writer, runner probe.CmdRunner) int {
 	fs.StringVar(&only, "only", "", "things: only these readers, with commas (ports, found, inside, copies, use, machines)")
 	fs.DurationVar(&timeout, "timeout", 30*time.Second, "time limit of the command; for doctor and restore the limit of one probe (a whole doctor run gets 4 times that); for things the limit of one reader (45s)")
 	if err := fs.Parse(flagArgs); err != nil || fs.NArg() > 0 || verb == "" {
-		fmt.Fprintln(stderr, "usage: minihost <status|doctor|plan|apply|rollback|upgrade|restore|topology|import|device list|add|remove|fleet status|fleet push|node status|things|things sample|copy make|look|run|compare|home-devices|storage|storage measure|storage clean|agent serve|agent text|agent connect|follow|version> [flags]")
+		fmt.Fprintln(stderr, "usage: minihost <status|doctor|plan|apply|rollback|upgrade|restore|topology|import|device list|add|remove|fleet status|fleet push|node status|things|things sample|apps|copy make|look|run|compare|home-devices|storage|storage measure|storage clean|agent serve|agent text|agent connect|follow|version> [flags]")
 		return 2
 	}
 	timeoutSet := false
@@ -274,7 +277,7 @@ func run(args []string, stdout, stderr io.Writer, runner probe.CmdRunner) int {
 		return 0
 	}
 	if verb != "status" && verb != "doctor" && verb != "plan" && verb != "apply" && verb != "rollback" && verb != "upgrade" && verb != "restore" && verb != "topology" && verb != "import" && verb != "device list" && verb != "fleet status" && verb != "fleet push" && verb != "node status" && verb != "things" && verb != "things read" && verb != "things sample" && verb != "home-devices" && verb != "agent serve" && verb != "agent text" && verb != "agent connect" {
-		return fail(fmt.Sprintf("%q is not in this build (status, doctor, plan, apply, rollback, upgrade, restore, topology, import, device list, device add, device remove, fleet status, fleet push, node status, things, things sample, copy make, copy look, copy run, copy compare, home-devices, storage, storage measure, storage clean, agent serve, agent text, agent connect, follow, version only)", verb))
+		return fail(fmt.Sprintf("%q is not in this build (status, doctor, plan, apply, rollback, upgrade, restore, topology, import, device list, device add, device remove, fleet status, fleet push, node status, things, things sample, apps, copy make, copy look, copy run, copy compare, home-devices, storage, storage measure, storage clean, agent serve, agent text, agent connect, follow, version only)", verb))
 	}
 	if verb != "rollback" && verb != "fleet push" && verb != "things read" && len(posArgs) > 0 {
 		return fail("unexpected positional argument: " + posArgs[0])

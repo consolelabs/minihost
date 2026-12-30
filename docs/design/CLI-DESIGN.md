@@ -130,6 +130,7 @@ A script of the owner that calls Mini Host makes no loop. Each command that Mini
 | `device list` | No | Never | None (reads `[[devices]]`; optional `--live` runs read-only Tailscale, `ssh -G`, and Runnerpool checks) |
 | `fleet status` | No, writes only its own node files and `runs.json` | Never | None (reads the Mini only; asks the local Tailscale clients and `ssh -G` for names) |
 | `things` | No, writes only its own `found.json`; `things sample` writes only its own `use/` | Never | None (what only an administrator can see is told as a gap) |
+| `apps` | No, writes no file | Never | None (what only an administrator can see is told as a gap) |
 | `copy make` | No, writes only the file of `--out` (it ends with `.minihost`, mode 0600, and replaces only a file of its own) | Never | None (reads through `import`; no password, no key, no text of a job file and no reference to a vault is in the file; `needs` names the files that a job waits for and the git repo or backup they come from: only what the job starts and what is on this Mac, never another word of its command; a job that starts a file that is not here stays; a secret or an unknown part ends it with `2`) |
 | `copy look` | No, reads only | Never | None. The file of another Mac as the eight steps of `restore`, with the stops for a person and the jobs that wait for their files. A step whose parts are the same as in `copy compare` has nothing to do, and one that either Mac could not read is `not_read`. Exit `0`, or `2` for a file that is refused |
 | `copy run` | Yes (with `--apply`), only inside a virtual Mac: `kern.hv_vmm_present` is `1`. On a real Mac it stops with `copy_not_open`, exit `3`, also with `--vm-target`: the name opens nothing | Never | The steps of `restore` that a copy may ask for. Homebrew packages and the jobs whose files are here; the rest is typed by a person, exit `5`. It goes on where it stopped. `--undo` opens the last finished step again and says what stays. Dry run by default |
@@ -607,6 +608,23 @@ title = "Roof power"
 line = "What the roof gives today"
 sign = "solar"
 ```
+
+### `minihost apps`
+
+What runs on this Mac, one row for each app, with its programs, ports, jobs and web addresses. It only looks: it starts `ps`, `lsof`, `launchctl`, `sysctl`, `vm_stat` and `df`, reads a few files, and connects to nothing.
+
+- `--timeout` (10 seconds) is for the whole look. Each source has its own shorter limit, 2 to 6 seconds, and all are asked at the same time. One that fails is a gap, and the others still answer.
+- `--json`: `schema_version` (1), `at`, `machine`, `apps` and `gaps`, in the shape of `internal/apps/apps.go`. A number of `machine` that was not read is not there. Lists are never null.
+- A program belongs to the first of these that is there, for itself and then for each program above it that started it: the outermost `.app` it lies in, its launchd job, its dev server. The search ends at launchd, at a new terminal session, at a shell or an app of a terminal, and at a parent that is younger than its child, because its number was used again. When nothing is found, all programs with the same name are one app.
+- `kind`: `app` for a `.app`, `service` for a job of launchd and for every other program, also one that a person started in a terminal, `dev` for a dev server, `system` for macOS. All of macOS is one row, `system:macos`, also Safari, Mail and other apps that lie in `/System`. A job of the person that runs a program of macOS is a service.
+- A dev server is `node`, `bun`, `deno`, `python`, `ruby`, `php` or `go run` that listens on a port, and that neither a job nor an app runs for itself. `folder` is the nearest folder above its work folder with `.git`, `package.json`, `go.mod` or `pyproject.toml`. Only the home folder counts, without `~/Library` and hidden folders. In Desktop, Documents, Downloads, Pictures, Movies and Music macOS would ask the person, so there the work folder itself is taken.
+- `jobs` has IDs as in `minihost status --json`. `sites` are the names of the Caddyfile and of the tunnel in `[things]` that lead to a port of the app. A pattern such as `*.noa.home` is left out.
+- `scope` of a port is `local` when only this Mac can come in, else `home`, also for an address of Tailscale. A port with more than one address stands once, with the one that lets the most in.
+- `guesses` names what was worked out: `name` when it comes from a job or a program and no `.app` and no `[[things.service]]` says it, `folder` always, `sites` when programs of two apps hold the port. A job is read from launchd and never a guess.
+- `cpu_pct` is the number of `ps` as a part of all cores together, for the last seconds up to a minute. The one of `machine` is their sum, without the kernel. `memory_bytes` is the resident size of `ps`: programs of one app share some of it, so the sum can be a little high, and what macOS has compressed is not in it.
+- Not listed: a program under 100 MB and 0.5% with no port, job or address, and what does not fit into 60 rows. A gap says how many.
+- No argument of a program, no path but `folder`, and no name of the user is in the answer. A program can write anything over its name, so only its first word is taken.
+- Exit `0` with an answer, `2` for wrong use or settings that are not valid, `4` when `ps` gave nothing, or when Ctrl-C or `SIGTERM` stopped it.
 
 ### `minihost storage`
 

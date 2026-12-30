@@ -1,0 +1,46 @@
+  PID  PPID   UID TTY       %CPU    RSS STARTED                      COMM
+    1     0     0 ??         0.3  24576 Tue Dec 22 08:00:00 2026     /sbin/launchd
+  400     1     0 ??         0.0   9216 Tue Dec 22 08:00:01 2026     /usr/sbin/cfprefsd
+  401     1    88 ??         9.0 143360 Tue Dec 22 08:00:02 2026     /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  402     1     0 ??         0.0   4096 Tue Dec 22 08:00:02 2026     autofsd
+  500     1   501 ??         0.0   3072 Tue Dec 22 08:01:00 2026     /bin/bash
+  501   500   501 ??        42.0 1228800 Tue Dec 22 08:01:01 2026     /Users/noa/photos/bin/photos-server
+  502   500   501 ??        14.0 512000 Tue Dec 22 08:01:01 2026     /Users/noa/photos/bin/photos-worker
+  503   500   501 ??         0.0   3072 Tue Dec 22 08:01:02 2026     /bin/bash
+  504   503   501 ??         0.0 204800 Tue Dec 22 08:01:03 2026     /opt/homebrew/bin/thumbnailer
+  510     1   501 ??         1.0  40960 Tue Dec 22 08:01:00 2026     /opt/homebrew/opt/postgresql@17/bin/postgres
+  511   510   501 ??         1.0  30720 Tue Dec 22 08:01:04 2026     postgres: checkpointer SECRET
+  520     1   501 ??         2.0  61440 Tue Dec 22 08:01:00 2026     /opt/homebrew/opt/caddy/bin/caddy
+  530     1     0 ??         0.5  30720 Tue Dec 22 08:01:00 2026     /usr/local/libexec/watchkeeper
+  600     1   501 ??         7.0 307200 Tue Dec 22 09:00:00 2026     /Applications/Photo Box.app/Contents/MacOS/Photo Box
+  601   600   501 ??         7.0 153600 Tue Dec 22 09:00:01 2026     /Applications/Photo Box.app/Contents/Frameworks/Photo Box Helper.app/Contents/MacOS/Photo Box Helper
+  602   600   501 ??         0.0  20480 Tue Dec 22 09:00:02 2026     /Applications/Photo Box.app/Contents/Resources/bin/sync --token=SECRET
+  603   602   501 ??         0.0  10240 Tue Dec 22 09:00:03 2026     /opt/homebrew/bin/exiftool
+  604     1   501 ??         0.0  15360 Tue Dec 22 09:00:03 2026     /Applications/Photo Box.app/Contents/XPCServices/Import.xpc/Contents/MacOS/Import
+  700     1   501 ??         1.0  92160 Tue Dec 22 09:10:00 2026     /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  701   700     0 ttys001    0.0   4096 Tue Dec 22 09:10:01 2026     /usr/bin/login
+  702   701   501 ttys001    0.0   5120 Tue Dec 22 09:10:02 2026     -zsh
+  703   702   501 ttys001   84.0 8192000 Tue Dec 22 09:10:03 2026     ollama
+  710     1   501 ??         1.0 112640 Tue Dec 22 09:20:00 2026     /Applications/iTerm.app/Contents/MacOS/iTerm2
+  711   710     0 ttys002    0.0   4096 Tue Dec 22 09:20:01 2026     /usr/bin/login
+  712   711   501 ttys002    0.0   5120 Tue Dec 22 09:20:02 2026     -zsh
+  713   712   501 ttys002    0.0 174080 Tue Dec 22 09:20:03 2026     /Users/noa/.local/share/bigtool/versions/2.1.0
+  714   710   501 ??         0.0 133120 Tue Dec 22 09:20:04 2026     /opt/homebrew/bin/opened-by-iterm
+  720   702   501 ttys001    0.0  71680 Tue Dec 22 09:30:00 2026     npm run dev SECRET
+  721   720   501 ttys001    0.0   2048 Tue Dec 22 09:30:01 2026     sh
+  722   721   501 ttys001    0.0 409600 Tue Dec 22 09:30:02 2026     next-server (v16)
+  723   722   501 ttys001    0.0  30720 Tue Dec 22 09:30:03 2026     /Users/noa/Code/storefront/node_modules/esbuild/bin/esbuild
+  730   712   501 ttys002    0.0  46080 Tue Dec 22 09:31:00 2026     /opt/homebrew/Cellar/python@3.14/3.14.0/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python
+  800     1   501 ??         0.0  12288 Tue Dec 22 08:30:00 2026     /opt/homebrew/opt/redis/bin/redis-server
+  810   600   501 ??         0.0 163840 Tue Dec 22 08:40:00 2026     /opt/homebrew/bin/older-than-its-parent
+  820     1   501 ??         0.0   6144 Tue Dec 22 08:45:00 2026     /opt/homebrew/bin/tiny
+  830     1   501 ??         0.0      0 Tue Dec 22 08:45:00 2026     (gone)
+  831     1   501 ??         0.0      0 Tue Dec 22 08:45:00 2026     <defunct>
+  840     1     0 ??         0.0   8192 Tue Dec 22 09:50:00 2026     sshd-session: noa@ttys009
+  990   712   501 ttys002    0.0  20480 Tue Dec 22 09:59:59 2026     /opt/homebrew/bin/minihost
+  991   990   501 ttys002    0.0  20480 Tue Dec 22 09:59:59 2026     /bin/ps
+  740     1   501 ??         0.0 256000 Tue Dec 22 09:40:00 2026     /Applications/Editor.app/Contents/MacOS/Editor
+  741   740   501 ttys003    0.0 128000 Tue Dec 22 09:40:01 2026     /opt/homebrew/bin/monitor
+  742   740   501 ??         0.0   3072 Tue Dec 22 09:40:02 2026     /bin/zsh
+  743   742   501 ??         0.0  97280 Tue Dec 22 09:40:03 2026     /opt/homebrew/bin/node
+  744   740   501 ??         0.0  61440 Tue Dec 22 09:40:04 2026     /opt/homebrew/bin/node

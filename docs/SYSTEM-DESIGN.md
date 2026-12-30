@@ -387,6 +387,7 @@ edges:
 | Log tail | The log file of the job | `HostActions` in the app | not kept | Jobs, detail pane |
 | Disk size and link | `df`, `diskutil`, `disk-link-check` | `topology`, `probe` | `Disk`, `DiskStatus` | Setup, Overview |
 | What fills the inside disk | The folders themselves, `lsof` | `storage` | `Report` | Setup, the card Storage |
+| What runs, one row for each app | `ps`, `lsof`, `launchctl`, the Caddyfile and the tunnel | `apps` | `Report` | Apps |
 | Tailnet nodes and peers | The Tailscale clients of this Mac | `probe`, `topology` | `TailnetNodeStatus`, `TailscalePeer` | Setup, Network |
 | Private networks and the way out | The Tailscale clients, `scutil --nc list`, `netstat -rn` | `topology` | `PrivateNetwork` | Home |
 | Wi-Fi mesh and DNS | The router | A script that the settings name | `MeshInfo`, `DNSInfo` | Network |

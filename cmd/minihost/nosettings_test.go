@@ -95,7 +95,7 @@ func TestBrokenSettingsStayAnError(t *testing.T) {
 		} else {
 			_ = os.WriteFile(filepath.Join(dir, set.file), []byte(set.text), 0o600)
 		}
-		verbs := []string{"status", "plan", "device list", "things"}
+		verbs := []string{"status", "plan", "device list", "things", "apps"}
 		if set.arg+set.text == "" {
 			verbs = append(verbs, "copy make")
 		}

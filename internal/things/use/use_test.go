@@ -172,11 +172,11 @@ func TestProgramNamesHoldNoSecret(t *testing.T) {
 		"=FAKETOKEN":       "unnamed program",
 		"/":                "unnamed program",
 	} {
-		if got := program(title); got != want {
+		if got := NameOf(title); got != want {
 			t.Errorf("%q = %q, want %q", title, got, want)
 		}
 	}
-	if long := program(strings.Repeat("ả", 1<<20)); len([]rune(long)) != 64 {
+	if long := NameOf(strings.Repeat("ả", 1<<20)); len([]rune(long)) != 64 {
 		t.Error("a long name is not cut")
 	}
 }
