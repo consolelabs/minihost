@@ -259,7 +259,7 @@ struct HomeView: View {
             if let devices { things.openDevices(devices) } else if !item.isTile { pick(item.id) } else { openList(item.id) }
         } label: {
             ZStack(alignment: .topLeading) {
-                DeviceView(shape: item.shape, scale: scale).opacity(item.opacity).offset(x: place.foot.x - width / 2 - x, y: place.foot.y - height - y)
+                DeviceView(shape: item.shape, scale: scale).opacity(MHTheme(scheme).strength(item.opacity)).offset(x: place.foot.x - width / 2 - x, y: place.foot.y - height - y)
                 Group {
                     if isNear { nearName(item, t).frame(width: place.words.width) }
                     else { HomeWordsView(name: item.name, word: page.layout.isShort ? item.brief : item.word, light: item.dot, side: place.side, width: place.words.width, isPicked: isPicked && item.part != .home, lines: place.lines, more: page.layout.isShort ? "" : item.more) }
@@ -332,7 +332,7 @@ struct HomeView: View {
             Group {
                 if let sign = row.sign { DeviceView(sign, fit: 44, 30) } else { Image(systemName: row.hasMachines ? "square.on.square" : "tv.and.hifispeaker.fill").font(.system(size: 15)).foregroundStyle(t.ink3) }
             }
-            .opacity(row.isOld ? 0.5 : 1).frame(width: 44, height: 34).padding(.trailing, 12).accessibilityHidden(true)
+            .opacity(MHTheme(scheme).strength(row.isOld ? 0.5 : 1)).frame(width: 44, height: 34).padding(.trailing, 12).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.title).font(.system(size: 13)).foregroundStyle(t.ink1)
                 if !row.detail.isEmpty { Text(row.detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }
@@ -375,7 +375,7 @@ struct HomeView: View {
         let isPicked = things.homeLook.picked == item.id
         return Button { pick(item.id) } label: {
             HStack(spacing: 0) {
-                DeviceView(item.sign, fit: 44, 34).opacity(item.opacity).frame(width: 44, height: 34).padding(.trailing, 12)
+                DeviceView(item.sign, fit: 44, 34).opacity(MHTheme(scheme).strength(item.opacity)).frame(width: 44, height: 34).padding(.trailing, 12)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name).font(.system(size: 13)).foregroundStyle(t.ink1)
                     if !item.detail.isEmpty { Text(item.detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }

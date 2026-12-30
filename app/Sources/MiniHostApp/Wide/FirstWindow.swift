@@ -4,9 +4,10 @@ import SwiftUI
 /// Board WideFirst: the window before Look Around was pressed once. After that it never comes back. One sentence, one button: a copy file opens with a double click.
 struct FirstWindow: View {
     let look: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(.light)
+        let t = MHTheme(scheme)
         // A line on the board is higher than its letters: 35 points for the title, 21 for the text, 16 for the note.
         VStack(spacing: 0) {
             DeviceView(shape: DeviceShape(.mini), scale: 2.5) // 230 wide, as on the board
@@ -28,7 +29,6 @@ struct FirstWindow: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topLeading) { WindowButtonsRow().padding(8) }
         .background(t.windowBG)
-        .environment(\.colorScheme, .light)
     }
 
     private func button(_ t: MHTheme) -> some View {

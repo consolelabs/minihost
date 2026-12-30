@@ -1,7 +1,7 @@
 # The plan to build the wider app
 
 State of 24 December 2026. The owner said yes to two things: the app is built from the boards of the pages `10 Wider`, and Home takes the place of the old map page. All 14 slices are built.
-The boards are the truth for the look, and only light. The stories stand in [PLACES.md](PLACES.md), the kinds in [KINDS.md](KINDS.md).
+The boards are the truth for the look. They are light. The dark look comes from the theme, and has no boards. The stories stand in [PLACES.md](PLACES.md), the kinds in [KINDS.md](KINDS.md).
 This file says how to build it. It has no app code. All examples are the made-up home of Noa.
 
 **Rules for every slice**
@@ -267,7 +267,7 @@ The three that fail: one looked for a file that was not in the copy; one ran as 
 | Nobody checks that each board has a state | A test reads the story table of PLACES.md: each board has one state file |
 | `things` is not in a state file | Key `things`: the name of a scene in `Fixtures/noa`, and `now` |
 | No picture stands beside its board | `wide-compare`: draws the board with `canvas-render`, puts app and board side by side on one light page, and lists what has no partner |
-| Dark is drawn too | The wider pages are drawn in light only |
+| Dark is drawn too | Each state is drawn in light and in dark. Only the menu is drawn in light |
 | Scroll views and the real menu cannot be drawn off screen | The content is drawn without the scroll view. The menu needs one picture by hand on a Mac |
 
 Each new view is drawn in the 8 states of part 2, and in the scenes of its boards. A person compares: order, words, sizes, colours, what is pale. No automatic pixel compare: the boards are HTML, the text falls a little different, and such a test would fail each day.
@@ -286,6 +286,6 @@ The proof of a view slice is this sheet, and one line for each difference that s
 - Every change by the app: update, sign in, turn off, protect, close a port.
 - Logins for router, NAS and hub, and every fact that needs them. New readers in the CLI.
 - The job that takes samples, and the report for a month.
-- A dark look for the wider pages. They are light, also on a Mac that is set to dark, until the owner orders dark boards.
+- Dark boards for the wider pages. The owner ordered the dark look on 30 December 2026, made from the colours of the theme.
 - A new search in ways in and ports (the one of Routes stays), and messages of macOS for a new thing.
 - `HostStore` (855 lines) is not cleaned up. New state goes to `ThingsStore`, so it does not grow.

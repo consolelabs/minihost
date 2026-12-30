@@ -28,6 +28,9 @@ struct MHTheme {
 
     init(_ scheme: ColorScheme) { self.isDark = scheme == .dark }
 
+    /// How strong a drawing is. A pale one would get lost on the dark ground.
+    func strength(_ value: Double) -> Double { isDark && value < 1 ? value + 0.15 : value }
+
     static func hex(_ v: UInt32, alpha: Double = 1.0) -> Color {
         Color(.sRGB,
               red: Double((v >> 16) & 0xFF) / 255.0,

@@ -7,9 +7,7 @@ struct MainWindowView: View {
     @State private var height: CGFloat = 620
 
     var body: some View {
-        // The pages about the home are drawn in light only, with the window around them.
-        let shown = isWidePage ? ColorScheme.light : scheme
-        let t = MHTheme(shown), nodes = store.nodeJobs
+        let t = MHTheme(scheme), nodes = store.nodeJobs
         HStack(spacing: 0) {
             sidebar(nodes, t)
                 .frame(width: 213)
@@ -31,7 +29,6 @@ struct MainWindowView: View {
         .overlay(alignment: .topLeading) { if store.isNodeMenuOpen { NodeMenu(store: store) } }
         .background(t.windowBG)
         .background(FloatingSidebarWindow.Finder())
-        .environment(\.colorScheme, shown)
         .environment(\.logos, store.logos)
         .onAppear { store.look(homeWindow) }
         .onDisappear { store.look(.closed) }

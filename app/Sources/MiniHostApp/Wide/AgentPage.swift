@@ -95,12 +95,13 @@ final class AgentStore: ObservableObject {
 /// AgentPage decides every word.
 struct AgentPageView: View {
     @ObservedObject var agent: AgentStore
+    @Environment(\.colorScheme) private var scheme
     var now = Date()
     var openNeedsYou: () -> Void = {}
     @Environment(\.logos) private var logos
 
     var body: some View {
-        let t = MHTheme(.light), page = AgentPage(agent.read, now: now) // the pages about the home are drawn in light only
+        let t = MHTheme(scheme), page = AgentPage(agent.read, now: now)
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Button { agent.close() } label: {
@@ -125,7 +126,6 @@ struct AgentPageView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(t.windowBG)
-        .environment(\.colorScheme, .light)
         .sheet(isPresented: $agent.showsCommand) { AgentCommandSheet(agent: agent) }
     }
 
@@ -167,7 +167,7 @@ struct AgentPageView: View {
 
     private func radio(_ isOn: Bool, _ t: MHTheme) -> some View {
         ZStack {
-            Circle().fill(isOn ? t.accentFill : Color.white)
+            Circle().fill(isOn ? t.accentFill : t.isDark ? .clear : .white)
             if isOn { Circle().fill(Color.white).frame(width: 6, height: 6) } else { Circle().strokeBorder(t.ink4.opacity(0.6), lineWidth: 1.2) }
         }
         .frame(width: 16, height: 16).accessibilityHidden(true)
@@ -269,9 +269,10 @@ struct AgentPageView: View {
 /// The exact command, before it runs.
 struct AgentCommandSheet: View {
     @ObservedObject var agent: AgentStore
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(.light)
+        let t = MHTheme(scheme)
         VStack(alignment: .leading, spacing: 14) {
             Text(AgentPage.sheetTitle).font(.system(size: 16, weight: .bold)).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
             Text(AgentPage.sheetWords).font(.system(size: 12)).foregroundStyle(t.ink2).fixedSize(horizontal: false, vertical: true)
@@ -283,6 +284,6 @@ struct AgentCommandSheet: View {
                 SecondaryActionButton(title: "Run the Command", primary: true) { agent.connect() }
             }
         }
-        .padding(20).frame(width: 460).background(t.windowBG).environment(\.colorScheme, .light)
+        .padding(20).frame(width: 460).background(t.windowBG)
     }
 }

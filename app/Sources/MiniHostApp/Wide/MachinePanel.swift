@@ -16,9 +16,10 @@ extension MachineRow.Tone {
 struct SignView: View {
     let row: MachineRow
     let width, height: CGFloat
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        DeviceView(row.sign, fit: width, height).opacity(row.isPale ? 0.5 : 1)
+        DeviceView(row.sign, fit: width, height).opacity(MHTheme(scheme).strength(row.isPale ? 0.5 : 1))
     }
 }
 

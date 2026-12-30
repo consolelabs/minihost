@@ -16,7 +16,7 @@ public enum AppSection: String, Identifiable, Sendable {
     /// The page with this saved name. Home took the place of Topology, a page of older versions.
     public static func named(_ name: String) -> AppSection? { name == "topology" ? .home : AppSection(rawValue: name) }
 
-    /// Such a page tells its own state, see `PageState`, and is drawn in light only.
+    /// Such a page tells its own state, see `PageState`.
     public var isWide: Bool { self == .home || self == .machines || self == .reports }
 
     public var id: String { rawValue }

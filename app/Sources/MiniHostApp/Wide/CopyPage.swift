@@ -102,16 +102,16 @@ struct CopyPage: View {
     /// No sidebar beside it, so the buttons of the window stand over its head.
     var isBare = false
     @State private var showsTry = false
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
-        let t = MHTheme(.light) // the pages about the home are drawn in light only
+        let t = MHTheme(scheme)
         Group {
             if place == .make { make(CopyMakePage(copy.made), t) } else if let read = copy.looked { look(CopyLookPage(read), t) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(t.windowBG)
-        .environment(\.colorScheme, .light)
         .sheet(isPresented: $showsTry) { trySheet(t) }
     }
 

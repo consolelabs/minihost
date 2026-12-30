@@ -12,7 +12,7 @@ import MiniHostCore
 ///   sheet   apply or rollback. With `phase`: reading, ready or running. With `answer`: how the CLI ended, with its `exit`. `again` is the plan read after it
 ///   fleet   keys that replace the ones in fleet.json. `node` is the picked one, `showsNodes` opens the menu, `runs` the sheet that runs the picked job. Without it there is one Mac
 ///   fleetError   the fleet command broke twice. `scroll`   how far down the page is
-///   things   a scene of Fixtures/noa/scenes.json, for a page about the home. Such a state is drawn in light only. Without it only the name of the Mac is known
+///   things   a scene of Fixtures/noa/scenes.json, for a page about the home. Without it only the name of the Mac is known
 ///   cards   the cards of Setup that are open, for example "storage"
 ///   storage   keys that replace the ones in storage.json, what fills the inside disk. Without it nobody asked. `size` of the window, for a long card
 ///   clean   the sheet of Clean Up: its `way`, and what a `run` did with the list of clean.json, with the `states` of the folders. `phase`: reading or working
@@ -32,8 +32,8 @@ struct StateFixture {
     var size: CGSize { (raw["size"] as? [CGFloat]).map { CGSize(width: $0[0], height: $0[1]) } ?? CGSize(width: 1060, height: 720) }
     var isMenu: Bool { raw["section"] as? String == "menu" }
     var isWide: Bool { raw["things"] != nil }
-    /// The menu is drawn in light only too.
-    var hasDark: Bool { !isWide && !isMenu }
+    /// The menu is drawn in light only.
+    var hasDark: Bool { !isMenu }
 
     static func all(in fixtures: URL) throws -> [StateFixture] {
         let files = try FileManager.default.contentsOfDirectory(at: fixtures.appendingPathComponent("states"), includingPropertiesForKeys: nil)

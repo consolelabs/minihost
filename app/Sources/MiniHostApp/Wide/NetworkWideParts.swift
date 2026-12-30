@@ -17,11 +17,12 @@ struct NetRowView: View {
     /// Its word and what it does.
     var button: (title: String, isOff: Bool, action: () -> Void)?
     var more: (title: String, isOff: Bool, action: () -> Void)?
-    private let t = MHTheme(.light)
+    @Environment(\.colorScheme) private var scheme
+    private var t: MHTheme { MHTheme(scheme) }
 
     var body: some View {
         HStack(spacing: 10) {
-            sign.opacity(row.isPale ? 0.5 : 1).frame(width: 46, height: 36).accessibilityHidden(true)
+            sign.opacity(t.strength(row.isPale ? 0.5 : 1)).frame(width: 46, height: 36).accessibilityHidden(true)
             words
             if let button { SecondaryActionButton(title: button.title, disabled: button.isOff, action: button.action).accessibilityLabel("\(button.title), \(row.title)") }
             if let more { SecondaryActionButton(title: more.title, disabled: more.isOff, action: more.action).accessibilityLabel("\(more.title), \(row.title)") }
@@ -102,7 +103,8 @@ struct NetLink: View {
 /// The steps behind a button. Nothing runs from here.
 struct NetHelpSheet: View {
     let store: HostStore, help: NetHelp, putBack: (PortID) -> Void, close: () -> Void
-    private let t = MHTheme(.light)
+    @Environment(\.colorScheme) private var scheme
+    private var t: MHTheme { MHTheme(scheme) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

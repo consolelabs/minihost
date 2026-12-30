@@ -16,7 +16,8 @@ private struct NetworkWidePage: View {
     @State private var showsPorts = NetworkWide.opensPorts
     @State private var opened: Set<String> = NetworkWide.opensMore ? ["More about this network"] : []
     @State private var help: NetHelp?
-    private let t = MHTheme(.light)
+    @Environment(\.colorScheme) private var scheme
+    private var t: MHTheme { MHTheme(scheme) }
 
     private var page: NetPage {
         let every = TimeInterval(store.readEvery.rawValue), asked = things.told.hasLookedAround
@@ -33,9 +34,8 @@ private struct NetworkWidePage: View {
             content(page).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .background(t.windowBG)
-        .environment(\.colorScheme, .light)
         .sheet(item: $help) { (help: NetHelp) in
-            NetHelpSheet(store: store, help: help, putBack: { (id: PortID) in things.changePorts { $0.say(isFine: false, id) } }) { self.help = nil }.environment(\.colorScheme, .light)
+            NetHelpSheet(store: store, help: help, putBack: { (id: PortID) in things.changePorts { $0.say(isFine: false, id) } }) { self.help = nil }
         }
     }
 
