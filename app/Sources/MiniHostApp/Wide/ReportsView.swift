@@ -50,10 +50,12 @@ struct ReportsView: View {
     }
     /// As `Tabs`, which cannot make one tab pale: a time without numbers cannot be picked.
     private func spans(_ home: ThingsHome, _ nodes: NodeJobs) -> some View {
-        let t = MHTheme(scheme), picked = UseReport.notYet(pick.span, pick.part, home, nodes) == nil ? pick.span : .day
+        let t = MHTheme(scheme)
+        let whyNot = Timing.shared.step("times") { UseReport.Span.allCases.map { UseReport.notYet($0, pick.part, home, nodes) } }
+        let times = Array(zip(UseReport.Span.allCases, whyNot)), picked = times.contains { $0.0 == pick.span && $0.1 == nil } ? pick.span : .day
         return HStack(spacing: 0) {
-            ForEach(UseReport.Span.allCases, id: \.self) { (span: UseReport.Span) in
-                let notYet = UseReport.notYet(span, pick.part, home, nodes), isOn = span == picked
+            ForEach(times, id: \.0) { (span: UseReport.Span, notYet: String?) in
+                let isOn = span == picked
                 Button { pick.span = span } label: {
                     Text(span.title).font(.system(size: 11.5, weight: .medium)).foregroundStyle(isOn ? t.ink1 : t.ink2).opacity(notYet == nil ? 1 : 0.6)
                         .padding(.horizontal, 12).frame(height: 23)

@@ -1,0 +1,4 @@
+- app: Mini Host stands in the Dock while its window is open, and goes back to the menu bar when you close it. It can carry the number of the menu bar there.
+- app: the menu View opens each page and has Refresh. Command W closes the window and leaves Mini Host running.
+- app: Home, Network, "For AI agents", the copy pages and the first window follow light and dark like all other pages.
+- dev: a click on Reports writes how long each step takes to the log of this Mac, in milliseconds and without names.
