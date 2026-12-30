@@ -12,7 +12,7 @@ struct HomeBlocksView: View {
         let t = MHTheme(scheme)
         ZStack(alignment: .topLeading) {
             ForEach(layout.blocks, id: \.name) { (block: HomeBlock) in
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(t.surfaceBG).frame(width: block.box.width, height: block.box.height).offset(x: block.box.x, y: block.box.y).accessibilityHidden(true)
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(t.cardBG).frame(width: block.box.width, height: block.box.height).offset(x: block.box.x, y: block.box.y).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(block.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
                     if !block.detail.isEmpty { Text(block.detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }
@@ -28,7 +28,7 @@ struct HomeBlocksView: View {
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(t.ink3).accessibilityHidden(true)
                     }
                     .lineLimit(1).padding(.horizontal, 12).frame(width: box.width, height: box.height)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.surfaceBG)).contentShape(Rectangle())
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.cardBG)).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityHint("Opens the list").offset(x: box.x, y: box.y)
             }

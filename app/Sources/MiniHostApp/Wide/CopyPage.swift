@@ -169,7 +169,7 @@ struct CopyPage: View {
     private func picture<Content: View>(_ t: MHTheme, @ViewBuilder _ content: () -> Content) -> some View {
         HStack(spacing: 16, content: content)
             .frame(maxWidth: .infinity).frame(height: 136)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.surfaceBG))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.cardBG))
             .padding(.bottom, 14).accessibilityHidden(true)
     }
 

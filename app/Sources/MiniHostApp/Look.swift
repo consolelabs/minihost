@@ -82,3 +82,8 @@ struct PageGround: View {
         func updateNSView(_: NSVisualEffectView, context _: Context) {}
     }
 }
+
+extension MHTheme {
+    /// A card, in the style that is on.
+    var cardBG: Color { Self.isGlass ? glassCard : surfaceBG }
+}

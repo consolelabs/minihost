@@ -43,10 +43,8 @@ struct MHTheme {
     var canvasBG: Color { isDark ? Self.hex(0x1B1B1D) : .white }
     /// The style Glass lets the desktop through. `Look` sets it.
     nonisolated(unsafe) static var isGlass = false
-    var surfaceBG: Color {
-        if Self.isGlass { return isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0xFFFFFF, alpha: 0.58) }
-        return isDark ? Self.hex(0x262628) : Self.hex(0xF7F7F7)
-    }
+    var surfaceBG: Color { isDark ? Self.hex(0x262628) : Self.hex(0xF7F7F7) }
+    var glassCard: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0xFFFFFF, alpha: 0.58) }
     // In a picture nothing stands behind the window, so its glass is a pale colour of a desktop.
     var glassGround: LinearGradient { LinearGradient(colors: isDark ? [Self.hex(0x26303B), Self.hex(0x22322F)] : [Self.hex(0xDCE8F0), Self.hex(0xD9E6DF)], startPoint: .topLeading, endPoint: .bottomTrailing) }
     var glassSidebar: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.05) : Self.hex(0xFFFFFF, alpha: 0.42) }
@@ -236,7 +234,7 @@ struct InsetGroupCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             content()
         }
-        .background(shape.fill(t.surfaceBG))
+        .background(shape.fill(t.cardBG))
         .clipShape(shape)
     }
 }

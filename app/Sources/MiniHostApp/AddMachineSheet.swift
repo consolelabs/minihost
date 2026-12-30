@@ -175,7 +175,7 @@ struct AddMachineSheet: View {
                 VStack(alignment: .leading, spacing: 7) {
                     GroupTitle(title: "The whole script")
                     ScrollView { Text(script).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(t.ink2).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(10) }
-                        .frame(height: 210).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.surfaceBG))
+                        .frame(height: 210).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.cardBG))
                 }
             } else {
                 VStack(alignment: .leading, spacing: 7) {

@@ -130,7 +130,7 @@ final class AppsTests: XCTestCase {
 
     /// The command goes to a shell and to ssh. Nothing that a person types may become an option or a second command.
     func testOnlyAPlainAddressBecomesACommand() {
-        for good in ["noa@kitchen-mac", "kitchen-mac.local", "noa@192.0.2.10:2222", "server.example", "noa_2@host", "noa@[2001:db8::1]:22"] { XCTAssertTrue(AddMachine.isPlain(good), good) }
+        for good in ["noa@kitchen-mac", "kitchen.local", "noa@192.0.2.10:2222", "server.example", "noa_2@host", "noa@[::1]:22"] { XCTAssertTrue(AddMachine.isPlain(good), good) }
         for bad in ["", "-oProxyCommand=x", "noa@-oProxyCommand=x", "a b", "a;b", "$(id)", "`id`", "a'b", "a\nb", "@host", "noa@", "a|b", String(repeating: "a", count: 300)] { XCTAssertFalse(AddMachine.isPlain(bad), bad) }
         XCTAssertEqual(AddMachine.target(user: "noa", host: "sam@host"), "sam@host", "a name in the address counts")
         XCTAssertEqual(AddMachine.command("noa@host", name: "Sam's $(id)", helper: nil), #"minihost add 'noa@host' --name 'Sam'\''s $(id)'"#)

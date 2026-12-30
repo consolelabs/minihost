@@ -253,7 +253,7 @@ struct AgentPageView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 11).padding(.vertical, 8).frame(maxWidth: 262, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.surfaceBG))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.cardBG))
     }
 }
 

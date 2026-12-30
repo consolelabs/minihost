@@ -138,7 +138,7 @@ private struct UpdatesColumn: View {
         }
         .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.surfaceBG))
+        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.cardBG))
     }
 
     private func line<Content: View>(_ t: MHTheme, @ViewBuilder content: () -> Content) -> some View {

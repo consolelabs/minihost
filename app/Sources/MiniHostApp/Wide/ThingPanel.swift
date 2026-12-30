@@ -164,7 +164,7 @@ struct HomeAppIcon: View {
             AnyView(SquircleIcon(symbol: app.symbol, colors: t.sectionGradient(app.hue), size: size))
         }
             .overlay(alignment: .topTrailing) {
-                if app.isSick { Circle().fill(t.warnDot).frame(width: 9, height: 9).overlay(Circle().strokeBorder(t.surfaceBG, lineWidth: 1.5).padding(-1.5)).offset(x: 3, y: -3) }
+                if app.isSick { Circle().fill(t.warnDot).frame(width: 9, height: 9).overlay(Circle().strokeBorder(t.cardBG, lineWidth: 1.5).padding(-1.5)).offset(x: 3, y: -3) }
             }
     }
 }

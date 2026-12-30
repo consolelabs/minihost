@@ -71,7 +71,7 @@ struct DevicesList: View {
             }
             .font(.system(size: 12)).lineLimit(1).fixedSize()
             .padding(.horizontal, 10).frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(isOn ? t.subtleBG : t.surfaceBG))
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(isOn ? t.subtleBG : t.cardBG))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -173,7 +173,7 @@ private struct DevicePanelView: View {
         return VStack(spacing: 0) {
             DeviceView(shape: DeviceShape(row.kind.sign), scale: row.kind.scale * 2.5).opacity(MHTheme(scheme).strength(row.isOn ? 1 : 0.5))
                 .frame(maxWidth: .infinity).frame(height: 150)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.surfaceBG))
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.cardBG))
                 .padding(.vertical, 14).accessibilityHidden(true)
             Text(row.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(t.ink1).lineLimit(2).accessibilityAddTraits(.isHeader)
             Text(row.detail).font(.system(size: 12)).foregroundStyle(t.ink3).lineLimit(2).padding(.top, 2)

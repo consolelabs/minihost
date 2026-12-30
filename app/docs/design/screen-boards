@@ -8,7 +8,7 @@ The look is in window.css, the frame in window(). A board is one entry in boards
 different on it. So a change of the frame changes every board. A new window board needs an entry here and a place in canvas/plan.json.
 The rules of the frame, checked on every board outside the page "9 Old options":
   no part of the old window; the sidebar floats 8 px from the window edges and holds the window buttons, one menu button, the
-  pages of the app in the order of AppSection.pages, Settings and About, and no node list; no frame in amber or red around anything; one gap of 20 between the list and the pane; one current board for a screen, a state
+  pages of the app as they were until 30 December 2026, in the order of SECTIONS, Settings and About, and no node list; no frame in amber or red around anything; one gap of 20 between the list and the pane; one current board for a screen, a state
   and a theme; a title that says if the app has it.
 """
 import base64
@@ -104,7 +104,7 @@ SHAPES = {
     "pulse": '<path d="M2.8 8.2h1a1.1 1.1 0 0 1 1.1 1.1v3.4a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-3.4a1.1 1.1 0 0 1 1.1-1.1zM12.2 5.4h1a1.1 1.1 0 0 1 1.1 1.1v6.2a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-6.2a1.1 1.1 0 0 1 1.1-1.1z"/><path opacity=".55" d="M7.5 2.2h1a1.1 1.1 0 0 1 1.1 1.1v9.4a1.1 1.1 0 0 1-1.1 1.1h-1a1.1 1.1 0 0 1-1.1-1.1v-9.4a1.1 1.1 0 0 1 1.1-1.1z"/>',
 }
 SHAPES |= {"machines": SHAPES["rack"], "house": SHAPES["home"]}   # house: a group of jobs, home: the page
-SECTIONS = {"overview": "Overview", "home": "Home", "machines": "Machines", "network": "Network", "jobs": "Jobs", "reports": "Reports", "setup": "Setup", "needsYou": "Needs You"}   # as AppSection.pages of the app
+SECTIONS = {"overview": "Overview", "home": "Home", "machines": "Machines", "network": "Network", "jobs": "Jobs", "reports": "Reports", "setup": "Setup", "needsYou": "Needs You"}   # the pages of the app until 30 December 2026. The boards keep them, see "The page" in BRAND.md
 FOOT = {"settings": "Settings", "about": "About"}
 SYSTEMS = {"Home backup": "house", "CI Runners & Hub": "rack", "Kit and workspace upkeep": "tool", "Example finance and payroll": "money", "Example team operations": "team", "Network and remote access": "network",
            "Secrets and accounts": "secret", "Assistant, personal": "talk", "Backup and host upkeep": "save", "Estate Monitor": "pulse"}
@@ -1476,15 +1476,6 @@ def check_titles():
     return [f"{n}: put the name in one of NOT_YET, IN_APP and IN_PART" for n in LISTED if said.count(n) != 1] + [f"{n}: in a list, and no board has the name" for n in said if n not in LISTED]
 
 
-def check_pages():
-    """SECTIONS has the pages of the app, with the same names and in the same order."""
-    swift = (HERE.parents[1] / "Sources/MiniHostCore/ViewModels.swift").read_text()
-    order = re.findall(r"\.(\w+)", re.search(r"let pages: \[AppSection\] = \[(.*?)\]", swift)[1])
-    names = dict(re.findall(r'case \.(\w+): return "([^"]*)"', re.search(r"var title: String \{(.*?)\n    \}", swift, re.S)[1]))
-    want = [(k, names.get(k)) for k in order]
-    return [] if want == list(SECTIONS.items()) else [f"SECTIONS is not AppSection.pages of the app: {', '.join(str(n) for _, n in want)}"]
-
-
 def check_canvas(texts, plan):
     """texts: board -> html, plan: canvas/plan.json. Every rule, on every board that is not on the old page."""
     page = {b: p["id"] for p in plan for r in p["rows"] for b in r["boards"]}
@@ -1541,7 +1532,7 @@ def main():
         for n in stale:
             (CANVAS / (n + END)).write_text(new[n])
     texts = {p.name.removesuffix(END): p.read_text() for p in CANVAS.glob("*" + END)}
-    bad = check_titles() + check_pages() + check_canvas(texts, json.loads((CANVAS / "plan.json").read_text()))
+    bad = check_titles() + check_canvas(texts, json.loads((CANVAS / "plan.json").read_text()))
     for b in bad:
         print("screen-boards: " + b)
     windows = sum(bool(WINDOW.search(t)) for t in texts.values())

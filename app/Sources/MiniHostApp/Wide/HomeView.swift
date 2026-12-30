@@ -127,7 +127,7 @@ struct HomeView: View {
         content()
             .font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 6).frame(minHeight: 28)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.surfaceBG))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.cardBG))
     }
 
     private func progress(_ part: Double, _ t: MHTheme) -> some View {
@@ -250,7 +250,7 @@ struct HomeView: View {
             if item.apps.count > 4 { Text("+\(item.apps.count - 4)").font(.system(size: min(11, layout.icon * 0.7))).foregroundStyle(t.ink3).lineLimit(1).fixedSize().frame(width: layout.more) }
         }
         .frame(width: box.width, height: box.height)
-        .background(RoundedRectangle(cornerRadius: layout.scale < 1 ? 9 : 12, style: .continuous).fill(t.surfaceBG))
+        .background(RoundedRectangle(cornerRadius: layout.scale < 1 ? 9 : 12, style: .continuous).fill(t.cardBG))
         .offset(x: box.x, y: box.y)
     }
 

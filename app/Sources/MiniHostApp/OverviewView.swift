@@ -241,7 +241,7 @@ struct MachineCards: View {
             .frame(maxWidth: .infinity, minHeight: 50, alignment: .topLeading)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.surfaceBG))
+        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.cardBG))
         .contentShape(Rectangle())
     }
 
