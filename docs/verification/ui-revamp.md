@@ -14,7 +14,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
 Exit: 0
 Output:
-Executed 706 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 707 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17638318 bytes of 17668000, window program 7214224, helper 10169968
+build.sh: size: 17638302 bytes of 17668000, window program 7214208, helper 10169968
 Verdict: PASS
 ```
 

@@ -270,25 +270,3 @@ private struct QuitsWithSheet: NSViewRepresentable {
     func makeNSView(context _: Context) -> Probe { Probe() }
     func updateNSView(_: Probe, context _: Context) {}
 }
-
-/// How Clean Up removes, on Settings.
-struct CleanUpRows: View {
-    @ObservedObject var store: HostStore
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isSnapshotMode) private var isSnapshot
-
-    var body: some View {
-        let t = MHTheme(scheme)
-        ForEach(CleanUpWay.allCases) { (way: CleanUpWay) in
-            let isOn = way == store.cleanUpWay, isOff = way == .trash && !isSnapshot && !CleanUpWay.hasTrash
-            if way != .remove { RowLine(leading: 14) }
-            SettingRow(title: way.title, text: isOff ? "It needs macOS 15 or later." : way.text) {
-                Button { store.setCleanUpWay(way) } label: {
-                    Circle().strokeBorder(isOn ? t.accentFill : t.ink4, lineWidth: isOn ? 5 : 1.5).background(Circle().fill(isOn ? .white : .clear).padding(3)).frame(width: 16, height: 16).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).disabled(isOff).accessibilityLabel(way.title).accessibilityValue(isOn ? "On" : "Off").accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
-            }
-            .opacity(isOff ? 0.45 : 1)
-        }
-    }
-}

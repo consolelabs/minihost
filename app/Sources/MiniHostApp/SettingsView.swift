@@ -224,7 +224,12 @@ struct SettingsPaneView: View {
                 SecondaryActionButton(title: "Save File\u{2026}") { CopyStore.shared.openMake(); store.wantsWindow = true }
             }
         }
-        SettingsGroup(title: "Clean Up") { CleanUpRows(store: store) }
+        let ways = CleanUpWay.allCases.filter { $0 != .trash || isSnapshot || CleanUpWay.hasTrash || $0 == store.cleanUpWay }
+        SettingsGroup(title: "Clean Up") {
+            SettingRow(title: "What you clean", text: ways.count == 1 ? "\(store.cleanUpWay.text) The Trash needs macOS 15 or later." : store.cleanUpWay.text) {
+                choice("What you clean", ways, store.cleanUpWay, \.title) { store.setCleanUpWay($0) }
+            }
+        }
     }
 
     private func setLogin(_ isOn: Bool) {
@@ -365,7 +370,7 @@ struct SettingsPaneView: View {
                 SecondaryActionButton(title: "Choose file...", disabled: store.isChoosingFile) { choose() }
             }
         } else {
-            SettingRow(title: "Settings of this host", text: store.settingsFileNote ?? file.map { ($0 as NSString).lastPathComponent } ?? "Not read yet.") {
+            SettingRow(title: file.map { ($0 as NSString).lastPathComponent } ?? "Settings of this host", text: store.settingsFileNote ?? file.map { (($0 as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath } ?? "Not read yet") {
                 SecondaryActionButton(title: "Show in Finder", disabled: file == nil) {
                     if let file { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }
                 }

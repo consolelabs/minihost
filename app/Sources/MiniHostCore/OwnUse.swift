@@ -20,10 +20,19 @@ public struct OwnUse: Equatable, Sendable {
         if let row = space.flatMap(Self.space) { rows.append(row) }
     }
 
+    /// "Mini Host uses 38 MB of memory, 1.0% of one core and 21 MB of disk." The rows say how each was measured.
+    public var line: String {
+        let words = ["Memory": " of memory", "Processor": "", "Space on this Mac": " of disk"]
+        let parts = rows.filter { $0.value != Self.notYet }.map { $0.value + (words[$0.title] ?? "") }
+        guard let last = parts.last else { return "" }
+        return "Mini Host uses \(parts.count == 1 ? last : parts.dropLast().joined(separator: ", ") + " and " + last)."
+    }
+    static let notYet = "Not measured yet"
+
     private static func processor(_ seconds: Double, of running: Double) -> Row {
         let isShort = running >= soonest && running < long, part = seconds / max(running, 1) * 100
         let text = "The app and its helper, \(isShort ? "in its first \(Int(running / 60)) minutes awake" : "since the app started")"
-        return Row(title: "Processor", text: text, value: running < soonest ? "Not measured yet" : part < 0.05 ? "under 0.1% of one core" : "\(String(format: "%.1f", part))% of one core")
+        return Row(title: "Processor", text: text, value: running < soonest ? notYet : part < 0.05 ? "under 0.1% of one core" : "\(String(format: "%.1f", part))% of one core")
     }
 
     private static func space(_ space: OwnSpace) -> Row? {
