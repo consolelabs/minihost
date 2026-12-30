@@ -50,10 +50,10 @@ struct MenuPanel: View {
 
     /// The number of things to look at, or one line that says how it goes. When it was read stands there only while nothing else needs the room.
     private func head(_ t: MHTheme) -> some View {
-        let sentence = store.menuSentence(things.home, told: things.told), count = store.panelOff.contains(.needsYou) ? 0 : store.attention.count
+        let sentence = store.menuSentence(things.home, told: things.told), showsNeeds = !store.panelOff.contains(.needsYou), count = showsNeeds ? store.attention.count : 0
         return Button { open(.overview) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(count == 0 ? sentence.text : count == 1 ? "1 thing needs you" : "\(count) things need you").font(.system(size: 13, weight: .bold)).foregroundStyle(t.ink1).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(count == 0 ? (sentence.lamp == .look && showsNeeds ? "Something needs a look" : sentence.text) : count == 1 ? "1 thing needs you" : "\(count) things need you").font(.system(size: 13, weight: .bold)).foregroundStyle(t.ink1).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if count == 0, sentence.lamp != .fine, let note = sentence.note { Text(note).font(.system(size: 11)).foregroundStyle(t.ink3).lineLimit(1) }
             }
@@ -80,6 +80,17 @@ struct MenuPanel: View {
             .help(row.hint)
         }
         if rows.count > Self.most { others(rows.count - Self.most, t) }
+        // Overview has no row for it, such as a certificate that ends soon. A line that is cut would hide what it is.
+        let sentence = store.menuSentence(things.home, told: things.told)
+        if store.attention.count == 0, sentence.lamp == .look {
+            PanelRow { open(.overview) } content: {
+                Circle().fill(t.warnDot).frame(width: 7, height: 7)
+                Text(sentence.text).foregroundStyle(t.ink1).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(t.ink3)
+            }
+            .help(sentence.detail ?? "")
+        }
     }
 
     @ViewBuilder
