@@ -1,16 +1,6 @@
 import MiniHostCore
 import SwiftUI
 
-/// Above the Routes list while another node is picked.
-struct SeenFromMiniNote: View {
-    let store: HostStore, other: FleetNode
-
-    var body: some View {
-        NoticeLine(tone: .muted, symbol: "macmini", lead: "This is what the Mini sees.", text: "\(other.name) sends no map of its own.", button: "Show the Mini") { store.pickNode(JobNode.mini.id) }
-            .padding(.horizontal, 20)
-    }
-}
-
 struct RoutesView: View {
     @ObservedObject var store: HostStore
     @State private var opened: [String: Bool] = [:]
@@ -24,7 +14,7 @@ struct RoutesView: View {
         let isSearch = !store.search.trimmingCharacters(in: .whitespaces).isEmpty
         let open = groups.filter { isSearch || (opened[$0.id] ?? $0.opensByDefault) }
         let selected = all.flatMap(\.routes).first { $0.id == store.selectedRouteID }
-        TableAndPane(picked: selected) {
+        TableAndPane(picked: selected, close: { store.selectedRouteID = nil }) {
             SnapshotScroll {
                 VStack(alignment: .leading, spacing: 16) {
                     PageLineView(store: store)

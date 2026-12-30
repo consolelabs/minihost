@@ -143,7 +143,7 @@ struct CleanUpSheetView: View {
                     Text(way.text).font(.system(size: 12)).foregroundStyle(t.ink3)
                 }
                 Spacer(minLength: 8)
-                Button { store.closeCleanUp(); store.footPage = .settings } label: { Text("Change\u{2026}").font(.system(size: 12.5)).foregroundStyle(t.accent) }.buttonStyle(.plain)
+                Button { store.closeCleanUp(); store.wantsSettings = .general } label: { Text("Change\u{2026}").font(.system(size: 12.5)).foregroundStyle(t.accent) }.buttonStyle(.plain)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
         }

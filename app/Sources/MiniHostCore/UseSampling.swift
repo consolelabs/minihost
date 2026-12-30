@@ -81,10 +81,10 @@ extension ThingsHome {
 public enum MeasuredUse {
     /// The limit of all samples together, in bytes. The CLI makes old days small before it is reached.
     static let most: Int64 = 15 << 20
-    public static let title = "Measure use for Reports", button = "Delete Measured Use..."
+    public static let title = "Measure use for Activity", button = "Delete Measured Use..."
     public static let text = "Which program used how much. It stays on this Mac."
     public static let question = "Delete the measured use?", yes = "Delete"
-    public static let warning = "Reports loses every number it has. This cannot be undone."
+    public static let warning = "Activity loses every number it has. This cannot be undone."
     public static func folder(home: String) -> String { "\(home)/.local/state/minihost/use" }
     /// Deletes the files that the CLI wrote and the damaged `things.json` files that the app put aside, by their names, and nothing else: no link is followed, no folder is opened or removed. The empty lock stays, or two samples could run at once. Nil when nothing is left.
     public static func delete(home: String, wait: TimeInterval = 5) -> CLIError? {

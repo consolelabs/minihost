@@ -1,60 +1,72 @@
 import Foundation
 
+/// What the window can show. Six of them are pages of the sidebar. The others belong to one of these pages, see `page`.
 public enum AppSection: String, Identifiable, Sendable {
     case overview
-    case home
-    case machines
-    case reports
+    case apps
     case jobs
+    /// The map. It is the first tab of Network.
+    case home
+    /// Open ports, and the web addresses.
     case network
+    /// The page Activity. Its saved name is from before.
+    case reports
+    /// The page Maintenance. Its saved name is from before.
     case setup
+    /// Every detail of what the list on Overview says in one line.
     case needsYou
+    /// One machine, picked in the sidebar.
+    case machines
+    /// Devices on the network that nobody called theirs, and the ones of the home.
+    case nearby
 
     /// The pages of the sidebar, from top to bottom.
-    public static let pages: [AppSection] = [.overview, .home, .machines, .network, .jobs, .reports, .setup, .needsYou]
+    public static let pages: [AppSection] = [.overview, .apps, .jobs, .network, .reports, .setup]
 
     /// The page with this saved name. Home took the place of Topology, a page of older versions.
     public static func named(_ name: String) -> AppSection? { name == "topology" ? .home : AppSection(rawValue: name) }
 
+    /// The page of the sidebar that it belongs to. A machine and the nearby devices have a row of their own.
+    public var page: AppSection {
+        switch self {
+        case .home: .network
+        case .needsYou: .overview
+        default: self
+        }
+    }
+
     /// Such a page tells its own state, see `PageState`.
-    public var isWide: Bool { self == .home || self == .machines || self == .reports }
+    public var isWide: Bool { [.home, .machines, .reports, .apps, .nearby].contains(self) }
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
         case .overview: return "Overview"
-        case .home: return "Home"
-        case .machines: return "Machines"
-        case .reports: return "Reports"
+        case .apps: return "Apps"
+        case .home: return "Map"
+        case .machines: return "My machines"
+        case .reports: return "Activity"
         case .jobs: return "Jobs"
         case .network: return "Network"
-        case .setup: return "Setup"
-        case .needsYou: return "Needs You"
-        }
-    }
-
-    public var subtitle: String {
-        switch self {
-        // Their words come from what was read.
-        case .home, .machines, .network, .reports: return ""
-        case .overview: return HostNames.current.say["page.overview"] ?? "\(ThisMac.name), \(ThisMac.chip)"
-        case .jobs: return "Jobs across all systems"
-        case .setup: return "Plan preview, disks, tailnets, and host checks"
-        case .needsYou: return "Password scripts, manual gates, and login items"
+        case .setup: return "Maintenance"
+        case .needsYou: return "Needs you"
+        case .nearby: return "Nearby devices"
         }
     }
 
     public var symbolName: String {
         switch self {
-        case .overview: return "square.grid.2x2.fill"
-        case .home: return "house.fill"
-        case .machines: return "server.rack"
-        case .reports: return "chart.bar.fill"
-        case .jobs: return "list.bullet.rectangle"
-        case .network: return "network"
-        case .setup: return "slider.horizontal.3"
-        case .needsYou: return "key.fill"
+        case .overview: return "gauge.with.dots.needle.33percent"
+        case .apps: return "square.grid.2x2"
+        case .home: return "map"
+        case .machines: return "macmini"
+        case .reports: return "chart.bar"
+        case .jobs: return "clock"
+        case .network: return "point.3.connected.trianglepath.dotted"
+        case .setup: return "wrench.and.screwdriver"
+        case .needsYou: return "key"
+        case .nearby: return "wifi.router"
         }
     }
 }

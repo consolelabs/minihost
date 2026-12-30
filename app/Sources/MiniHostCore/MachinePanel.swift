@@ -27,6 +27,7 @@ public struct MachinePanel: Equatable, Sendable {
     }
 
     public var sentence = "", bar: Bar?, groups: [Group] = [], button: Button?
+    public var isEmpty: Bool { self == MachinePanel() }
 }
 
 extension Machine {

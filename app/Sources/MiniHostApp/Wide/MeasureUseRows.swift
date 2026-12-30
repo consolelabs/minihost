@@ -1,7 +1,7 @@
 import MiniHostCore
 import SwiftUI
 
-/// The switch "Measure use for Reports" in Settings. When it is off, what was stored can be deleted.
+/// The switch "Measure use for Activity" in Settings. When it is off, what was stored can be deleted.
 struct MeasureUseRows: View {
     @ObservedObject var things: ThingsStore
     let set: (Bool) -> Void

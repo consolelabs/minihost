@@ -15,7 +15,6 @@ final class RoutesFromNetworkTests: XCTestCase {
         XCTAssertEqual(AppSection.named("topology"), .home, "a section that an older version saved")
         XCTAssertEqual(AppSection.pages.map { (page: AppSection) in AppSection.named(page.rawValue) }, AppSection.pages)
         XCTAssertNil(AppSection.named("menu"))
-        XCTAssertEqual(SidebarPage.all.count, AppSection.pages.count + FootPage.allCases.count, "the arrow keys go over the same pages")
     }
 
     func testTheSearchFindsAnAddressThatAnswersOnlyInAVPN() throws {

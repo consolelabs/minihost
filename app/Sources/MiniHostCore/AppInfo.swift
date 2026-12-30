@@ -8,18 +8,30 @@ import Foundation
 import IOKit
 #endif
 
-/// The two pages at the foot of the sidebar. They are about the app, not about the Mac.
-public enum FootPage: String, CaseIterable, Identifiable, Sendable {
-    case settings, about
+/// The panes of the window Settings.
+public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
+    case general, appearance, machines, menuBar, reading, agents
     public var id: String { rawValue }
-    public var title: String { self == .settings ? "Settings" : "About" }
-    public var symbolName: String { self == .settings ? "gearshape.fill" : "info.circle.fill" }
-}
-
-/// The sidebar from top to bottom: the pages about the Mac, then the two about the app.
-public enum SidebarPage: Equatable, Sendable {
-    case mac(AppSection), app(FootPage)
-    public static let all: [SidebarPage] = AppSection.pages.map(SidebarPage.mac) + FootPage.allCases.map(SidebarPage.app)
+    public var title: String {
+        switch self {
+        case .general: "General"
+        case .appearance: "Appearance"
+        case .machines: "Machines"
+        case .menuBar: "Menu Bar"
+        case .reading: "Reading & Privacy"
+        case .agents: "AI Agents"
+        }
+    }
+    public var symbolName: String {
+        switch self {
+        case .general: "gearshape"
+        case .appearance: "circle.lefthalf.filled"
+        case .machines: "macmini"
+        case .menuBar: "menubar.rectangle"
+        case .reading: "hand.raised"
+        case .agents: "sparkles"
+        }
+    }
 }
 
 /// `minihost version --json`: its build, and where it finds the settings of this host.
@@ -102,6 +114,34 @@ public enum ReadEvery: Int, CaseIterable, Identifiable, Sendable {
     public var others: String { max(self.rawValue, Self.fiveMinutes.rawValue) == rawValue ? title : Self.fiveMinutes.title }
 }
 
+/// Auto follows macOS.
+public enum Brightness: String, CaseIterable, Identifiable, Sendable {
+    case auto, light, dark
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+}
+
+/// Classic has solid grounds. Glass lets the desktop through.
+public enum PageStyle: String, CaseIterable, Identifiable, Sendable {
+    case classic, glass
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+}
+
+/// When the app has an icon in the Dock. Its icon in the menu bar is always there.
+public enum DockWhen: String, CaseIterable, Identifiable, Sendable {
+    case window, always, never
+    public var id: String { rawValue }
+    public var title: String { [.window: "While a window is open", .always: "Always", .never: "Never"][self] ?? "" }
+}
+
+/// The three parts of the panel in the menu bar.
+public enum PanelPart: String, CaseIterable, Identifiable, Sendable {
+    case needsYou, machines, hardest
+    public var id: String { rawValue }
+    public var title: String { [.needsYou: "Needs you", .machines: "My machines", .hardest: "Working the hardest"][self] ?? "" }
+}
+
 /// What a person sets in the app. It lives in the preferences of this user.
 public struct AppPreferences {
     private let store: UserDefaults
@@ -112,7 +152,32 @@ public struct AppPreferences {
         nonmutating set { store.set(newValue, forKey: "showsProblemCount") }
     }
 
-    /// Samples of the use for Reports.
+    /// Light or dark, and how the window looks.
+    public var brightness: Brightness {
+        get { store.string(forKey: "brightness").flatMap(Brightness.init) ?? .auto }
+        nonmutating set { store.set(newValue.rawValue, forKey: "brightness") }
+    }
+    public var style: PageStyle {
+        get { store.string(forKey: "windowStyle").flatMap(PageStyle.init) ?? .classic }
+        nonmutating set { store.set(newValue.rawValue, forKey: "windowStyle") }
+    }
+
+    public var dockWhen: DockWhen {
+        get { store.string(forKey: "dockWhen").flatMap(DockWhen.init) ?? .window }
+        nonmutating set { store.set(newValue.rawValue, forKey: "dockWhen") }
+    }
+    /// The processor and the memory of this Mac beside the icon in the menu bar.
+    public var showsLoad: Bool {
+        get { store.bool(forKey: "showsLoad") }
+        nonmutating set { store.set(newValue, forKey: "showsLoad") }
+    }
+    /// What the person turned off in the panel, so that a new part is there at first.
+    public var panelOff: Set<PanelPart> {
+        get { Set((store.stringArray(forKey: "panelOff") ?? []).compactMap(PanelPart.init)) }
+        nonmutating set { store.set(newValue.map(\.rawValue).sorted(), forKey: "panelOff") }
+    }
+
+    /// Samples of the use for Activity.
     public var measuresUse: Bool {
         get { store.object(forKey: "measuresUse") as? Bool ?? true }
         nonmutating set { store.set(newValue, forKey: "measuresUse") }
@@ -142,7 +207,7 @@ public struct AppPreferences {
     }
 
     /// What a person sets, and where the windows stand.
-    static let known = ["showsProblemCount", "cleanUpWay", "hasNodes", "readEverySeconds", "logos", "NSWindow Frame main", "NSWindow Frame details"]
+    static let known = ["showsProblemCount", "cleanUpWay", "hasNodes", "readEverySeconds", "logos", "brightness", "windowStyle", "dockWhen", "showsLoad", "panelOff", "NSWindow Frame main", "NSWindow Frame details"]
 
     /// macOS keeps preferences for each app id. After a change of the id this copies them once. The old ones stay, for the way back.
     @discardableResult

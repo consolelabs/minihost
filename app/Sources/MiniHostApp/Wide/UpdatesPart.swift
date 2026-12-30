@@ -68,14 +68,6 @@ struct UpdatesPart: View {
     }
 }
 
-/// The words under "Setup". The time of the other cards follows them.
-struct UpdatesHead: View {
-    @ObservedObject var store: HostStore
-    @ObservedObject var things: ThingsStore
-
-    var body: some View { Text("\(UpdateRows(store, things).headline). \(store.onlyLooks ? "Disks" : "Plan and disks")").monospacedDigit().lineLimit(1) }
-}
-
 private extension UpdateRows {
     @MainActor init(_ store: HostStore, _ things: ThingsStore) { self.init(home: things.home, told: things.told, doctor: store.doctor, now: store.now) }
 }

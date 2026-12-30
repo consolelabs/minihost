@@ -35,7 +35,7 @@ final class StateFilesTests: XCTestCase {
             try read("fleet", CLIFleetReport.self, "fleet.json")
             if state["sheet"] as? String == "rollback" { try read("answer", CLIRollbackResult.self, undo) } else { try read("answer", CLIApplyResult.self, "apply-result.json") }
             let section = try XCTUnwrap(state["section"] as? String, file)
-            XCTAssertTrue(["menu", "first", "home", "machines", "reports", "copy", "agent"].contains(section) || AppSection(rawValue: section) != nil || FootPage(rawValue: section) != nil, "\(file): no page \(section)")
+            XCTAssertTrue(["menu", "first", "home", "machines", "reports", "copy", "agent", "about", "settings"].contains(section) || AppSection(rawValue: section) != nil, "\(file): no page \(section)")
         }
     }
 

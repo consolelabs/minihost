@@ -85,6 +85,19 @@ public struct UseReport: Equatable, Sendable {
         if page.groups.isEmpty, !page.hasNoHelper { page.add(nodes?.picked == nil || part == .network ? others : [], part, span, catalog, now) }
         return page
     }
+    /// The page Activity: every part of the report, one below the other. A part that has no numbers for the picked time says which time it shows.
+    public static func activity(span: Span = .day, home: ThingsHome, nodes: NodeJobs? = nil, told: ThingsTold = ThingsTold(), catalog: SignCatalog, now: Date) -> UseReport {
+        var page = of(.summary, span: span, home: home, nodes: nodes, told: told, catalog: catalog, now: now)
+        guard !page.hasNoHelper, !page.groups.isEmpty else { return page }
+        for part in [Part.network, .use, .protection] {
+            let isOther = part != .protection && span != .day && notYet(span, part, home, nodes) != nil
+            for var group in of(part, span: span, home: home, nodes: nodes, told: told, catalog: catalog, now: now).groups where !page.groups.contains(where: { $0.id == group.id }) {
+                if isOther { group.detail = [group.detail, "the last 24 hours"].filter { !$0.isEmpty }.joined(separator: ", ") }
+                page.groups.append(group)
+            }
+        }
+        return page
+    }
     /// Nil when samples come. A state of the page that has a line of its own is more important.
     private static func measuring(_ sampling: UseSampling) -> Line? {
         if !sampling.isOn { return Line(lead: "Mini Host does not measure now.", text: "Turn on \"\(MeasuredUse.title)\" in Settings.") }

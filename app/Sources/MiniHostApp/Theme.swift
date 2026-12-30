@@ -41,7 +41,15 @@ struct MHTheme {
 
     var windowBG: Color { isDark ? Self.hex(0x1B1B1D) : .white }
     var canvasBG: Color { isDark ? Self.hex(0x1B1B1D) : .white }
-    var surfaceBG: Color { isDark ? Self.hex(0x262628) : Self.hex(0xF7F7F7) }
+    /// The style Glass lets the desktop through. `Look` sets it.
+    nonisolated(unsafe) static var isGlass = false
+    var surfaceBG: Color {
+        if Self.isGlass { return isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0xFFFFFF, alpha: 0.58) }
+        return isDark ? Self.hex(0x262628) : Self.hex(0xF7F7F7)
+    }
+    // In a picture nothing stands behind the window, so its glass is a pale colour of a desktop.
+    var glassGround: LinearGradient { LinearGradient(colors: isDark ? [Self.hex(0x26303B), Self.hex(0x22322F)] : [Self.hex(0xDCE8F0), Self.hex(0xD9E6DF)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+    var glassSidebar: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.05) : Self.hex(0xFFFFFF, alpha: 0.42) }
     var surface2BG: Color { isDark ? Self.hex(0x202022) : Self.hex(0xFBFBFB) }
     var sidebarBG: Color { isDark ? Self.hex(0x232325) : Self.hex(0xFAFAF9) }
     var raisedBG: Color { isDark ? Self.hex(0x2C2C2F) : Self.hex(0xFDFDFD) }
@@ -92,35 +100,13 @@ struct MHTheme {
     var termWarn: Color { Self.hex(0xFBBF24) }
     var termErr: Color { Self.hex(0xFF8085) }
 
-    var groupJobs: Color { Self.hex(0x1184FE) }
-    var groupDisks: Color { Self.hex(0x0C9A66) }
-    var groupNetwork: Color { Self.hex(0x6A75EA) }
-    var groupMachines: Color { isDark ? Self.hex(0x737B89) : Self.hex(0x5F6672) }
-    var groupApps: Color { Self.hex(0x2E9E77) }
-    var groupWeb: Color { isDark ? Self.hex(0x3F98B8) : Self.hex(0x4FA9C9) }
-    var groupAi: Color { Self.hex(0x8A63D2) }
-    var groupPasswords: Color { Self.hex(0x777C86) }
-    var groupTools: Color { isDark ? Self.hex(0xD57A17) : Self.hex(0xE88A24) }
 
-    func colour(of group: HomeGroups.Kind) -> Color {
-        switch group {
-        case .jobs: groupJobs
-        case .disks: groupDisks
-        case .network: groupNetwork
-        case .machines: groupMachines
-        case .apps: groupApps
-        case .web: groupWeb
-        case .ai: groupAi
-        case .passwords: groupPasswords
-        case .tools: groupTools
-        }
-    }
 
     func sectionGradient(_ s: AppSection) -> [Color] {
         switch s {
-        case .overview, .reports: return [Self.hex(0x0EA770), Self.hex(0x098351)]
+        case .overview, .reports, .apps: return [Self.hex(0x0EA770), Self.hex(0x098351)]
         case .jobs: return [Self.hex(0x1493FE), Self.hex(0x0D6CFF)]
-        case .network, .machines: return [Self.hex(0x7480F5), Self.hex(0x545FE0)]
+        case .network, .machines, .nearby: return [Self.hex(0x7480F5), Self.hex(0x545FE0)]
         case .home: return [Self.hex(0x5ECADE), Self.hex(0x44B8D0)]
         case .setup: return [Self.hex(0x858585), Self.hex(0x616161)]
         case .needsYou: return [Self.hex(0xF29720), Self.hex(0xED7017)]
@@ -339,16 +325,6 @@ struct SnapshotScroll<Content: View>: View {
     }
 }
 
-/// Closes the detail pane. Off when nothing is picked.
-struct PaneButton: View {
-    let isOpen: Bool
-    let close: () -> Void
-
-    var body: some View {
-        HeadButton(symbol: "sidebar.right", label: "Close the details", isOn: isOpen, isOff: !isOpen, action: close)
-    }
-}
-
 struct SecondaryActionButton: View {
     let title: String
     var symbol: String? = nil
@@ -363,10 +339,27 @@ struct SecondaryActionButton: View {
     var key: KeyboardShortcut?
     let action: () -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
-        let t = MHTheme(scheme)
+        if isSnapshot { drawn } else if primary { native.buttonStyle(.borderedProminent) } else { native.buttonStyle(.bordered) }
+    }
+
+    /// In a window macOS draws the button.
+    private var native: some View {
         Button(action: action) {
+            HStack(spacing: 5) {
+                if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+                Text(title).lineLimit(1)
+            }
+            .frame(minWidth: minWidth.map { max(0, $0 - 22) }, maxWidth: isWide ? .infinity : nil)
+        }
+        .keyboardShortcut(key).disabled(disabled).fixedSize(horizontal: !isWide, vertical: true)
+    }
+
+    private var drawn: some View {
+        let t = MHTheme(scheme)
+        return Button(action: action) {
             HStack(spacing: 5) {
                 if let symbol {
                     Image(systemName: symbol).font(.system(size: 11, weight: .medium)).accessibilityHidden(true)

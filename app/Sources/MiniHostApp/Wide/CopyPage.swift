@@ -99,8 +99,6 @@ final class CopyStore: ObservableObject {
 struct CopyPage: View {
     @ObservedObject var copy: CopyStore
     let place: CopyPlace
-    /// No sidebar beside it, so the buttons of the window stand over its head.
-    var isBare = false
     @State private var showsTry = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
@@ -111,33 +109,19 @@ struct CopyPage: View {
             if place == .make { make(CopyMakePage(copy.made), t) } else if let read = copy.looked { look(CopyLookPage(read), t) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(t.windowBG)
         .sheet(isPresented: $showsTry) { trySheet(t) }
     }
 
     private func page<Left: View, Right: View>(_ title: String, _ subtitle: String, isReading: Bool, again: @escaping () -> Void, _ t: MHTheme, @ViewBuilder left: @escaping () -> Left, @ViewBuilder right: @escaping () -> Right) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Button { copy.back() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink2).frame(width: 22, height: 28).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
-                    Text(subtitle).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                HeadButton(symbol: "arrow.clockwise", label: isReading ? "Reading" : "Read Again", isOff: isReading, action: again)
+        SnapshotScroll {
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 14, content: left).frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: 0, content: right).frame(width: 293)
             }
-            .padding(.leading, 16).padding(.trailing, 20)
-            .frame(height: 65).padding(.top, isBare ? 28 : 0)
-            SnapshotScroll {
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 14, content: left).frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(spacing: 0, content: right).frame(width: 293)
-                }
-                .pageEdges()
-            }
+            .pageEdges()
+        }
+        .pageHead(title, subtitle, back: { copy.back() }) {
+            HeadButton(symbol: "arrow.clockwise", label: isReading ? "Reading" : "Read Again", isOff: isReading, action: again)
         }
     }
 

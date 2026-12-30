@@ -209,21 +209,6 @@ final class AppInfoTests: XCTestCase {
     }
 
     @MainActor
-    func testTheArrowKeysGoOverEveryPage() throws {
-        let store = HostStore(preferences: try preferences())
-        store.selectedSection = .needsYou
-        store.stepPage(1)
-        XCTAssertEqual(store.footPage, .settings)
-        store.stepPage(1)
-        store.stepPage(1)
-        XCTAssertEqual(store.footPage, .about, "it stops at the end")
-        store.stepPage(-1)
-        store.stepPage(-1)
-        XCTAssertNil(store.footPage)
-        XCTAssertEqual(store.selectedSection, .needsYou)
-    }
-
-    @MainActor
     func testCopyDetailsLeavesNoLineOnAnotherPage() throws {
         let store = HostStore(preferences: try preferences())
         store.pasteboard = NSPasteboard.withUniqueName()
@@ -244,11 +229,4 @@ final class AppInfoTests: XCTestCase {
         XCTAssertTrue(ProblemReport.text(app: "", cli: "", system: "", chip: "", errors: [:], silentProbes: 0).hasSuffix("No read failed."))
     }
 
-    @MainActor
-    func testAPageOfTheMacClosesSettings() throws {
-        let store = HostStore(preferences: try preferences())
-        store.footPage = .settings
-        store.selectedSection = store.selectedSection
-        XCTAssertNil(store.footPage, "a click on the page that was open before closes Settings too")
-    }
 }

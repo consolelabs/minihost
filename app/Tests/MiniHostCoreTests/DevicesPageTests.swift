@@ -261,14 +261,14 @@ final class DevicesPageTests: XCTestCase {
         XCTAssertEqual(file.load(), .content(ThingsTold(hasLookedAround: true)), "a file of the app before")
     }
 
-    /// Reports, "Hand to agent", the menu and the files of the app never see the answer of the router. "All groups" on Home shows only how many and which kinds.
+    /// Reports, "Hand to agent", the menu and the files of the app never see the answer of the router. The menu of the window only knows that it is being read.
     func testOnlyThePageUsesTheAnswer() throws {
         let sources = folder.appendingPathComponent("../../../Sources").standardizedFileURL
         let users = try FileManager.default.subpathsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") }.filter {
             let text = try String(contentsOf: sources.appendingPathComponent($0), encoding: .utf8)
             return ["CLIHomeDevices", "DevicesRead", "fetchHomeDevices", "things.devices.", "things.devices,"].contains { text.contains($0) }
         }
-        XCTAssertEqual(Set(users.compactMap { $0.split(separator: "/").last }), ["DevicesPage.swift", "MinihostCLIClient.swift", "ThingsStore.swift", "DevicesView.swift", "HomeSamples.swift", "HomeGroups.swift", "HomeView.swift"])
+        XCTAssertEqual(Set(users.compactMap { $0.split(separator: "/").last }), ["DevicesPage.swift", "MinihostCLIClient.swift", "ThingsStore.swift", "NearbyView.swift", "HomeSamples.swift", "WindowMenus.swift"])
     }
 
     func testAFailureNamesNoDevice() {

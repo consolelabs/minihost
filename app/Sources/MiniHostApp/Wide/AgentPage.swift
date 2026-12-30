@@ -20,9 +20,8 @@ final class AgentStore: ObservableObject {
     /// For a picture: what was read, and nothing is read again.
     func draw(_ read: AgentPage.Read, showsCommand: Bool) { (isOpen, self.read, self.showsCommand) = (true, read, showsCommand) }
 
-    /// For Home: "Let an AI agent know this home" and "Connect an agent".
+    /// The pane AI Agents of Settings is open.
     func open() {
-        CopyStore.shared.close()
         isOpen = true
         readAgain()
     }
@@ -92,40 +91,32 @@ final class AgentStore: ObservableObject {
     }
 }
 
-/// AgentPage decides every word.
+/// The pane AI Agents of Settings. AgentPage decides every word.
 struct AgentPageView: View {
     @ObservedObject var agent: AgentStore
     @Environment(\.colorScheme) private var scheme
     var now = Date()
     var openNeedsYou: () -> Void = {}
     @Environment(\.logos) private var logos
+    @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
         let t = MHTheme(scheme), page = AgentPage(agent.read, now: now)
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Button { agent.close() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink2).frame(width: 22, height: 28).contentShape(Rectangle())
+        SnapshotScroll {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(AgentPage.subtitle).font(.system(size: 12)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true).padding(.leading, 12)
+                    Spacer(minLength: 8)
+                    SecondaryActionButton(title: agent.isReading ? "Reading" : "Read Again", disabled: agent.isReading) { agent.readAgain() }
                 }
-                .buttonStyle(.plain).keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(AgentPage.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
-                    Text(AgentPage.subtitle).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                HeadButton(symbol: "arrow.clockwise", label: agent.isReading ? "Reading" : "Read Again", isOff: agent.isReading) { agent.readAgain() }
+                left(page, t)
+                right(page, t)
             }
-            .padding(.leading, 16).padding(.trailing, 20).frame(height: 65)
-            SnapshotScroll {
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 14) { left(page, t) }.frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 14) { right(page, t) }.frame(width: 293)
-                }
-                .pageEdges()
-            }
+            .pageEdges()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(t.windowBG)
+        .onAppear { if !isSnapshot { agent.open() } }
+        .onDisappear { if !isSnapshot { agent.close() } }
         .sheet(isPresented: $agent.showsCommand) { AgentCommandSheet(agent: agent) }
     }
 

@@ -1,30 +1,27 @@
 import MiniHostCore
 import SwiftUI
 
-/// "Devices at home": who is on the Wi-Fi. DevicesPage decides every word and the order.
-struct DevicesView: View {
+/// The tab Home Devices of Nearby devices: who is on the Wi-Fi. DevicesPage decides every word and the order.
+struct DevicesList: View {
     @ObservedObject var host: HostStore
     @ObservedObject var things: ThingsStore
-    let look: DevicesLook
+    let page: DevicesPage
     @State private var naming: DeviceRow?
     @Environment(\.colorScheme) private var scheme
 
-    /// As on Home: this page draws its own head over the head of the window.
-    private static let head: CGFloat = 65
+    private var look: DevicesLook { things.devicesLook }
 
     var body: some View {
         let t = MHTheme(scheme)
-        let page = DevicesPage(things.devices, told: things.told, home: things.home, look: look, now: host.now)
         SnapshotScroll { content(page, t).pageEdges().padding(.trailing, page.panel == nil ? 0 : HomeLayout.panel + 8) }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .overlay(alignment: .bottom) { if let error = things.saveError { Text(error.message).font(.system(size: 12)).foregroundStyle(t.warnInk).padding(.bottom, 8) } }
             .overlay(alignment: .topTrailing) {
                 if let panel = page.panel {
-                    DevicePanelView(panel: panel, name: { naming = panel.row }, take: { take(panel.row) }, isOurs: { (isOurs: Bool) in let row = panel.row; things.tell { (told: inout ThingsTold) in told.isOurs(row, isOurs) } }, close: { things.devicesLook?.pick(nil) })
+                    DevicePanelView(panel: panel, name: { naming = panel.row }, take: { take(panel.row) }, isOurs: { (isOurs: Bool) in let row = panel.row; things.tell { (told: inout ThingsTold) in told.isOurs(row, isOurs) } }, close: { things.devicesLook.pick(nil) })
                         .padding(.top, 9).padding(.trailing, 12).padding(.bottom, 12)
                 }
             }
-            .overlay(alignment: .top) { headWords(page, t).offset(y: -Self.head) }
             .sheet(item: $naming) { (row: DeviceRow) in
                 DeviceNameSheet(row: row, save: { (name: String) in things.tell { (told: inout ThingsTold) in told.name(row, name) } }, close: { naming = nil })
             }
@@ -33,31 +30,6 @@ struct DevicesView: View {
     private func take(_ row: DeviceRow) {
         guard let offer = row.offer else { return }
         things.tell { (told: inout ThingsTold) in told.take(offer, for: row) }
-    }
-
-    /// Refresh in the menu View. Nil while the map stands there.
-    static func refresh(_ things: ThingsStore) -> (isOff: Bool, run: () -> Void)? {
-        guard things.devicesLook != nil else { return nil }
-        return (things.devices.isReading, { things.readDevices() })
-    }
-
-    private func headWords(_ page: DevicesPage, _ t: MHTheme) -> some View {
-        HStack(spacing: 8) {
-            Button { things.devicesLook = nil } label: {
-                Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink2).frame(width: 22, height: 28).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back to Home")
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Devices at home").font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
-                Text(page.subtitle).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if !page.chips.isEmpty { SearchField(text: Binding<String>(get: { look.search }, set: { (text: String) in things.devicesLook?.search = text })) }
-            HeadButton(symbol: "arrow.clockwise", label: things.devices.isReading ? "Refreshing" : "Refresh", isOff: things.devices.isReading) { things.readDevices() }
-        }
-        .padding(.leading, 16).padding(.trailing, 20)
-        .frame(height: Self.head)
-        .background(t.windowBG)
     }
 
     @ViewBuilder
@@ -82,7 +54,7 @@ struct DevicesView: View {
                         }
                         if group.more > 0 {
                             Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 60)
-                            ShowMoreRow(title: "\(group.more) more without a name", inset: 48) { things.devicesLook?.opened.insert(group.id) }
+                            ShowMoreRow(title: "\(group.more) more without a name", inset: 48) { things.devicesLook.opened.insert(group.id) }
                         }
                     }
                 }
@@ -92,7 +64,7 @@ struct DevicesView: View {
 
     private func chipButton(_ chip: DevicesPage.Chip, _ t: MHTheme) -> some View {
         let isOn = chip.id == look.place
-        return Button { things.devicesLook?.go(chip.id) } label: {
+        return Button { things.devicesLook.go(chip.id) } label: {
             HStack(spacing: 6) {
                 Text(chip.title).fontWeight(isOn ? .semibold : .regular).foregroundStyle(t.ink1)
                 Text("\(chip.count)").monospacedDigit().foregroundStyle(t.ink3)
@@ -126,7 +98,7 @@ struct DevicesView: View {
     private func line(_ row: DeviceRow, isPale: Bool, _ t: MHTheme) -> some View {
         let isPicked = look.picked == row.id
         return HStack(spacing: 12) {
-            Button { things.devicesLook?.pick(row.id) } label: {
+            Button { things.devicesLook.pick(row.id) } label: {
                 HStack(spacing: 12) {
                     DeviceView(shape: DeviceShape(row.kind.sign), scale: row.kind.scale).opacity(MHTheme(scheme).strength(isPale ? 0.5 : 1)).frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 1) {

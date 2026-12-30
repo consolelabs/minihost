@@ -25,7 +25,7 @@ final class ViewModelsTests: XCTestCase {
         XCTAssertEqual(HumanNaming.jobTitle("com.noa.backup/photo-check"), "Photo check")
         XCTAssertEqual(HumanNaming.jobTitle("com.noa.host.cloudflare-tunnel"), "Cloudflare tunnel")
         XCTAssertEqual(HumanNaming.shortTimestamp("2026-12-21T13:58:05Z").count, 5)
-        XCTAssertEqual(AppSection.pages.map(\.title), ["Overview", "Home", "Machines", "Network", "Jobs", "Reports", "Setup", "Needs You"], "as on the boards WideMapOne and WideSeen")
+        XCTAssertEqual(AppSection.pages.map(\.title), ["Overview", "Apps", "Jobs", "Network", "Activity", "Maintenance"], "the six pages of the sidebar")
         let failed = HostReads(errors: [.status: CLIError("x"), .topology: CLIError("x")])
         for page in AppSection.pages where page.isWide {
             XCTAssertNil(failed.cover(for: page), "it tells its own state")

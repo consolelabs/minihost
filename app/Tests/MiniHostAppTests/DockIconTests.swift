@@ -64,6 +64,37 @@ final class DockIconTests: XCTestCase {
         XCTAssertEqual(asked, [.regular])
     }
 
+    /// Settings and About stand in the Dock as the main window does, and the last one takes the icon away.
+    func testTheIconStaysUntilTheLastWindowCloses() {
+        let icon = icon(), main = window(), settings = window()
+        icon.follow(main)
+        icon.follow(settings, isMain: false)
+        send(NSWindow.didBecomeKeyNotification, main)
+        send(NSWindow.didBecomeKeyNotification, settings)
+        main.close()
+        XCTAssertTrue(icon.isShown, "Settings is still open")
+        settings.close()
+        XCTAssertFalse(icon.isShown)
+        XCTAssertTrue(icon.window === main, "the menu Close asks the main window")
+        XCTAssertEqual(asked, [.regular, .accessory])
+    }
+
+    func testAPersonChoosesWhenItIsInTheDock() {
+        let icon = icon(), window = window()
+        icon.follow(window)
+        icon.follow(.always)
+        send(NSWindow.didBecomeKeyNotification, window)
+        window.close()
+        XCTAssertTrue(icon.isShown, "always")
+        icon.follow(.never)
+        icon.opens()
+        send(NSWindow.didBecomeKeyNotification, window)
+        XCTAssertFalse(icon.isShown, "never")
+        icon.follow(.window)
+        XCTAssertTrue(icon.isShown, "the window is open")
+        XCTAssertEqual(asked, [.regular, .accessory, .regular])
+    }
+
     func testTheNumberIsTheOneOfTheMenuBar() throws {
         let icon = icon(), window = window()
         icon.follow(window)
@@ -83,25 +114,21 @@ final class DockIconTests: XCTestCase {
     }
 
     func testRefreshOfTheMenuIsTheOneOfThePage() {
-        let store = HostStore(previewStatus: nil), copy = CopyStore(), agent = AgentStore()
+        let store = HostStore(previewStatus: nil), copy = CopyStore()
         store.things.draw(ThingsHome(), ThingsTold(hasLookedAround: true)) // `tell` would save it
         XCTAssertFalse(store.isBeforeFirstLook)
-        for section in AppSection.pages {
-            store.turn(to: .mac(section))
-            XCTAssertTrue(store.isOpen(section))
-            XCTAssertEqual(store.pageRefresh(copy, agent) == nil, section == .machines || section == .reports, section.title)
+        for section in AppSection.pages + [.nearby] {
+            store.sidebarRow = section == .nearby ? .nearby : .page(section)
+            XCTAssertEqual(AppSection.pages.filter(store.isOpen), section == .nearby ? [] : [section])
+            XCTAssertNotNil(store.pageRefresh(copy), section.title)
         }
-        for page in FootPage.allCases {
-            store.turn(to: .app(page))
-            XCTAssertNil(store.pageRefresh(copy, agent), page.title)
-            XCTAssertFalse(AppSection.pages.contains(where: store.isOpen), "no page of the Mac is open")
-        }
-        store.turn(to: .mac(.home))
-        store.things.devicesLook = DevicesLook()
         store.things.readDevices()
-        XCTAssertEqual(store.pageRefresh(copy, agent)?.isOff, true, "the devices are read, not the home")
+        XCTAssertEqual(store.pageRefresh(copy)?.isOff, true, "the devices are read, not the home")
+        store.openMachine("machine:nobody")
+        XCTAssertEqual(store.sidebarRow, .machine("machine:nobody"))
+        XCTAssertNotNil(store.pageRefresh(copy))
         store.openRoutes()
-        XCTAssertNotNil(store.pageRefresh(copy, agent))
+        XCTAssertNotNil(store.pageRefresh(copy))
         store.applyFlow.open(canRun: true)
         XCTAssertFalse(store.canTurnPages, "the page stays under a sheet")
     }
@@ -110,7 +137,7 @@ final class DockIconTests: XCTestCase {
         let store = HostStore(previewStatus: nil)
         XCTAssertTrue(store.isBeforeFirstLook)
         XCTAssertFalse(store.canTurnPages)
-        XCTAssertNil(store.pageRefresh(CopyStore(), AgentStore()))
+        XCTAssertNil(store.pageRefresh(CopyStore()))
         XCTAssertFalse(AppSection.pages.contains(where: store.isOpen))
     }
 }

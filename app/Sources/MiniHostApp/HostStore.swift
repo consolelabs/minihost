@@ -12,7 +12,6 @@ final class HostStore: ObservableObject {
     @Published var fleetTrouble = FleetTrouble()
     /// The node on every page. Nil for all.
     @Published private(set) var pickedNode: String?
-    @Published var isNodeMenuOpen = false
     /// Apart from `isRefreshing`: no page and no button waits for another node.
     @Published private(set) var isReadingFleet = false
     @Published var doctor: CLIDoctorReport?
@@ -71,21 +70,40 @@ final class HostStore: ObservableObject {
 
     @Published var selectedSection: AppSection = .overview {
         didSet {
-            if selectedSection != .reports { Timing.shared.leaves() } else if oldValue != .reports || footPage != nil { Timing.shared.opens("Reports") }
-            footPage = nil
+            if selectedSection != .reports { Timing.shared.leaves() } else if oldValue != .reports { Timing.shared.opens("Reports") }
             chosenRow = nil
             if oldValue != selectedSection || showsRoutes { search = "" }
             showsRoutes = false
+            // Another machine is only picked on the page Jobs.
+            if selectedSection != .jobs, pickedNode != nil { pickedNode = nil }
+            if selectedSection == .home { networkTab = .map } else if selectedSection == .network, networkTab == .map { networkTab = .addresses }
             readDue()
+            readApps()
         }
     }
     /// The row of Network or Needs You that a click in the menu or on Overview led to.
     @Published var chosenRow: String?
     /// The Routes list in the place of Network. Every way to a page closes it, so "Open Network" in its pane leads back.
     @Published private(set) var showsRoutes = false
-    func openRoutes() { (selectedSection, showsRoutes) = (.network, true) }
-    /// Settings or About, in place of a page about the Mac.
-    @Published var footPage: FootPage?
+    func openRoutes() {
+        openNetwork(.addresses)
+        showsRoutes = true
+    }
+    func closeRoutes() { (showsRoutes, search) = (false, "") }
+    /// The tab of Network. The sidebar leads back to the one that was open.
+    enum NetworkTab: String, CaseIterable { case map = "Map", ports = "Open Ports", addresses = "Web Addresses" }
+    @Published private(set) var networkTab = NetworkTab.map
+    func openNetwork(_ tab: NetworkTab) {
+        networkTab = tab
+        selectedSection = tab == .map ? .home : .network
+    }
+    /// The machine whose page is open.
+    @Published private(set) var machineID = Thing.thisMac
+    func openMachine(_ id: String) { (machineID, selectedSection) = (id, .machines) }
+    /// The pane that the window Settings opens with. Set by whoever wants that window.
+    @Published var wantsSettings: SettingsPane?
+    @Published var settingsPane = SettingsPane.general
+    @Published var wantsAbout = false
     @Published var cliVersion: CLIVersionReport? {
         // Settings that cannot be read say nothing about the names, so the last ones stay.
         didSet { if let cliVersion, cliVersion.configFound != false || cliVersion.noSettings == true { HostNames.current = cliVersion.names } }
@@ -102,6 +120,9 @@ final class HostStore: ObservableObject {
     private var opensMenu: AnyCancellable?
     private var seesPorts: AnyCancellable?
     @Published private(set) var showsProblemCount: Bool
+    @Published private(set) var showsLoad: Bool
+    @Published private(set) var panelOff: Set<PanelPart>
+    @Published private(set) var dockWhen: DockWhen
     @Published private(set) var readEvery: ReadEvery
     @Published private(set) var cleanUpWay: CleanUpWay
     /// The sheet of Clean Up, see CleanUpView.
@@ -117,6 +138,8 @@ final class HostStore: ObservableObject {
     private let preferences: AppPreferences
     /// The pages about the whole home, and what they read.
     let things: ThingsStore
+    /// What runs on this Mac and on the machines that were added.
+    let apps: AppsStore
     @Published var selectedJobID: String?
     @Published var selectedRouteID: String?
     /// What the list of the open page is filtered by. Another page starts with none.
@@ -173,8 +196,10 @@ final class HostStore: ObservableObject {
         things: ThingsStore? = nil
     ) {
         (self.preferences, self.things) = (preferences, things ?? .empty())
+        apps = AppsStore { [configPath = client.configPath, home = client.home] in MinihostCLIClient(configPath: configPath, home: home) }
         logoChoices = LogoChoices(preferences.logos, folder: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("Mini Host/Logos"))
         (showsProblemCount, readEvery, cleanUpWay) = (preferences.showsProblemCount, preferences.readEvery, preferences.cleanUpWay)
+        (showsLoad, panelOff, dockWhen) = (preferences.showsLoad, preferences.panelOff, preferences.dockWhen)
         self.things.readEvery = TimeInterval(preferences.readEvery.rawValue)
         self.things.measure(preferences.measuresUse)
         self.client = client
@@ -235,7 +260,7 @@ final class HostStore: ObservableObject {
     /// The one list of the Jobs page and of the menu of nodes.
     var nodeJobs: NodeJobs { nodeJobs(pickedNode) }
     var allNodes: NodeJobs { nodeJobs(nil) }
-    private func nodeJobs(_ picked: String?) -> NodeJobs {
+    func nodeJobs(_ picked: String?) -> NodeJobs {
         NodeJobs(status, fleet, picked: picked, now: now, maxAge: reads.maxAge(.devices), error: mayHaveNodes ? fleetTrouble.text : nil, isMiniOld: reads.isOld(.status, now: now), helper: client.binaryPath)
     }
 
@@ -257,8 +282,6 @@ final class HostStore: ObservableObject {
     }
 
     func pickNode(_ id: String?) {
-        isNodeMenuOpen = false
-        footPage = nil
         pickedNode = id
         dropMissingJob()
     }
@@ -331,12 +354,26 @@ final class HostStore: ObservableObject {
         measureStorage()
         if storage?.isRunning != false || isMeasuringStorage || selectedSection == .setup && things.window != .closed { readStorage() }
         if !isRefreshing { readDue() }
+        readApps()
+    }
+
+    /// Only while somebody looks at a page that shows them.
+    private func readApps() {
+        guard pollTask != nil, showsLoad || things.window != .closed && [.overview, .apps, .machines].contains(selectedSection) else { return }
+        apps.readIfLate(every: TimeInterval(readEvery.rawValue))
+    }
+
+    /// The panel of the menu bar opened.
+    func panelOpens() {
+        menuOpens()
+        if pollTask != nil { apps.readIfLate(every: 20) }
     }
 
     /// What the person looks at. What is older than the pace of an open window is read at once, and its age stays on the page until then.
     func look(_ window: HomeWindow) {
         things.window = window
         readDue()
+        readApps()
     }
 
     /// The menu shows what it has, and what is late for an open window is read now.
@@ -391,6 +428,18 @@ final class HostStore: ObservableObject {
     /// A list that is open keeps the way it was made for.
     func setCleanUpWay(_ value: CleanUpWay) { (cleanUpWay, preferences.cleanUpWay) = (value, value) }
     func setShowsProblemCount(_ value: Bool) { (showsProblemCount, preferences.showsProblemCount) = (value, value) }
+    func setShowsLoad(_ value: Bool) {
+        (showsLoad, preferences.showsLoad) = (value, value)
+        readApps()
+    }
+    func setPanel(_ part: PanelPart, isOn: Bool) {
+        if isOn { panelOff.remove(part) } else { panelOff.insert(part) }
+        preferences.panelOff = panelOff
+    }
+    func setDockWhen(_ value: DockWhen) {
+        (dockWhen, preferences.dockWhen) = (value, value)
+        DockIcon.shared.follow(value)
+    }
 
     /// The one list that every page asks for a logo.
     var logos: SignCatalog {
@@ -425,8 +474,14 @@ final class HostStore: ObservableObject {
     /// Opens the page of the row, with the row chosen.
     func show(_ row: AttentionRow) {
         if row.section == .jobs { return jumpToJob(row.id) }
+        if row.section == .network { return showNetwork(row.id) }
         selectedSection = row.section
         chosenRow = row.id
+    }
+    /// A row of Network. A port stands on another tab than a way in.
+    func showNetwork(_ id: String) {
+        openNetwork(id.hasPrefix(PortRows.look) ? .ports : .addresses)
+        chosenRow = id
     }
 
     func readCLIVersion() { Task { await askVersion() } }
@@ -468,23 +523,11 @@ final class HostStore: ObservableObject {
         }
     }
 
-    /// `first`: the row that is picked, or "backups" for that tab.
-    func openMachines(_ first: String) { (selectedSection, chosenRow) = (.machines, first) }
-
     /// A link that leads to a card of Setup. The card can be closed, so the link opens it.
     func openSetup(_ card: SetupRow.Card) {
         things.openedCards.insert(card)
         things.linkedCard = card
         selectedSection = .setup
-    }
-
-    /// Up and down go over every page of the sidebar.
-    func stepPage(_ step: Int) {
-        switch ArrowKeys.next(in: SidebarPage.all, from: footPage.map(SidebarPage.app) ?? .mac(selectedSection), by: step) {
-        case .mac(let section): selectedSection = section
-        case .app(let page): footPage = page
-        case nil: break
-        }
     }
 
     /// Reads one answer, and gives its text. A failed read keeps the old value and says why.
@@ -548,6 +591,7 @@ final class HostStore: ObservableObject {
     func refreshAll() {
         if isRefreshing { refreshAgain = true }
         guard !isRefreshing else { return }
+        if pollTask != nil { apps.read() }
         read(Set(HostPart.allCases), byItself: false)
     }
 
@@ -607,7 +651,6 @@ final class HostStore: ObservableObject {
         preferences.hasNodes = allNodes.hasOthers || !report.value.broken.isEmpty
         let nodes = nodeJobs
         if pickedNode != nodes.picked { pickedNode = nil }
-        if !nodes.hasOthers { isNodeMenuOpen = false }
         dropMissingJob()
     }
 

@@ -9,6 +9,7 @@ final class MiniHostLaunch: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         Self.store.startAtLaunch()
+        DockIcon.shared.follow(Self.store.dockWhen)
         if OnlyLooks.opensWindow(atLogin: Self.isLoginStart, arguments: CommandLine.arguments) { Self.store.wantsWindow = true }
     }
 
@@ -33,46 +34,64 @@ final class MiniHostLaunch: NSObject, NSApplicationDelegate {
 struct MiniHostMenuBarApp: App {
     @NSApplicationDelegateAdaptor(MiniHostLaunch.self) private var launch
     @StateObject private var store = MiniHostLaunch.store
-    @Environment(\.openWindow) private var openWindow
 
     init() {
         NSApplication.shared.setActivationPolicy(.accessory)
+        Look.shared.apply()
     }
 
     var body: some Scene {
         MenuBarExtra {
-            WideMenu(store: store, things: store.things) { (section: AppSection) in show(section) } show: { (row: AttentionRow) in
-                show(row.section)
-                store.show(row)
-            }
+            MenuPanel(store: store, things: store.things, apps: store.apps)
         } label: {
-            // The icon is there from the start, so it is the one view that can open the window.
-            WideMenuIcon(store: store, things: store.things)
-                .onChange(of: store.wantsWindow, initial: true) {
-                    guard store.wantsWindow else { return }
-                    store.wantsWindow = false
-                    DockIcon.shared.opens()
-                    openWindow(id: "main")
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+            // The icon is there from the start, so it is the one view that can open a window.
+            WideMenuIcon(store: store, things: store.things).modifier(WindowOpener(store: store))
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
 
         Window("Mini Host", id: "main") {
             WideWindow(store: store, things: store.things)
-                .frame(minWidth: 920, idealWidth: 1060, minHeight: 620, idealHeight: 720)
+                .frame(minWidth: 820, idealWidth: 1100, minHeight: 560, idealHeight: 740)
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1060, height: 720)
+        .windowToolbarStyle(.unified)
+        .defaultSize(width: 1100, height: 740)
         .commands { WindowMenus(store: store) }
+
+        Settings { SettingsWindow(store: store).background(WindowFinder(isMain: false)) }
+
+        Window("About Mini Host", id: "about") { AboutView(store: store).background(WindowFinder(isMain: false)) }
+            .windowResizability(.contentSize)
+    }
+}
+
+/// Opens the windows that somebody asked for, from a page, from the menu bar or from the Dock.
+private struct WindowOpener: ViewModifier {
+    @ObservedObject var store: HostStore
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.wantsWindow, initial: true) {
+                guard store.wantsWindow else { return }
+                store.wantsWindow = false
+                show { openWindow(id: "main") }
+            }
+            .onChange(of: store.wantsSettings) {
+                guard let pane = store.wantsSettings else { return }
+                (store.wantsSettings, store.settingsPane) = (nil, pane)
+                show { openSettings() }
+            }
+            .onChange(of: store.wantsAbout) {
+                guard store.wantsAbout else { return }
+                store.wantsAbout = false
+                show { openWindow(id: "about") }
+            }
     }
 
-    @MainActor private func show(_ section: AppSection) {
-        // The menu bar is about every node.
-        store.pickNode(nil)
-        store.selectedSection = section
+    private func show(_ open: () -> Void) {
         DockIcon.shared.opens()
-        openWindow(id: "main")
+        open()
         NSApp.activate(ignoringOtherApps: true)
     }
 }

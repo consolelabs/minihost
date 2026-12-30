@@ -4,7 +4,6 @@ import MiniHostCore
 
 /// The home of one state in Fixtures/states, nil for another page. Its key `home` holds what the scene does not:
 ///   pick, list   the open thing, and the list instead of the map
-///   groups   the page "All groups" instead of the map. The answer of `devices` is then only read, and its page stays closed
 ///   only   the tile or the row that the list is cut down to
 ///   lost   things that the last scan did not see any more, and when they were seen
 ///   more   things that were read too: a site by the reader of the ports, a program by the reader of the links, all others by the scan. Its key `reader` names another one
@@ -49,10 +48,9 @@ enum HomeSamples {
         if let error = KeptFile<ThingsKept>.things(dir: dir).save(ThingsKept(home, told: told)) { throw error }
         if let error = KeptFile<ThingsTold>.told(dir: dir).save(told) { throw error }
         let store = ThingsStore(client: MinihostCLIClient(binaryPath: "/usr/bin/false", configPath: nil, home: folder.path), clock: { now })
-        store.homeLook = HomeLook(picked: words["pick"] as? String, showsList: words["list"] as? Bool ?? false, showsGroups: words["groups"] as? Bool ?? false, mode: (words["mode"] as? String).flatMap(HomeMode.init) ?? .connections, only: words["only"] as? String, opened: words["open"] as? String)
+        store.homeLook = HomeLook(picked: words["pick"] as? String, showsList: words["list"] as? Bool ?? false, mode: (words["mode"] as? String).flatMap(HomeMode.init) ?? .connections, only: words["only"] as? String, opened: words["open"] as? String)
         store.homeLook.network = words["network"] as? String
         if let devices = words["devices"] as? [String: Any] { try draw(devices, of: state.fixtures, in: store, now: now) }
-        if store.homeLook.showsGroups { store.devicesLook = nil }
         if let name = words["moved"] as? String, let places { store.homeLook.move(name, to: places, &told) }
         for press in words["press"] as? [String] ?? [] { press == "look" ? store.lookAround() : store.stop() }
         return store

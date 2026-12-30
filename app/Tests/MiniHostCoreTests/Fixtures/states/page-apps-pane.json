@@ -1,0 +1,10 @@
+{
+  "board": "Revamp",
+  "things": "seen",
+  "apps": {},
+  "added": {},
+  "section": "apps",
+  "look": {
+    "picked": "machine:this|job:user:homebrew.mxcl.postgresql@17"
+  }
+}

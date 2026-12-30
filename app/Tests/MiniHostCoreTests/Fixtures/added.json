@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "at": "2026-12-23T07:50:00Z",
+  "machines": [
+    {
+      "id": "home-hub",
+      "name": "home-hub",
+      "target": "noa@home-hub.local",
+      "kind": "linux",
+      "state": "up",
+      "read_at": "2026-12-23T07:49:40Z",
+      "as_of": "2026-12-23T07:49:40Z",
+      "os": "Debian 12",
+      "machine": {
+        "cpu_pct": 9,
+        "memory_used_bytes": 2362232012,
+        "memory_total_bytes": 4294967296,
+        "uptime_s": 1209600,
+        "disk_used_pct": 61,
+        "cores": 4
+      },
+      "disks": [
+        {
+          "mount": "/",
+          "used_pct": 61
+        }
+      ],
+      "jobs": [
+        {
+          "id": "backup.timer",
+          "name": "backup",
+          "state": "ok"
+        }
+      ],
+      "apps": [
+        {
+          "id": "job:home-assistant",
+          "name": "Home Assistant",
+          "kind": "service",
+          "cpu_pct": 7,
+          "memory_bytes": 734003200,
+          "started_at": "2026-12-21T06:00:00Z",
+          "processes": [
+            {
+              "pid": 412,
+              "name": "home assistant",
+              "cpu_pct": 7,
+              "memory_bytes": 734003200
+            }
+          ],
+          "more_processes": 0,
+          "ports": [
+            {
+              "port": 8123,
+              "scope": "home",
+              "address": "*"
+            }
+          ],
+          "jobs": [],
+          "sites": [],
+          "folder": "",
+          "guesses": []
+        },
+        {
+          "id": "job:mosquitto",
+          "name": "Mosquitto",
+          "kind": "service",
+          "cpu_pct": 1,
+          "memory_bytes": 20971520,
+          "started_at": "2026-12-21T06:00:00Z",
+          "processes": [
+            {
+              "pid": 412,
+              "name": "mosquitto",
+              "cpu_pct": 1,
+              "memory_bytes": 20971520
+            }
+          ],
+          "more_processes": 0,
+          "ports": [
+            {
+              "port": 1883,
+              "scope": "home",
+              "address": "*"
+            }
+          ],
+          "jobs": [],
+          "sites": [],
+          "folder": "",
+          "guesses": []
+        }
+      ],
+      "gaps": []
+    }
+  ],
+  "errors": []
+}

@@ -18,7 +18,7 @@ extension StateFixture {
         }
         let now = JobRunFormatting.parseDate(keys.now) ?? read, pick = ReportsPick.shared
         home.clockIs(now)
-        (pick.part, pick.span, pick.drawn) = (keys.part.flatMap(UseReport.Part.init) ?? .summary, keys.span.flatMap(UseReport.Span.init) ?? .day, (home, now))
+        (pick.span, pick.drawn) = (keys.span.flatMap(UseReport.Span.init) ?? .day, (home, now))
         // An empty folder, so that a picture never shows what was read on this Mac.
         let nobody = MinihostCLIClient(configPath: nil, home: NSTemporaryDirectory() + "minihost-drawing")
         let things = ThingsStore(client: nobody)

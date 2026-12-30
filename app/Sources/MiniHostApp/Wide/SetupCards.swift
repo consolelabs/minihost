@@ -21,7 +21,7 @@ struct SetupCards<Card: View>: View {
             }
         }
         .onAppear {
-            guard let card = things.linkedCard else { return }
+            guard let card = things.linkedCard, rows.contains(where: { $0.card == card }) else { return }
             things.linkedCard = nil
             // The page has its height only after this pass.
             DispatchQueue.main.async { scroll.scrollTo(card, anchor: .top) }
@@ -71,12 +71,4 @@ private extension SetupRow.Card {
         case .checks: "checkmark.shield"
         }
     }
-}
-
-/// The name of this Mac for the top of the sidebar. It follows the readers, which the window itself does not.
-struct MacName<Content: View>: View {
-    @ObservedObject var things: ThingsStore
-    @ViewBuilder let content: (String?) -> Content
-
-    var body: some View { content(things.home.macName) }
 }

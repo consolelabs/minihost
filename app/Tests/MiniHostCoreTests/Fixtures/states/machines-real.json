@@ -2,5 +2,5 @@
   "board": "WideStates",
   "section": "machines",
   "things": "real",
-  "pick": "machine:this"
+  "machine": "machine:this"
 }

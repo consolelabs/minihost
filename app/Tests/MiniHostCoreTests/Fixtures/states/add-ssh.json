@@ -1,0 +1,12 @@
+{
+  "board": "Revamp",
+  "things": "seen",
+  "apps": {},
+  "added": {},
+  "section": "overview",
+  "add": {
+    "way": "ssh",
+    "host": "server.example",
+    "name": "Noa's server"
+  }
+}

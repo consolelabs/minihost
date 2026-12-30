@@ -1,6 +1,6 @@
 {
   "board": "WideMapOne",
-  "section": "machines",
+  "section": "overview",
   "things": "seen",
   "failed": {"found": "held"}
 }

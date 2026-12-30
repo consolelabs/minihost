@@ -31,9 +31,9 @@ struct StateFixture {
     var scroll: CGFloat { raw["scroll"] as? CGFloat ?? 0 }
     var size: CGSize { (raw["size"] as? [CGFloat]).map { CGSize(width: $0[0], height: $0[1]) } ?? CGSize(width: 1060, height: 720) }
     var isMenu: Bool { raw["section"] as? String == "menu" }
+    var style: PageStyle { (raw["style"] as? String).flatMap(PageStyle.init) ?? .classic }
+    var isSettings: Bool { raw["section"] as? String == "settings" }
     var isWide: Bool { raw["things"] != nil }
-    /// The menu is drawn in light only.
-    var hasDark: Bool { !isMenu }
 
     static func all(in fixtures: URL) throws -> [StateFixture] {
         let files = try FileManager.default.contentsOfDirectory(at: fixtures.appendingPathComponent("states"), includingPropertiesForKeys: nil)
@@ -141,6 +141,35 @@ struct StateFixture {
         return try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: object))
     }
 
+    /// `apps` and `added` replace keys of apps.json and added.json, or are null for no answer. `look` is how the page Apps is looked at, `add` the sheet Add Machine, `nearby` the tab of Nearby devices.
+    @MainActor
+    private func drawApps(_ store: HostStore) throws {
+        store.apps.draw(raw["apps"] == nil ? nil : try report("apps", base: "apps.json"), raw["added"] == nil ? nil : try report("added", base: "added.json"), error: (raw["appsError"] as? String).map { CLIError($0) })
+        if let look = raw["look"] as? [String: Any] {
+            store.apps.look.onlyNeedLook = look["onlyNeedLook"] as? Bool ?? false
+            store.apps.look.byMachine = look["byMachine"] as? Bool ?? false
+            store.apps.look.opened = Set(look["opened"] as? [String] ?? [])
+            store.apps.look.picked = look["picked"] as? String
+            if let order = (look["order"] as? String).flatMap(AppsPage.Order.init) { store.apps.look.order = order }
+        }
+        if let tab = (raw["nearby"] as? String).flatMap(ThingsStore.NearbyTab.init) { store.things.nearbyTab = tab }
+        if let add = raw["add"] as? [String: String] {
+            var flow = AddMachineFlow()
+            (flow.host, flow.user, flow.name) = (add["host"] ?? "", add["user"] ?? "noa", add["name"] ?? "")
+            if let way = add["way"].flatMap(AddMachine.Way.init) { (flow.way, flow.isPicked) = (way, true) }
+            flow.candidate = add["candidate"]
+            switch add["step"] {
+            case "asking": flow.step = .asking
+            case "command": flow.step = .command
+            case "checking": flow.step = .checking
+            case "connected": flow.step = .connected(store.apps.added?.machines.first)
+            case let state?: if let trouble = AddMachine.trouble(CLIAddAnswer(state: state), name: flow.shownName) { flow.step = .trouble(trouble, isAsk: add["asked"] != nil) }
+            case nil: break
+            }
+            store.apps.adding = flow
+        }
+    }
+
     @MainActor
     func store() throws -> HostStore {
         let things: ThingsStore? = raw["section"] as? String == "network" ? try WideSample.store(scene(), changes: raw["wide"]) : try drawnThings(raw)
@@ -164,7 +193,10 @@ struct StateFixture {
             store.tracks[part] = ReadTrack(hasValue: store.tracks[part]?.hasValue ?? false, error: try Self.error(kind))
         }
         store.selectedSection = (raw["section"] as? String).flatMap(AppSection.named) ?? .overview
-        store.footPage = (raw["section"] as? String).flatMap(FootPage.init)
+        if let tab = raw["tab"] as? String, let tab = HostStore.NetworkTab(rawValue: tab) { store.openNetwork(tab) }
+        if let machine = raw["machine"] as? String { store.openMachine(machine) }
+        if let pane = raw["pane"] as? String { store.settingsPane = SettingsPane(rawValue: pane) ?? .general }
+        try drawApps(store)
         store.loginState = .on
         if let work = raw["ownWork"] { store.ownWork = try JSONDecoder().decode(OwnWork.self, from: JSONSerialization.data(withJSONObject: work)) }
         if let space = raw["ownSpace"] { store.ownSpace = try JSONDecoder().decode(OwnSpace.self, from: JSONSerialization.data(withJSONObject: space)) }
@@ -180,7 +212,6 @@ struct StateFixture {
         store.fleet = raw["fleet"] == nil ? nil : try report("fleet", base: "fleet.json")
         if raw["fleetError"] != nil { for _ in 0 ..< 2 { store.fleetTrouble.ended(CLIError("x", exitCode: 124, kind: .timedOut), hadNodes: true) } }
         if let node = raw["node"] as? String { store.pickNode(node) }
-        store.isNodeMenuOpen = raw["showsNodes"] != nil
         store.selectedJobID = raw["pick"] as? String
         store.selectedRouteID = raw["route"] as? String
         (store.logoChoices, store.logoSearch) = (LogoChoices(raw["logos"] as? [String: String] ?? [:]), raw["logoSearch"] as? String)

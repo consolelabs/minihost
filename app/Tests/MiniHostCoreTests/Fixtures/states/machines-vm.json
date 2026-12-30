@@ -2,5 +2,5 @@
   "board": "WideVm",
   "section": "machines",
   "things": "machines",
-  "pick": "machine:this"
+  "machine": "machine:this"
 }

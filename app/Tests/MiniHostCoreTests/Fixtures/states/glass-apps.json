@@ -1,0 +1,11 @@
+{
+  "board": "Revamp",
+  "things": "seen",
+  "apps": {},
+  "added": {},
+  "section": "apps",
+  "style": "glass",
+  "look": {
+    "picked": "machine:this|app:com.example.photos"
+  }
+}

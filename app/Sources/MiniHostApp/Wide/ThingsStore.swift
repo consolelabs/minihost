@@ -20,8 +20,10 @@ final class ThingsStore: ObservableObject {
     var linkedCard: SetupRow.Card?
     @Published var homeLook = HomeLook()
     let homePages = HomePages()
-    /// The page "Devices at home", nil while the map stands there.
-    @Published var devicesLook: DevicesLook?
+    /// The page Nearby devices: its tab, and what is picked and searched among the devices of the router.
+    enum NearbyTab: String, CaseIterable { case mine = "Mine", new = "New", devices = "Home Devices", hidden = "Hidden" }
+    @Published var nearbyTab = NearbyTab.new
+    @Published var devicesLook = DevicesLook()
     /// Names and addresses of the devices of people. No file, report or log ever gets them, see DevicesRead.
     @Published private(set) var devices = DevicesRead()
     /// What the person looks at. It decides the pace.

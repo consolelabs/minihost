@@ -27,7 +27,6 @@ struct FirstWindow: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topLeading) { WindowButtonsRow().padding(8) }
         .background(t.windowBG)
     }
 
@@ -48,33 +47,22 @@ struct WideWindow: View {
     @ObservedObject var store: HostStore
     @ObservedObject var things: ThingsStore
     @ObservedObject var copy = CopyStore.shared
-    @ObservedObject var agent = AgentStore.shared
 
     var body: some View {
         page
+            .background(WindowFinder())
             .onOpenURL { (url: URL) in copy.open(url) }
-            .onChange(of: copy.place) { if copy.place != nil, !store.isBeforeFirstLook { (store.selectedSection, store.footPage) = (.home, nil) } }
-            .onChange(of: agent.isOpen) { if agent.isOpen { (store.selectedSection, store.footPage) = (.home, nil) } }
-            .onChange(of: store.selectedSection) { if store.selectedSection != .home { copy.close(); agent.close() } }
-            .onChange(of: store.footPage) { if store.footPage != nil { copy.close(); agent.close() } }
+            // No row of the sidebar opens it, so it goes away when another page is asked for.
+            .onChange(of: store.selectedSection) { copy.close() }
     }
 
     @ViewBuilder private var page: some View {
         if store.isBeforeFirstLook, let place = copy.place {
-            CopyPage(copy: copy, place: place, isBare: true)
-                .background(FloatingSidebarWindow.Finder())
-                .ignoresSafeArea(.container, edges: .top)
+            NavigationStack { CopyPage(copy: copy, place: place) }
         } else if store.isBeforeFirstLook {
             FirstWindow(look: { store.lookAroundFirst() })
-                .background(FloatingSidebarWindow.Finder())
-                .ignoresSafeArea(.container, edges: .top)
         } else {
-            // They lie over Home, beside the sidebar.
-            MainWindowView(store: store).accessibilityHidden(copy.place != nil || agent.isOpen)
-                .overlay {
-                    if let place = copy.place { CopyPage(copy: copy, place: place).padding(.leading, 221).ignoresSafeArea(.container, edges: .top) }
-                    else if agent.isOpen { AgentPageView(agent: agent, now: store.now) { store.selectedSection = .needsYou }.padding(.leading, 221).ignoresSafeArea(.container, edges: .top) }
-                }
+            MainWindowView(store: store, copy: copy)
         }
     }
 }
@@ -94,7 +82,7 @@ extension HostStore {
 
     func lookAroundFirst() {
         things.lookAround()
-        selectedSection = selectedSection == .jobs ? .jobs : .home // "All Jobs" in the menu asked for them
+        selectedSection = selectedSection == .jobs ? .jobs : .home // the map shows what is found, one after the other
         start()
     }
 

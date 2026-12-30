@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "at": "2026-12-23T07:50:00Z",
+  "machine": {
+    "cpu_pct": 31,
+    "memory_used_bytes": 47244640256,
+    "memory_total_bytes": 68719476736,
+    "uptime_s": 3545930,
+    "disk_used_pct": 88,
+    "cores": 14
+  },
+  "apps": [
+    {
+      "id": "app:com.example.ollama",
+      "name": "Ollama",
+      "kind": "app",
+      "cpu_pct": 6,
+      "memory_bytes": 9019431321,
+      "started_at": "2026-11-12T06:51:10Z",
+      "processes": [
+        {
+          "pid": 612,
+          "name": "ollama",
+          "cpu_pct": 6,
+          "memory_bytes": 9019431321
+        }
+      ],
+      "ports": [
+        {
+          "port": 11434,
+          "scope": "home",
+          "address": "*"
+        }
+      ],
+      "jobs": [],
+      "sites": [],
+      "guesses": []
+    },
+    {
+      "id": "job:user:so.console.runnerpool",
+      "name": "Runnerpool",
+      "kind": "service",
+      "cpu_pct": 12,
+      "memory_bytes": 6657199308,
+      "started_at": "2026-11-12T06:51:10Z",
+      "processes": [
+        {
+          "pid": 640,
+          "name": "runnerpool",
+          "cpu_pct": 12,
+          "memory_bytes": 6657199308
+        }
+      ],
+      "ports": [],
+      "jobs": [
+        "user:so.console.runnerpool"
+      ],
+      "sites": [],
+      "guesses": [
+        "name"
+      ]
+    },
+    {
+      "id": "app:com.example.photos",
+      "name": "Photos",
+      "kind": "app",
+      "cpu_pct": 4,
+      "memory_bytes": 2040109464,
+      "started_at": "2026-12-20T18:02:00Z",
+      "processes": [
+        {
+          "pid": 2301,
+          "name": "photos-server",
+          "cpu_pct": 3,
+          "memory_bytes": 1288490188
+        },
+        {
+          "pid": 2302,
+          "name": "photos-worker",
+          "cpu_pct": 1,
+          "memory_bytes": 536870912
+        },
+        {
+          "pid": 2303,
+          "name": "thumbnailer",
+          "cpu_pct": 0,
+          "memory_bytes": 214748364
+        }
+      ],
+      "ports": [
+        {
+          "port": 2342,
+          "scope": "local",
+          "address": "127.0.0.1"
+        }
+      ],
+      "jobs": [],
+      "sites": [
+        "photos.noa.home"
+      ],
+      "guesses": []
+    },
+    {
+      "id": "program:site-chat",
+      "name": "Site chat",
+      "kind": "service",
+      "cpu_pct": 2,
+      "memory_bytes": 1181116006,
+      "started_at": "2026-12-22T20:15:00Z",
+      "processes": [
+        {
+          "pid": 4410,
+          "name": "site-chat",
+          "cpu_pct": 2,
+          "memory_bytes": 1181116006
+        }
+      ],
+      "ports": [
+        {
+          "port": 3100,
+          "scope": "local",
+          "address": "127.0.0.1"
+        }
+      ],
+      "jobs": [],
+      "sites": [],
+      "guesses": [
+        "name"
+      ]
+    },
+    {
+      "id": "job:user:homebrew.mxcl.postgresql@17",
+      "name": "Postgres",
+      "kind": "service",
+      "cpu_pct": 2,
+      "memory_bytes": 858993459,
+      "started_at": "2026-11-12T06:51:10Z",
+      "processes": [
+        {
+          "pid": 655,
+          "name": "postgres",
+          "cpu_pct": 2,
+          "memory_bytes": 858993459
+        }
+      ],
+      "ports": [
+        {
+          "port": 5432,
+          "scope": "local",
+          "address": "127.0.0.1"
+        }
+      ],
+      "jobs": [
+        "user:homebrew.mxcl.postgresql@17"
+      ],
+      "sites": [],
+      "guesses": [
+        "name"
+      ]
+    },
+    {
+      "id": "dev:~/Code/storefront",
+      "name": "storefront",
+      "kind": "dev",
+      "cpu_pct": 0,
+      "memory_bytes": 644245094,
+      "started_at": "2026-12-23T07:12:00Z",
+      "processes": [
+        {
+          "pid": 8120,
+          "name": "node",
+          "cpu_pct": 0,
+          "memory_bytes": 644245094
+        }
+      ],
+      "ports": [
+        {
+          "port": 3000,
+          "scope": "local",
+          "address": "127.0.0.1"
+        }
+      ],
+      "jobs": [],
+      "sites": [],
+      "folder": "~/Code/storefront",
+      "guesses": [
+        "folder",
+        "name"
+      ]
+    },
+    {
+      "id": "job:user:com.noa.backup",
+      "name": "Backups",
+      "kind": "service",
+      "cpu_pct": 1,
+      "memory_bytes": 322122547,
+      "started_at": "2026-12-23T07:45:00Z",
+      "processes": [
+        {
+          "pid": 8801,
+          "name": "restic",
+          "cpu_pct": 1,
+          "memory_bytes": 322122547
+        }
+      ],
+      "ports": [],
+      "jobs": [
+        "user:com.noa.backup"
+      ],
+      "sites": [],
+      "guesses": [
+        "name"
+      ]
+    },
+    {
+      "id": "job:user:homebrew.mxcl.caddy",
+      "name": "Caddy",
+      "kind": "service",
+      "cpu_pct": 1,
+      "memory_bytes": 107374182,
+      "started_at": "2026-11-12T06:51:10Z",
+      "processes": [
+        {
+          "pid": 661,
+          "name": "caddy",
+          "cpu_pct": 1,
+          "memory_bytes": 107374182
+        }
+      ],
+      "ports": [
+        {
+          "port": 443,
+          "scope": "home",
+          "address": "*"
+        }
+      ],
+      "jobs": [
+        "user:homebrew.mxcl.caddy"
+      ],
+      "sites": [],
+      "guesses": [
+        "name"
+      ]
+    },
+    {
+      "id": "job:user:homebrew.mxcl.redis",
+      "name": "Redis",
+      "kind": "service",
+      "cpu_pct": 0,
+      "memory_bytes": 107374182,
+      "started_at": "2026-11-12T06:51:10Z",
+      "processes": [
+        {
+          "pid": 667,
+          "name": "redis-server",
+          "cpu_pct": 0,
+          "memory_bytes": 107374182
+        }
+      ],
+      "ports": [
+        {
+          "port": 6379,
+          "scope": "home",
+          "address": "*"
+        }
+      ],
+      "jobs": [
+        "user:homebrew.mxcl.redis"
+      ],
+      "sites": [],
+      "guesses": [
+        "name"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "what": "ports of other users and of macOS",
+      "why": "macOS shows them only to an administrator, so they have no name here.",
+      "right": "administrator"
+    }
+  ]
+}

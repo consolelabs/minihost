@@ -218,10 +218,10 @@ final class CleanUpStoreTests: XCTestCase {
         XCTAssertEqual(cli.count("--apply"), 0)
     }
 
-    /// The sheet of the board is 520 points wide and 649 high.
+    /// The sheet of the board is 520 points wide and 649 high with drawn buttons. The ones of macOS are 16 points lower together.
     func testTheListIsAsHighAsItsBoard() throws {
         let store = try XCTUnwrap(StateFixture.all(in: Samples.folder).first { $0.name == "clean-list" }).store()
-        XCTAssertEqual(sheet(store, room: 1200).1().sheet, 649, accuracy: 12)
+        XCTAssertEqual(sheet(store, room: 1200).1().sheet, 633, accuracy: 12)
     }
 
     /// A helper that does not react to Stop, as one that was held with kill -STOP.

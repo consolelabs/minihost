@@ -8,7 +8,7 @@ final class HostNamesTests: XCTestCase {
     private func use(_ text: String) throws { HostNames.current = try JSONDecoder().decode(CLIVersionReport.self, from: Data(text.utf8)).names }
 
     private func looks(_ kind: String, _ name: String) -> String {
-        if kind == "page" { return AppSection.named(name)?.subtitle ?? "no such page" }
+        if kind == "page" { return MyMachines.about }
         guard kind == "system" else { return kind == "job" ? HumanNaming.jobTitle(name) : HumanNaming.serviceTitle(name) }
         let title = HumanNaming.systemTitle(name), tile = SystemTile.of(title)
         return "\(title)\t\(tile.symbol) \(tile.colour.rawValue)"

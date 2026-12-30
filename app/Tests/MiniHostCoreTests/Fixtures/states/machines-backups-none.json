@@ -1,8 +1,7 @@
 {
   "board": "WideStates",
-  "section": "machines",
+  "section": "setup",
   "things": "machines",
-  "pick": "backups",
   "copies": {"things": []},
   "machines": {"things": [{"id": "machine:air", "kind": "machine", "name": "Air", "facts": [{"name": "load", "value": 1.9, "sure": "read", "source": "minihost node status over ssh", "at": "2026-12-23T07:49:00Z", "max_age_ns": 900000000000}, {"name": "state", "value": "up", "sure": "read", "source": "minihost fleet status --last", "at": "2026-12-23T07:49:00Z", "max_age_ns": 900000000000}, {"name": "tailscale_name", "value": "noas-macbook-air", "sure": "told", "source": "minihost.toml", "at": "2026-12-23T07:50:00Z", "max_age_ns": 0}]}], "gaps": [{"what": "The last backup of Air", "why": "Time Machine has no disk to save to"}]}
 }

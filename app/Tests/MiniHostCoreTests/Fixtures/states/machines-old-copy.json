@@ -1,6 +1,5 @@
 {
   "board": "WideGoodCopy",
-  "section": "machines",
+  "section": "setup",
   "things": "machines-evening",
-  "pick": "backups"
-}
+  }

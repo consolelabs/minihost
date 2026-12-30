@@ -54,6 +54,14 @@ public enum PortRows {
         new(home, book).map { look($0) }.map { NetworkIssue(id: $0.id, title: $0.title.tidy(200), text: "\($0.text).") }
     }
 
+    /// The numbers of the ports that nobody called fine yet.
+    public static func newNumbers(_ home: ThingsHome, _ book: PortBook) -> Set<Int> { Set(new(home, book).compactMap { $0.whole("port") }) }
+
+    /// The port behind each of `issues`, by its id.
+    public static func newIDs(_ home: ThingsHome, _ book: PortBook) -> [String: PortID] {
+        Dictionary(new(home, book).compactMap { port in PortID(port).map { (look + port.id, $0) } }) { first, _ in first }
+    }
+
     private static func starter(_ port: Thing) -> PortStarter { PortStarter(program: port.name, label: port.said("started_by")) }
 
     private static func look(_ port: Thing) -> NetRow {

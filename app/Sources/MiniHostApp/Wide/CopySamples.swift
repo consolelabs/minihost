@@ -29,7 +29,7 @@ extension StateFixture {
         // The picture is the same on each Mac: both apps are there, and lume when the state says so.
         let copy = CopyStore(client: MinihostCLIClient(binaryPath: "/usr/bin/false", configPath: nil, home: "/var/empty"), isThere: { (path: String) in hasVirtualMac || !path.hasSuffix("/lume") })
         copy.draw(isMade ? .make : .look, made, looked)
-        if raw["things"] as? String == "first" { return AnyView(CopyPage(copy: copy, place: isMade ? .make : .look, isBare: true)) }
+        if raw["things"] as? String == "first" { return AnyView(CopyPage(copy: copy, place: isMade ? .make : .look)) }
         let store = try store()
         store.selectedSection = .home
         return AnyView(WideWindow(store: store, things: store.things, copy: copy))

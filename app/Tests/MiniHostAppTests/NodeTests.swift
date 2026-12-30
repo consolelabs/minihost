@@ -591,7 +591,6 @@ final class NodeTests: XCTestCase {
         try await read(0, fleet())
         store.pickNode("air")
         store.selectedJobID = id
-        store.isNodeMenuOpen = true
         try await read(1, fleet("air", ["state": "away", "reason": "no_new_contact"]))
         XCTAssertEqual([store.selectedJobID, store.pickedNode], [id, "air"], "it sleeps, and its last rows stay")
         XCTAssertEqual(store.nodeJobs.rows.first { $0.id == id }?.node.isCurrent, false)
@@ -599,25 +598,25 @@ final class NodeTests: XCTestCase {
         XCTAssertNil(store.selectedJobID, "it left the config")
         XCTAssertNil(store.pickedNode)
         XCTAssertEqual(store.nodeJobs.rows.count, 20)
-        XCTAssertTrue(store.isNodeMenuOpen, "build-mini is still there")
         var alone = try fleet()
         alone["nodes"] = (alone["nodes"] as? [[String: Any]])?.filter { $0["id"] as? String == "mini" }
         try await read(3, alone)
-        XCTAssertFalse(store.isNodeMenuOpen, "nothing is left to pick")
+        XCTAssertFalse(store.nodeJobs.hasOthers, "nothing is left to pick")
     }
 
-    func testAPickStaysUntilAJobOfAnotherNodeOpens() throws {
+    func testAPickIsOnlyForThePageJobs() throws {
         let store = try shown(fleet())
+        store.selectedSection = .jobs
         store.pickNode("air")
         XCTAssertEqual(store.nodeJobs.rows.count, 4)
-        store.selectedSection = .network
-        XCTAssertEqual(store.pickedNode, "air", "every page is about the picked node")
         store.jumpToJob("user:\(sync)")
         XCTAssertTrue(store.nodeJobs.rows.contains { $0.id == store.selectedJobID })
-        XCTAssertNil(store.pickedNode)
+        XCTAssertNil(store.pickedNode, "the job runs on another machine")
         store.pickNode("air")
         store.showFailedJobs()
-        XCTAssertEqual(store.pickedNode, "air", "the failed jobs of Overview are the ones of the picked node")
+        XCTAssertEqual(store.pickedNode, "air", "the page did not change")
         XCTAssertNil(store.selectedJobID)
+        store.selectedSection = .network
+        XCTAssertNil(store.pickedNode, "no other page is about one machine")
     }
 }

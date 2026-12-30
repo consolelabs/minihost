@@ -2,5 +2,5 @@
   "board": "WideHub",
   "section": "machines",
   "things": "machines-evening",
-  "pick": "machine:home-hub.local"
+  "machine": "machine:home-hub.local"
 }

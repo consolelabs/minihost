@@ -1,57 +1,33 @@
 import MiniHostCore
 import SwiftUI
 
-/// The page Network, with its own head. WaysIn and PortRows in the core decide all words, rows and their order.
+/// Open Ports and Web Addresses of the page Network. WaysIn and PortRows in the core decide all words, rows and their order.
 struct NetworkWide: View {
     /// Only a drawn state sets it.
-    nonisolated(unsafe) static var opensPorts = false, opensMore = false
-    @ObservedObject var store: HostStore
-
-    var body: some View { NetworkWidePage(store: store, things: store.things) }
-}
-
-private struct NetworkWidePage: View {
+    nonisolated(unsafe) static var opensMore = false
     @ObservedObject var store: HostStore
     @ObservedObject var things: ThingsStore
-    @State private var showsPorts = NetworkWide.opensPorts
     @State private var opened: Set<String> = NetworkWide.opensMore ? ["More about this network"] : []
     @State private var help: NetHelp?
     @Environment(\.colorScheme) private var scheme
+    private var showsPorts: Bool { store.networkTab == .ports }
     private var t: MHTheme { MHTheme(scheme) }
 
     private var page: NetPage {
         let every = TimeInterval(store.readEvery.rawValue), asked = things.told.hasLookedAround
         let home = WaysIn.home(things.home, map: store.topology, track: store.tracks[.topology], readEvery: every)
         if showsPorts { return PortRows.page(home, things.ports, problem: things.portsProblem, asked: asked, now: store.now) }
-        let more = MoreRows.group(home, store.topology?.network, store.devices, store.status?.tailnet ?? [], store.nodeJobs, reads: store.reads, helper: store.client.binaryPath, now: store.now)
+        let more = MoreRows.group(home, store.topology?.network, store.devices, store.status?.tailnet ?? [], store.allNodes, reads: store.reads, helper: store.client.binaryPath, now: store.now)
         return WaysIn.page(home, map: store.topology, ports: things.ports, asked: asked, mac: ThisMac.name, more: more, now: store.now)
     }
 
     var body: some View {
         let page = page
-        VStack(spacing: 0) {
-            head(page)
-            content(page).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-        .background(t.windowBG)
-        .sheet(item: $help) { (help: NetHelp) in
+        content(page).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .modifier(NetworkHead(host: store, things: things, tab: store.networkTab, subtitle: page.subtitle))
+            .sheet(item: $help) { (help: NetHelp) in
             NetHelpSheet(store: store, help: help, putBack: { (id: PortID) in things.changePorts { $0.say(isFine: false, id) } }) { self.help = nil }
         }
-    }
-
-    private func head(_ page: NetPage) -> some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(page.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
-                Text(page.subtitle).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if let notice = store.notice { Text(notice).font(.system(size: 11)).foregroundStyle(t.ink2).lineLimit(1) }
-            ReadHomeButton(store: store, things: things)
-            if showsPorts { NetLink(title: "Back to Network") { (showsPorts, opened) = (false, []) }.keyboardShortcut("[", modifiers: .command) }
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 65)
     }
 
     @ViewBuilder private func content(_ page: NetPage) -> some View {
@@ -59,10 +35,7 @@ private struct NetworkWidePage: View {
         case .noHelper: PageCoverView(store: store, cover: .noHelper)
         case .invite: invite
         case nil:
-            VStack(spacing: 12) {
-                if let other = store.nodeJobs.other { SeenFromMiniNote(store: store, other: other) }
-                groups(page)
-            }
+            groups(page)
         }
     }
 
@@ -84,7 +57,8 @@ private struct NetworkWidePage: View {
     /// The row can be in the group that is closed, or behind Ports.
     private func lead(to id: String?, _ scroll: ScrollViewProxy) {
         guard let id else { return }
-        showsPorts = id.hasPrefix(PortRows.look)
+        let tab = id.hasPrefix(PortRows.look) ? HostStore.NetworkTab.ports : .addresses
+        if store.networkTab != tab { store.openNetwork(tab) }
         if id.hasPrefix("more") { opened.insert("More about this network") }
         // The page has its height only after this pass.
         DispatchQueue.main.async { scroll.scrollTo(NetworkIssue.row(of: id), anchor: .center) }
@@ -154,7 +128,7 @@ private struct NetworkWidePage: View {
 
     @ViewBuilder private func rowView(_ row: NetRow) -> some View {
         switch row.opens {
-        case .ports: pressed(row) { (showsPorts, opened) = (true, []) }.accessibilityHint("Opens Ports on this Mac")
+        case .ports: pressed(row) { opened = []; store.openNetwork(.ports) }.accessibilityHint("Opens Ports on this Mac")
         case .routes: pressed(row) { store.openRoutes() }.accessibilityHint("Opens \(TopologyRoutes.title)")
         case nil: NetRowView(row: row, button: button(row), more: row.action == nil ? nil : helpButton(row))
         }

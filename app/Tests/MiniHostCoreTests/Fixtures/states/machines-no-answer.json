@@ -1,6 +1,6 @@
 {
   "board": "CliCrashed",
-  "section": "machines",
+  "section": "overview",
   "things": "first",
   "press": "stop",
   "failed": {"found": "stopped", "inside": "stopped", "copies": "stopped"}

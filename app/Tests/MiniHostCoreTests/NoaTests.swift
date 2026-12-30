@@ -71,12 +71,4 @@ final class NoaTests: XCTestCase {
         }
         XCTAssertGreaterThan(count, 150)
     }
-
-    /// The README shows both pages.
-    func testJobsAndAllGroupsAreOneHome() throws {
-        func groups(_ name: String) throws -> [[String: Any]] { try XCTUnwrap((json("../states/\(name).json")["status"] as? [String: Any])?["groups"] as? [[String: Any]], name) }
-        XCTAssertEqual(try groups("home-groups") as NSArray, try groups("jobs-logos") as NSArray)
-        XCTAssertEqual(try groups("home-groups").flatMap { $0["rows"] as? [Any] ?? [] }.count, 30)
-        for name in ["home-groups-fine", "home-groups-unread"] { XCTAssertEqual(try groups(name).flatMap { $0["rows"] as? [Any] ?? [] }.count, 30, name) }
-    }
 }

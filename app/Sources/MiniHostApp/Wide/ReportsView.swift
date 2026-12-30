@@ -2,17 +2,16 @@ import AppKit
 import MiniHostCore
 import SwiftUI
 
-/// The picked part of Reports. It stays when the person looks at another page.
+/// The picked time of Activity. It stays when the person looks at another page.
 @MainActor
 final class ReportsPick: ObservableObject {
     static let shared = ReportsPick()
-    @Published var part = UseReport.Part.summary
     @Published var span = UseReport.Span.day
     /// Only for a picture: what was read, and when it is seen.
     var drawn: (home: ThingsHome, now: Date)?
 }
 
-/// The page Reports. `UseReport` in the core decides every word, row and place.
+/// The page Activity: what was used, in one long page. `UseReport` in the core decides every word, row and place.
 struct ReportsView: View {
     @ObservedObject var host: HostStore
     @ObservedObject var things: ThingsStore
@@ -20,12 +19,13 @@ struct ReportsView: View {
     @State private var says: UseReport.Button?
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        let home = pick.drawn?.home ?? things.home, nodes = host.nodeJobs
-        let page = Timing.shared.step("rows") { UseReport.of(pick.part, span: pick.span, home: home, nodes: nodes, told: things.told, catalog: Signs.catalog, now: pick.drawn?.now ?? Date()) }
-        VStack(spacing: 0) {
-            head(page, home, nodes)
-            SnapshotScroll { content(page).pageEdges() }
-        }
+        let home = pick.drawn?.home ?? things.home, nodes = host.allNodes
+        let page = Timing.shared.step("rows") { UseReport.activity(span: pick.span, home: home, nodes: nodes, told: things.told, catalog: Signs.catalog, now: pick.drawn?.now ?? Date()) }
+        SnapshotScroll { content(page).pageEdges() }
+            .pageHead(AppSection.reports.title, page.subtitle) {
+                if !page.hasNoHelper { spans(home, nodes) }
+                HeadButton(symbol: "arrow.clockwise", label: "Refresh", isOff: home.tracks[.use]?.track.isReading == true) { host.pageRefresh()?.run() }
+            }
         // After this turn of the main thread the page is on the screen.
         .onAppear { [hasRows = !page.groups.isEmpty] in DispatchQueue.main.async { Timing.shared.draws("Reports", rows: hasRows) } }
         .onChange(of: page.groups.isEmpty) { _, isEmpty in DispatchQueue.main.async { Timing.shared.draws("Reports", rows: !isEmpty) } }
@@ -35,23 +35,10 @@ struct ReportsView: View {
             if case .says(let words) = button.press { Text(words) }
         }
     }
-    /// As the head of the other pages, with the time next to it. MainWindowView draws none here.
-    private func head(_ page: UseReport, _ home: ThingsHome, _ nodes: NodeJobs) -> some View {
-        let t = MHTheme(scheme)
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(AppSection.reports.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
-                Text(page.subtitle).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if !page.hasNoHelper { spans(home, nodes) }
-        }
-        .padding(.horizontal, 20).frame(height: 65)
-    }
     /// As `Tabs`, which cannot make one tab pale: a time without numbers cannot be picked.
     private func spans(_ home: ThingsHome, _ nodes: NodeJobs) -> some View {
         let t = MHTheme(scheme)
-        let whyNot = Timing.shared.step("times") { UseReport.Span.allCases.map { UseReport.notYet($0, pick.part, home, nodes) } }
+        let whyNot = Timing.shared.step("times") { UseReport.Span.allCases.map { UseReport.notYet($0, .summary, home, nodes) } }
         let times = Array(zip(UseReport.Span.allCases, whyNot)), picked = times.contains { $0.0 == pick.span && $0.1 == nil } ? pick.span : .day
         return HStack(spacing: 0) {
             ForEach(times, id: \.0) { (span: UseReport.Span, notYet: String?) in
@@ -68,10 +55,8 @@ struct ReportsView: View {
     }
     @ViewBuilder
     private func content(_ page: UseReport) -> some View {
-        let parts: [(tab: UseReport.Part, title: String)] = UseReport.Part.allCases.map { ($0, $0.title) }
         VStack(alignment: .leading, spacing: 16) {
             if page.hasNoHelper { noHelper } else {
-                Tabs(tabs: parts, picked: pick.part) { (part: UseReport.Part) in pick.part = part }.padding(.bottom, -4)
                 if let line = page.line { NoticeLine(tone: line.isBroken ? .warn : .muted, symbol: line.isBroken ? "exclamationmark.triangle" : "clock", lead: line.lead, text: line.text, button: line.button?.title) { line.button.map(press) } }
                 if let verdict = page.verdict { card(verdict) }
                 ForEach(page.groups, id: \.id) { (group: UseReport.Group) in

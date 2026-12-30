@@ -1,38 +1,26 @@
 import MiniHostCore
 import SwiftUI
 
-/// A page with a list and the card of the picked row next to it. The card slides in and out and the list gives way.
-/// With Reduce Motion it changes at once.
-struct TableAndPane<Item, Table: View, Pane: View>: View {
-    let picked: Item?
-    @ViewBuilder let table: () -> Table
-    @ViewBuilder let pane: (Item) -> Pane
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let isOpen = picked != nil
-        HStack(alignment: .top, spacing: 20) {
-            table().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            if let picked {
-                SnapshotScroll { pane(picked).padding(.bottom, 20) }.frame(width: 258).transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-        }
-        .padding(.horizontal, 20).padding(.top, 1)
-        .clipped()
-        .animation(reduceMotion ? nil : .easeOut(duration: isOpen ? 0.25 : 0.2), value: isOpen)
-    }
-}
-
 /// The tabs above a list. One is always on.
 struct Tabs<Tab: Hashable>: View {
     let tabs: [(tab: Tab, title: String)]
     let picked: Tab
     let pick: (Tab) -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
+        if isSnapshot { drawn } else {
+            Picker("View", selection: Binding<Tab>(get: { picked }, set: { pick($0) })) {
+                ForEach(tabs, id: \.tab) { (one: (tab: Tab, title: String)) in Text(one.title).tag(one.tab) }
+            }
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
+        }
+    }
+
+    private var drawn: some View {
         let t = MHTheme(scheme)
-        HStack(spacing: 0) {
+        return HStack(spacing: 0) {
             ForEach(tabs, id: \.tab) { tab, title in
                 let isOn = tab == picked
                 Button { pick(tab) } label: {

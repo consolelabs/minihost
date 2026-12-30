@@ -1,7 +1,7 @@
 import MiniHostCore
 import SwiftUI
 
-/// The tab Backups of the page Machines: a card, a row for each machine with three places, and why something was not read. Boards WideBackups, WideGoodCopy.
+/// Backups on Maintenance: a card, a row for each machine with three places, and why something was not read. Boards WideBackups, WideGoodCopy.
 struct BackupsPart: View {
     let copies: CopyRows
     @State private var showsSteps = false
@@ -73,7 +73,7 @@ struct BackupsPart: View {
 
     private func rowView(_ row: CopyRows.Row, _ t: MHTheme) -> some View {
         line(HStack(spacing: 10) {
-            SignView(row: row.machine, width: 44, height: 34).frame(width: 46, height: 36)
+            DeviceView(row.machine.sign, fit: 44, 34).opacity(t.strength(row.machine.isPale ? 0.5 : 1)).frame(width: 46, height: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.machine.name).font(.system(size: 13)).foregroundStyle(row.machine.isPale ? t.ink3 : t.ink1).lineLimit(2)
                 if let state = row.state {
