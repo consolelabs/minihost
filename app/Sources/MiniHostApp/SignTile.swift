@@ -1,6 +1,7 @@
 import AppKit
 import MiniHostCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The pictures of docs/design/signs. scripts/build.sh puts that folder into the app.
 @MainActor
@@ -32,19 +33,30 @@ enum Signs {
     }
 
     private static var blank: [String: Bool] = [:]
-    /// An app that was built without a picture has an empty white tile, and that says less than the drawn sign.
+    /// An app that was built without a picture has an empty white tile or the general icon of macOS, and both say less than the drawn sign.
     static func isBlank(_ image: NSImage, _ key: String) -> Bool {
         if let known = blank[key] { return known }
-        guard let map = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 16, pixelsHigh: 16, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return false }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: map)
-        image.draw(in: NSRect(x: 0, y: 0, width: 16, height: 16))
-        NSGraphicsContext.restoreGraphicsState()
-        // The middle of the tile: a picture has light and dark there.
-        let light = (4..<12).flatMap { (x: Int) in (4..<12).compactMap { (y: Int) in map.colorAt(x: x, y: y).map { ($0.redComponent + $0.greenComponent + $0.blueComponent) / 3 * $0.alphaComponent } } }
-        let isBlank = (light.max() ?? 1) - (light.min() ?? 0) < 0.04 && (light.min() ?? 0) > 0.7
+        let points = points(image), side = pointSide
+        // The middle of the tile: a picture has lines or a colour there.
+        let middle = (side / 4..<side * 3 / 4).flatMap { (x: Int) in points[(x * side + side / 4) * 3..<(x * side + side * 3 / 4) * 3] }
+        let isFlat = (middle.max() ?? 1) - (middle.min() ?? 0) < 0.1 && (middle.min() ?? 0) > 0.7
+        // The mean difference: 0.03 for an app without an icon, 0.14 and more for the apps of macOS.
+        let isBlank = isFlat || zip(points, general).reduce(0) { $0 + abs($1.0 - $1.1) } / Double(points.count) < 0.06
         blank[key] = isBlank
         return isBlank
+    }
+
+    private static let pointSide = 32
+    private static let general = points(NSWorkspace.shared.icon(for: .applicationBundle))
+    /// The red, green and blue of each point, from 0 to 1, column by column.
+    private static func points(_ image: NSImage) -> [Double] {
+        let side = pointSide, none = [0.0, 0, 0]
+        guard let map = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return Array(repeating: 0, count: side * side * 3) }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: map)
+        image.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
+        NSGraphicsContext.restoreGraphicsState()
+        return (0..<side * side).flatMap { (at: Int) in map.colorAt(x: at / side, y: at % side).map { (c: NSColor) in [c.redComponent, c.greenComponent, c.blueComponent].map { Double($0 * c.alphaComponent) } } ?? none }
     }
 
     static func picture(_ name: String) -> (image: NSImage, isDrawing: Bool)? {

@@ -22,7 +22,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostAppTests.xctest
 Exit: 0
 Output:
-Executed 234 tests, with 0 failures (0 unexpected)
+Executed 235 tests, with 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17693486 bytes of 17789000, window program 7269392, helper 10169968
+build.sh: size: 17693662 bytes of 17789000, window program 7269568, helper 10169968
 Verdict: PASS
 ```
 
@@ -96,7 +96,17 @@ The test after that, by hand on the second Mac, found what still did not look ri
 | Rows and buttons were large | Rows of 40 in lists and 26 in the sidebar, buttons of 22 |
 | An app whose icon is an empty white sheet showed that sheet | The drawn sign |
 
-The agent looked at each page and each pane of Settings with `--capture-window`, in light and dark, beside the changed design, and switched the sidebar to icons and back in the running window. These changes were not yet seen on the second Mac.
+The agent looked at each page and each pane of Settings with `--capture-window`, in light and dark, beside the changed design, and switched the sidebar to icons and back in the running window.
+
+That build then ran on the second Mac. The title bar, the tabs, Overview, Jobs, Maintenance, the sidebar with only icons, and the blue switches were right there. Three things were not, and none of them could be seen in a picture off screen or beside the design at a glance:
+
+| Seen there | Cause | Now |
+|---|---|---|
+| Settings had its title in the middle and the two arrows in a second row, in a window 36 points too tall | macOS forces that bar on the scene `Settings` | A window of its own, 740 by 540, with arrows and title in one row. Settings in the menu and Command and comma open it |
+| "Internet" stood beside a line that the tabs cut off | The page left out the strip above the map | The word stands above its line, as on the board |
+| A job of an app without an icon showed an empty tile | That tile is not quite flat | It is compared with the general icon of macOS. The nearest real app differs four times as much |
+
+The new Settings was opened in the running app here, with its own home and a stand-in for the helper, from its menu item: 740 by 540, one bar, and not open at the start. The map was looked at in nine homes. These three were not yet seen on the second Mac.
 
 ## In the running app
 
@@ -371,4 +381,4 @@ Verdict: RED, as expected
 - The clicks on Activity after the repair, on the Mac where they were slow. The goal is 100 ms.
 - How Finder shows the disk image.
 - The size with a real signature. The limit in `build.sh` is calculated from two builds without one.
-- The title bar, the sidebar and Settings of this last round on the second Mac. A picture off screen takes the same views, but macOS makes the window itself there.
+- The new bar of Settings, the word above the map and the sign of an app without an icon, on the second Mac. Also the panel of the menu bar and light mode there.

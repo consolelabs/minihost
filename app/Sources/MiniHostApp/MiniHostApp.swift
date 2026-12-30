@@ -57,7 +57,11 @@ struct MiniHostMenuBarApp: App {
         .defaultSize(width: 1100, height: 740)
         .commands { WindowMenus(store: store) }
 
-        Settings { SettingsWindow(store: store).background(WindowFinder(isMain: false)) }.windowToolbarStyle(.unified)
+        // No scene `Settings`: macOS forces its own title bar on it, with the title in the middle and the buttons in a second row.
+        Window("Settings", id: "settings") { SettingsWindow(store: store).background(WindowFinder(isMain: false)) }
+            .windowToolbarStyle(.unified)
+            .windowResizability(.contentSize)
+            .commandsRemoved()
     }
 }
 
@@ -65,7 +69,6 @@ struct MiniHostMenuBarApp: App {
 private struct WindowOpener: ViewModifier {
     @ObservedObject var store: HostStore
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.openSettings) private var openSettings
 
     func body(content: Content) -> some View {
         content
@@ -77,7 +80,7 @@ private struct WindowOpener: ViewModifier {
             .onChange(of: store.wantsSettings) {
                 guard let pane = store.wantsSettings else { return }
                 (store.wantsSettings, store.settingsPane) = (nil, pane)
-                show { openSettings() }
+                show { openWindow(id: "settings") }
             }
     }
 

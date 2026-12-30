@@ -8,6 +8,7 @@ struct WindowMenus: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) { Button("About Mini Host") { store.wantsSettings = .about } }
+        CommandGroup(replacing: .appSettings) { Button("Settings\u{2026}") { store.wantsSettings = store.settingsPane }.keyboardShortcut(",") }
         CommandGroup(replacing: .newItem) {}
         // The one of SwiftUI goes with the menu File when nothing is new.
         CommandGroup(replacing: .saveItem) { CloseItem(store: store).keyboardShortcut("w") }

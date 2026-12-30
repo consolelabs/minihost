@@ -10,8 +10,6 @@ struct HomeView: View {
     /// The machine under the pointer, and how far it was dragged.
     @State private var drag: (id: String, by: CGSize)?
 
-    /// The places count from the top of the window, and the page begins under its head.
-    private static let head: CGFloat = 65
 
     var body: some View {
         let t = MHTheme(scheme)
@@ -50,7 +48,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         map(page, t)
                             .scaleEffect(fit, anchor: .topLeading)
-                            .frame(width: HomeLayout.width * fit, height: (page.layout.height - Self.head) * fit, alignment: .topLeading)
+                            .frame(width: HomeLayout.width * fit, height: (page.layout.height - page.layout.head) * fit, alignment: .topLeading)
                             .frame(maxWidth: .infinity, alignment: fit < 1 || !page.layout.blocks.isEmpty ? .leading : .center) // a place starts where the title does
                         if !page.also.isEmpty { also(page, t).padding(.leading, side).padding(.trailing, page.panel == nil ? side : max(side, HomeLayout.panel + 28)).padding(.bottom, page.foot == nil ? 16 : 56) }
                     }
@@ -164,8 +162,8 @@ struct HomeView: View {
         }
         .frame(width: HomeLayout.width, height: layout.height, alignment: .topLeading)
         .coordinateSpace(name: "map")
-        .offset(y: -Self.head)
-        .frame(height: layout.height - Self.head, alignment: .top)
+        .offset(y: -layout.head)
+        .frame(height: layout.height - layout.head, alignment: .top)
     }
 
     private func line(_ cable: HomeCable, _ t: MHTheme) -> some View {

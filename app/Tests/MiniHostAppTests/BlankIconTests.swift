@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import XCTest
 @testable import MiniHostApp
 
@@ -15,6 +16,13 @@ final class BlankIconTests: XCTestCase {
         }
         XCTAssertTrue(Signs.isBlank(tile(false), "blank"))
         XCTAssertFalse(Signs.isBlank(tile(true), "marked"))
+    }
+
+    func testTheGeneralIconIsNoPictureAndAPaleAppIsOne() {
+        XCTAssertTrue(Signs.isBlank(NSWorkspace.shared.icon(for: .applicationBundle), "general"))
+        for app in ["TextEdit", "Notes", "Reminders", "Calendar"] {
+            XCTAssertFalse(Signs.isBlank(NSWorkspace.shared.icon(forFile: "/System/Applications/\(app).app"), app), app)
+        }
     }
 
     /// Settings walks back to the pane that was open before.

@@ -10,7 +10,10 @@ struct WindowFinder: NSViewRepresentable {
         var isMain = true
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let window { DockIcon.shared.follow(window, isMain: isMain) }
+            guard let window else { return }
+            DockIcon.shared.follow(window, isMain: isMain)
+            // Settings opens when somebody asks for it, not with the app.
+            if !isMain { window.isRestorable = false }
         }
     }
 

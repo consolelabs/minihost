@@ -74,6 +74,11 @@ final class HomeTests: UTCTestCase {
         // 720 is the smallest window. Under the map stand a title and three rows of 40.
         XCTAssertLessThan(HomeLayout(home(12)).height + 145, 720 - 16, "12 machines and the card need no scrolling")
         XCTAssertEqual(HomeLayout(home(4)).places[Thing.thisMac]?.foot, HomeSpot(120, 310))
+        for layout in [HomeLayout(home(4)), HomeLayout(home(4), places: [("Home", "")], isNear: true)] {
+            guard let net = layout.internet, let line = layout.cables.first(where: { $0.to == "internet" })?.points.first else { return XCTFail("no internet") }
+            XCTAssertEqual(net.words.x + net.words.width / 2, line.x, "the word stands in the middle above its line")
+            XCTAssertTrue(net.words.y + net.words.height <= line.y && layout.head < net.words.y, "and the page does not cut it off")
+        }
     }
 
     func testALineSaysHowAMachineIsConnected() {
