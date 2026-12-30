@@ -42,6 +42,7 @@ func TestAddCommand(t *testing.T) {
 		{"add check kitchen-mac --json", 1, `"state": "no_key"`},
 		{"add check kitchen-mac --config /none/minihost.toml", 2, "minihost.toml"},
 		{"add forget kitchen-mac --json", 0, `"state": "unknown"`},
+		{"add forget kitchen-mac --json --config /none/minihost.toml", 0, `"state": "unknown"`}, // the app gives each command its settings
 		{"add script", 2, "usage: minihost add"},
 		{"add script --kind windows", 2, "usage: minihost add"},
 		{"added --json", 0, `"machines":[]`},

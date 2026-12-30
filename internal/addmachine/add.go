@@ -195,6 +195,7 @@ func (e *Env) Add(ctx context.Context, target, name string, out, screen io.Write
 
 // try reads a machine once with our key. When the machine does not hold the key to the script, our half is deleted at once.
 func (e *Env) try(ctx context.Context, m *saved) (state, kind string, answer *Answer) {
+	e.barred() // once for all machines, and not from the time of one: Tailscale can be slow
 	ctx, cancel := context.WithTimeout(ctx, e.readLimit)
 	defer cancel()
 	ips, err := e.findAddresses(ctx, m.ID, m.address)

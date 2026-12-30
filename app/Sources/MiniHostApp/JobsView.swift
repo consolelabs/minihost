@@ -249,7 +249,7 @@ struct JobsView: View {
             }
             if !selected { MiniDay(row: row, readAt: row.node == .mini ? store.status?.stepsAt : store.nodeJobs.others.first { $0.id == row.node.id }?.asOf, now: store.now, isOld: isOld).equatable().frame(width: store.selectedJobID == nil ? 190 : 96) }
             if hasColumn { Text(row.node.name).font(.system(size: 12)).foregroundStyle(t.ink3).frame(width: 58, alignment: .leading).accessibilityHidden(true) }
-            StatusPill(text: last.isEmpty ? state.label : "\(state.label) \(last)", tone: tone(row, state)).frame(width: 118, alignment: .leading).accessibilityHidden(true)
+            StatusPill(text: last.isEmpty || state == .withAgent ? state.label : "\(state.label) \(last)", tone: tone(row, state)).frame(width: 118, alignment: .leading).accessibilityHidden(true)
         }
         .arrowKeyRow(isSelected: selected, radius: 8, select: select)
     }

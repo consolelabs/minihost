@@ -19,12 +19,12 @@ import (
 const addUsage = `usage: minihost add <user@host[:port]> [--name "Kitchen Mac"] [--config path]
        minihost add ask <host[:port]> [--json] [--config path]
        minihost add check <id or user@host> [--json] [--config path]
-       minihost add forget <id> [--json]
+       minihost add forget <id> [--json] [--config path]
        minihost add script --kind mac|linux
        minihost added [--last] [--json] [--config path]`
 
 // addFlags are the flags of each form. Another one is refused and never passed over.
-var addFlags = map[string]string{"add": "config name", "ask": "config json", "check": "config json", "forget": "json", "script": "kind", "added": "config json last"}
+var addFlags = map[string]string{"add": "config name", "ask": "config json", "check": "config json", "forget": "config json", "script": "kind", "added": "config json last"}
 
 // runAdd is `add`, which lets this Mac read another machine over SSH with a key for one script, its small forms, and `added`, which reads them all.
 func runAdd(verb string, args []string, stdout, stderr io.Writer, runner probe.CmdRunner) int {
