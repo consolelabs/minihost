@@ -21,7 +21,7 @@ enum OffscreenSnapshotRenderer {
                     Look.shared.draw(state.style)
                     if let wide = try state.firstOrMenu() { try render(wide.view, size: wide.size, scheme: scheme, to: path); continue }
                     if let copy = try state.copyPicture() ?? state.agentPicture() { try render(copy.environment(\.snapshotScroll, state.scroll), size: CGSize(width: 1060, height: 720), scheme: scheme, to: path); continue }
-                    if state.isSettings { try render(SettingsWindow(store: state.store()), size: CGSize(width: 760, height: 560), scheme: scheme, to: path); continue }
+                    if state.isSettings { try render(SettingsWindow(store: state.store()), size: SettingsWindow.size, scheme: scheme, to: path); continue }
                     let store = try state.reportsStore(in: fixtureDir) ?? state.store()
                     if store.applyFlow.isOpen {
                         try render(sheetOverlay(store: store, scheme: scheme) { ApplyConfirmSheetView(store: store) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)

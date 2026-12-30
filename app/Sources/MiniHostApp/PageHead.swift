@@ -1,3 +1,4 @@
+import AppKit
 import MiniHostCore
 import SwiftUI
 
@@ -19,15 +20,20 @@ struct PageHead<Tools: View>: ViewModifier {
     private func live(_ content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Rows end at the title bar. Under it macOS would tint the bar, on some pages and not on others.
+            .clipped()
             .toolbar {
+                ToolbarItem(placement: .navigation) { SidebarButton() }
                 if let back {
                     ToolbarItem(placement: .navigation) {
                         Button(action: back) { Label("Back", systemImage: "chevron.left") }.help("Back").keyboardShortcut("[", modifiers: .command)
                     }
                 }
+                // The search stands first, so Refresh is in the corner of every page.
+                if let search { SearchItem(text: search) }
                 ToolbarItemGroup(placement: .primaryAction) { tools() }
             }
-            .modifier(Searches(text: search))
+            .modifier(PlainBar())
             .navigationTitle(title)
             .navigationSubtitle(subtitle)
     }
@@ -36,6 +42,7 @@ struct PageHead<Tools: View>: ViewModifier {
         let t = MHTheme(scheme)
         return VStack(spacing: 0) {
             HStack(spacing: 8) {
+                Image(systemName: "sidebar.left").font(.system(size: 13)).foregroundStyle(t.ink2).frame(width: 24)
                 if back != nil { Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold)).foregroundStyle(t.ink2).frame(width: 22) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
@@ -45,16 +52,43 @@ struct PageHead<Tools: View>: ViewModifier {
                 if let search { SearchField(text: search, width: 180) }
                 tools()
             }
-            .padding(.leading, 20).padding(.trailing, 16).frame(height: 52)
+            .padding(.leading, 14).padding(.trailing, 16).frame(height: 44)
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
-    private struct Searches: ViewModifier {
-        let text: Binding<String>?
-        func body(content: Content) -> some View {
-            if let text { content.searchable(text: text, placement: .toolbar) } else { content }
+    /// The own field, because the one of macOS takes a third of the bar.
+    private struct SearchItem: ToolbarContent {
+        let text: Binding<String>
+        var body: some ToolbarContent {
+            if #available(macOS 26, *) { ToolbarItem(placement: .primaryAction) { field }.sharedBackgroundVisibility(.hidden) } else { ToolbarItem(placement: .primaryAction) { field } }
         }
+        private var field: some View { SearchField(text: text, width: 190, key: "f") }
+    }
+}
+
+/// The title bar has the colour of the page, on every page. macOS else tints it as soon as something under it does not scroll.
+struct PlainBar: ViewModifier {
+    func body(content: Content) -> some View {
+        content.toolbarBackground(.hidden, for: .windowToolbar).background(ClearTitleBar())
+    }
+
+    private struct ClearTitleBar: NSViewRepresentable {
+        final class Probe: NSView {
+            private var watch: NSKeyValueObservation?
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                // SwiftUI sets it back when the toolbar changes.
+                watch = window?.observe(\.titlebarAppearsTransparent, options: [.initial, .new]) { window, _ in
+                    MainActor.assumeIsolated { if !window.titlebarAppearsTransparent { window.titlebarAppearsTransparent = true } }
+                }
+                window?.titlebarSeparatorStyle = .none
+                // Nobody asked for the search yet.
+                DispatchQueue.main.async { [weak self] in self?.window?.makeFirstResponder(nil) }
+            }
+        }
+        func makeNSView(context _: Context) -> Probe { Probe() }
+        func updateNSView(_: Probe, context _: Context) {}
     }
 }
 
@@ -84,32 +118,25 @@ struct HeadButton: View {
     }
 }
 
-/// The table of a page with the details of the picked row. In the window the details are the panel of macOS, which a person can make wider.
+/// The table of a page, and beside it a card with the details of the picked row, as on the map of Network.
 struct TableAndPane<Item, Table: View, Pane: View>: View {
     let picked: Item?
     let close: () -> Void
     @ViewBuilder let table: () -> Table
     @ViewBuilder let pane: (Item) -> Pane
-    @Environment(\.isSnapshotMode) private var isSnapshot
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        if isSnapshot {
-            HStack(alignment: .top, spacing: 0) {
-                table().pageWidth().frame(maxHeight: .infinity, alignment: .top)
-                if let picked {
-                    Rectangle().fill(MHTheme(scheme).hairline).frame(width: 1)
-                    SnapshotScroll { pane(picked).padding(16) }.frame(width: 252)
+        HStack(alignment: .top, spacing: 0) {
+            table().pageWidth().padding(.top, 10).frame(maxHeight: .infinity, alignment: .top)
+            if let picked {
+                ViewThatFits(in: .vertical) {
+                    pane(picked).padding(16)
+                    SnapshotScroll { pane(picked).padding(16) }
                 }
+                .glassPanel(MHTheme(scheme), close: close)
+                .padding(.top, 10).padding(.trailing, 12).padding(.bottom, 12)
             }
-        } else {
-            // The space below the toolbar reaches only what stands outside of the inspector.
-            table().pageWidth().padding(.top, 8)
-                .inspector(isPresented: Binding<Bool>(get: { picked != nil }, set: { if !$0 { close() } })) {
-                    ScrollView { if let picked { pane(picked).padding(16) } }
-                        .inspectorColumnWidth(min: 240, ideal: 252, max: 420)
-                        .background(PageGround())
-                }
         }
     }
 }

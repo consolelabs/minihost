@@ -16,6 +16,11 @@ struct AppsView: View {
         let shown = AppsPage.sorted((look.onlyNeedLook ? page.needLook : page.rows).filter { AppsPage.matches($0, store.search) }, by: look.order, isUp: look.isUp)
         let picked = page.rows.first { $0.id == look.picked }
         VStack(spacing: 0) {
+            if !page.rows.isEmpty {
+                TabBar(tabs: [(tab: false, title: "All \(page.rows.count)"), (tab: true, title: page.needLook.isEmpty ? "Needs a look" : "Needs a look \(page.needLook.count)")], picked: look.onlyNeedLook, pick: { (only: Bool) in apps.look.onlyNeedLook = only }) {
+                    if page.machines.count > 1 { ChoiceMenu(label: "Sorted in groups", all: [(false, "By app"), (true, "By machine")], picked: look.byMachine) { (by: Bool) in apps.look.byMachine = by } }
+                }
+            }
             TableAndPane(picked: picked, close: { apps.look.picked = nil }) {
                 ScrollViewReader { (scroll: ScrollViewProxy) in
                     VStack(alignment: .leading, spacing: 10) {
@@ -23,11 +28,6 @@ struct AppsView: View {
                             NoticeLine(tone: .warn, symbol: "exclamationmark.triangle", lead: apps.report == nil ? "Mini Host could not read what runs here." : "Mini Host could not look again.", text: error.message, button: "Try Again", isBusy: apps.isReading) { apps.read() }
                         }
                         if page.rows.isEmpty { empty(t) } else {
-                            HStack {
-                                Tabs(tabs: [(tab: false, title: "All \(page.rows.count)"), (tab: true, title: page.needLook.isEmpty ? "Needs a look" : "Needs a look \(page.needLook.count)")], picked: look.onlyNeedLook) { (only: Bool) in apps.look.onlyNeedLook = only }
-                                Spacer(minLength: 8)
-                                if page.machines.count > 1 { Tabs(tabs: [(tab: false, title: "By app"), (tab: true, title: "By machine")], picked: look.byMachine) { (by: Bool) in apps.look.byMachine = by } }
-                            }
                             heads(t)
                             SnapshotScroll {
                                 VStack(alignment: .leading, spacing: 10) {
@@ -46,7 +46,6 @@ struct AppsView: View {
                                 }
                         }
                     }
-                    .padding(.top, 2)
                 }
             } pane: { (row: AppRow) in
                 AppPane(store: store, apps: apps, row: row)
@@ -54,7 +53,6 @@ struct AppsView: View {
         }
         .pageHead(AppSection.apps.title, subtitle(page), search: $store.search) {
             HeadButton(symbol: "arrow.clockwise", label: apps.isReading ? "Refreshing" : "Refresh", isOff: apps.isReading) { store.pageRefresh()?.run() }
-            HeadButton(symbol: "sidebar.right", label: picked == nil ? "Show Details" : "Hide Details", isOff: picked == nil && shown.isEmpty) { apps.look.picked = picked == nil ? order(shown, page).first?.id : nil }
         }
     }
 

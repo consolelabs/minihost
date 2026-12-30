@@ -73,6 +73,8 @@ struct MHTheme {
     var sideBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.13) : Self.hex(0x000000, alpha: 0.085) }
     /// Every second row of a table without lines.
     var zebraBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.055) : Self.hex(0x000000, alpha: 0.035) }
+    /// A quiet button: a tint of the ground, without an edge.
+    var buttonBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.11) : Self.hex(0x000000, alpha: 0.065) }
     var pickedBG: Color { isDark ? Self.hex(0x4A4A4E) : .white }
     var accentFill: Color { isDark ? Self.hex(0x2478EE) : Self.hex(0x0A6CF0) }
 
@@ -352,7 +354,7 @@ struct SecondaryActionButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .medium)).accessibilityHidden(true) }
+                if let symbol { Image(systemName: symbol).font(.system(size: 10, weight: .medium)).accessibilityHidden(true) }
                 Text(title).lineLimit(1)
             }
         }
@@ -361,7 +363,7 @@ struct SecondaryActionButton: View {
     }
 }
 
-/// A button on a page, `.bt` in the design: 24 points high, 28 when it takes its share of a row.
+/// A button on a page, `.bt` in the design: round ends, 22 points high, 26 when it takes its share of a row.
 struct PageButtonStyle: ButtonStyle {
     var isPrimary = false, isWide = false, isOnColour = false
     var minWidth: CGFloat?
@@ -369,13 +371,12 @@ struct PageButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let t = MHTheme(scheme), shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        let t = MHTheme(scheme), shape = Capsule()
         configuration.label
-            .font(.system(size: 13)).foregroundStyle(isPrimary ? Color.white : t.ink1)
-            .padding(.horizontal, isWide ? 6 : 11)
-            .frame(minWidth: minWidth, maxWidth: isWide ? .infinity : nil).frame(height: isWide ? 28 : 24)
-            .background(shape.fill(isPrimary ? t.accentFill : isOnColour ? t.windowBG : t.pickedBG).shadow(color: .black.opacity(isPrimary || t.isDark ? 0 : 0.08), radius: 0.5, y: 0.5))
-            .overlay { if !isPrimary { shape.strokeBorder(t.controlEdge, lineWidth: 0.5) } }
+            .font(.system(size: 12)).foregroundStyle(isPrimary ? Color.white : t.ink1)
+            .padding(.horizontal, isWide ? 6 : 10)
+            .frame(minWidth: minWidth, maxWidth: isWide ? .infinity : nil).frame(height: isWide ? 26 : 22)
+            .background(shape.fill(isPrimary ? t.accentFill : isOnColour ? t.windowBG : t.buttonBG))
             .brightness(configuration.isPressed ? (t.isDark ? 0.08 : -0.07) : 0)
             .opacity(isEnabled ? 1 : 0.45).contentShape(shape)
     }

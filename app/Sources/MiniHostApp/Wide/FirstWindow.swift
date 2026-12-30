@@ -29,15 +29,15 @@ struct FirstWindow: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(t.windowBG)
+        .background(t.windowBG).modifier(PlainBar())
     }
 
     private func button(_ t: MHTheme) -> some View {
         Button(action: look) {
             Text(isAgain ? FirstWords.done : FirstWords.button)
-                .font(.system(size: 14)).foregroundStyle(Color.white)
-                .padding(.horizontal, 22).frame(height: 36)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.accentFill))
+                .font(.system(size: 13, weight: .medium)).foregroundStyle(Color.white)
+                .padding(.horizontal, 20).frame(height: 32)
+                .background(Capsule().fill(t.accentFill))
         }
         .buttonStyle(.plain)
         .keyboardShortcut(.defaultAction)

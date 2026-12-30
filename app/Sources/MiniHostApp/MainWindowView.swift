@@ -6,7 +6,30 @@ enum SidebarRow: Hashable {
     case page(AppSection), machine(String), nearby
 }
 
-/// The window: the sidebar, and the open page beside it. macOS draws both, so the sidebar can be made wider and be hidden, and the window keeps that.
+/// The sidebar with names, or only its icons. It never goes away, so every page stays one press away.
+@MainActor
+final class SidebarSize: ObservableObject {
+    static let shared = SidebarSize()
+    private static let key = "sidebarIconsOnly"
+    @Published private(set) var isSmall = UserDefaults.standard.bool(forKey: SidebarSize.key)
+    /// As wide as the three buttons of the window need.
+    static let small: CGFloat = 78
+
+    func turn(isKept: Bool = true) {
+        isSmall.toggle()
+        if isKept { UserDefaults.standard.set(isSmall, forKey: Self.key) }
+    }
+}
+
+/// Beside the title of every page, so it does not move away from the pointer.
+struct SidebarButton: View {
+    @ObservedObject var size = SidebarSize.shared
+    var body: some View {
+        HeadButton(symbol: "sidebar.left", label: size.isSmall ? "Show Names in the Sidebar" : "Show Only Icons in the Sidebar") { size.turn() }
+    }
+}
+
+/// The window: the sidebar, and the open page beside it. macOS draws the frame of both.
 struct MainWindowView: View {
     @ObservedObject var store: HostStore
     @ObservedObject var things: ThingsStore
@@ -14,7 +37,7 @@ struct MainWindowView: View {
     @ObservedObject var look = Look.shared
     let copy: CopyStore
     @State private var height: CGFloat = 620
-    @State private var columns = NavigationSplitViewVisibility.automatic
+    @ObservedObject private var size = SidebarSize.shared
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
 
@@ -23,8 +46,15 @@ struct MainWindowView: View {
     var body: some View {
         Group {
             if isSnapshot { drawn } else {
-                NavigationSplitView(columnVisibility: $columns) {
-                    SidebarList(store: store, things: things, apps: apps).navigationSplitViewColumnWidth(min: 190, ideal: 216, max: 320)
+                // Who drags the edge to hide the sidebar gets the icons.
+                NavigationSplitView(columnVisibility: Binding(get: { .all }, set: { if $0 == .detailOnly, !size.isSmall { size.turn() } })) {
+                    Group {
+                        if size.isSmall { SmallSidebar(store: store, things: things, apps: apps) }
+                        else { SidebarList(store: store, things: things, apps: apps) }
+                    }
+                    .toolbar(removing: .sidebarToggle)
+                    .frame(minWidth: size.isSmall ? SidebarSize.small : 184)
+                    .navigationSplitViewColumnWidth(min: size.isSmall ? SidebarSize.small : 184, ideal: size.isSmall ? SidebarSize.small : 208, max: size.isSmall ? SidebarSize.small : 260)
                 } detail: {
                     PageView(store: store, things: things, apps: apps, copy: copy).background(PageGround())
                 }
@@ -50,7 +80,7 @@ struct MainWindowView: View {
     private var drawn: some View {
         let t = MHTheme(scheme)
         return HStack(spacing: 0) {
-            DrawnSidebar(store: store, things: things, apps: apps, isElsewhere: copy.place != nil).frame(width: 216).background(look.isGlass ? AnyShapeStyle(t.glassSidebar) : AnyShapeStyle(t.sidebarBG))
+            DrawnSidebar(store: store, things: things, apps: apps, isElsewhere: copy.place != nil).frame(width: 208).background(look.isGlass ? AnyShapeStyle(t.glassSidebar) : AnyShapeStyle(t.sidebarBG))
             Rectangle().fill(t.hairline).frame(width: 1)
             PageView(store: store, things: things, apps: apps, copy: copy).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -145,7 +175,7 @@ private struct SidebarList: View {
                 Button { apps.adding = AddMachineFlow() } label: { Label { Text("Add Machine\u{2026}") } icon: { Image(systemName: "plus").foregroundStyle(.secondary) } }.buttonStyle(.plain).foregroundStyle(.secondary)
             }
         }
-        .listStyle(.sidebar).environment(\.defaultMinListRowHeight, 30)
+        .listStyle(.sidebar).environment(\.sidebarRowSize, .small).environment(\.defaultMinListRowHeight, 26).font(.system(size: 13))
         .scrollContentBackground(look.isGlass ? .automatic : .hidden)
         .background { if !look.isGlass { t.sidebarBG.ignoresSafeArea() } }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -156,6 +186,55 @@ private struct SidebarList: View {
             }
             .padding(10)
         }
+    }
+}
+
+/// The sidebar with only its icons. The pointer shows the names.
+private struct SmallSidebar: View {
+    @ObservedObject var store: HostStore
+    @ObservedObject var things: ThingsStore
+    @ObservedObject var apps: AppsStore
+    @ObservedObject var copy = CopyStore.shared
+    @ObservedObject var look = Look.shared
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let t = MHTheme(scheme), machines = store.machines, count = store.attention.count
+        VStack(spacing: 2) {
+            ForEach(AppSection.pages) { (page: AppSection) in
+                row(.page(page), page == .overview && count > 0 ? "\(page.title), \(count) to look at" : page.title, dot: page == .overview && count > 0 ? t.dot(.warn) : nil, t) { icon(page.symbolName).foregroundStyle(t.accent) }
+            }
+            Rectangle().fill(t.hairline).frame(width: 28, height: 1).padding(.vertical, 7)
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(machines.mine) { (machine: MyMachine) in
+                        row(.machine(machine.id), machine.spoken, dot: machine.tone.dot(t), t) { DeviceView(machine.sign, fit: 24, 18).opacity(t.strength(machine.isPale ? 0.5 : 1)) }
+                    }
+                    button("Add Machine\u{2026}", isPicked: false, dot: nil, t, press: { apps.adding = AddMachineFlow() }) { icon("plus").foregroundStyle(t.ink3) }
+                }
+            }
+            .scrollIndicators(.never)
+            row(.nearby, machines.new.isEmpty ? AppSection.nearby.title : "\(AppSection.nearby.title), \(machines.new.count) new", dot: nil, t) { icon(AppSection.nearby.symbolName).foregroundStyle(t.ink3) }
+            button("Settings", isPicked: false, dot: nil, t, press: { store.wantsSettings = store.settingsPane }) { icon("gearshape").foregroundStyle(t.ink3) }
+        }
+        .padding(.top, 6).padding(.bottom, 10).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background { if !look.isGlass { t.sidebarBG.ignoresSafeArea() } }
+    }
+
+    private func icon(_ symbol: String) -> some View { Image(systemName: symbol).font(.system(size: 15)) }
+
+    private func row(_ one: SidebarRow, _ label: String, dot: Color?, _ t: MHTheme, @ViewBuilder _ content: @escaping () -> some View) -> some View {
+        button(label, isPicked: store.sidebarRow == one, dot: dot, t, press: { store.sidebarRow = one }, content)
+    }
+
+    private func button(_ label: String, isPicked: Bool, dot: Color?, _ t: MHTheme, press: @escaping () -> Void, @ViewBuilder _ content: () -> some View) -> some View {
+        Button(action: press) {
+            content().frame(width: 40, height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isPicked ? t.sideBG : .clear))
+                .overlay(alignment: .topTrailing) { if let dot { Circle().fill(dot).frame(width: 6, height: 6).padding(4) } }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(label).accessibilityLabel(label).accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 }
 
@@ -172,14 +251,14 @@ struct FootRow: View {
         let t = MHTheme(scheme)
         Button(action: press) {
             HStack(spacing: 8) {
-                Image(systemName: symbol).font(.system(size: 14)).frame(width: 20).accessibilityHidden(true)
+                Image(systemName: symbol).font(.system(size: 13)).frame(width: 18).accessibilityHidden(true)
                 Text(title).font(.system(size: 13))
                 Spacer(minLength: 0)
                 if count > 0 { Text("\(count)").font(.system(size: 11, weight: .semibold)).monospacedDigit() }
             }
             .foregroundStyle(isPicked ? t.ink1 : t.ink3)
-            .padding(.horizontal, 8).frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isPicked ? t.sideBG : isPointed ? t.subtleBG : .clear))
+            .padding(.horizontal, 8).frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(isPicked ? t.sideBG : isPointed ? t.subtleBG : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { isPointed = $0 }
@@ -212,7 +291,7 @@ private struct DrawnSidebar: View {
     var body: some View {
         let t = MHTheme(scheme), machines = store.machines, count = store.attention.count, picked = isElsewhere ? nil : store.sidebarRow
         VStack(alignment: .leading, spacing: 1) {
-            HStack { WindowButtonsRow().frame(width: 80); Spacer(); Image(systemName: "sidebar.left").font(.system(size: 13)).foregroundStyle(t.ink2) }.padding(.horizontal, 8).padding(.bottom, 6)
+            HStack { WindowButtonsRow().frame(width: 80); Spacer() }.padding(.horizontal, 8).padding(.bottom, 6)
             ForEach(AppSection.pages) { (page: AppSection) in
                 row(picked == .page(page), t) {
                     Image(systemName: page.symbolName).font(.system(size: 13)).foregroundStyle(t.accent).frame(width: 20)
@@ -234,7 +313,7 @@ private struct DrawnSidebar: View {
     }
 
     private func row(_ isPicked: Bool, _ t: MHTheme, @ViewBuilder _ content: () -> some View) -> some View {
-        HStack(spacing: 7, content: content).lineLimit(1).padding(.horizontal, 8).frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isPicked ? t.sideBG : .clear))
+        HStack(spacing: 7, content: content).lineLimit(1).padding(.horizontal, 8).frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(isPicked ? t.sideBG : .clear))
     }
 }

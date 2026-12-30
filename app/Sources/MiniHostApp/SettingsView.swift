@@ -64,7 +64,7 @@ struct SettingRow<Value: View>: View {
             Spacer(minLength: 0)
             value()
         }
-        .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 40)
+        .padding(.horizontal, 12).padding(.vertical, 7).frame(minHeight: 38)
     }
 }
 
@@ -81,7 +81,7 @@ struct Switch: View {
 
     var body: some View {
         if isSnapshot { drawn } else {
-            Toggle(label, isOn: Binding<Bool>(get: { isOn }, set: set)).toggleStyle(.switch).labelsHidden().controlSize(.small).disabled(isOff)
+            Toggle(label, isOn: Binding<Bool>(get: { isOn }, set: set)).toggleStyle(.switch).labelsHidden().controlSize(.mini).disabled(isOff)
                 .opacity(isWaiting && isOn ? 0.6 : 1).help(isWaiting && isOn ? "On, not shared yet" : "")
         }
     }
@@ -89,76 +89,12 @@ struct Switch: View {
     private var drawn: some View {
         let t = MHTheme(scheme)
         return Button { set(!isOn) } label: {
-            Capsule().fill(!isOn ? t.subtleBG : isWaiting ? t.ink4 : t.accentFill).frame(width: 36, height: 21)
+            Capsule().fill(!isOn ? t.subtleBG : isWaiting ? t.ink4 : t.accentFill).frame(width: 32, height: 16)
                 .overlay(alignment: isOn ? .trailing : .leading) { Circle().fill(.white).shadow(color: .black.opacity(0.25), radius: 1, y: 1).padding(2) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(isOff).opacity(isOff ? 0.45 : 1)
         .accessibilityLabel(label).accessibilityValue(!isOn ? "Off" : isWaiting ? "On, not shared yet" : "On").accessibilityAddTraits(.isToggle)
-    }
-}
-
-/// The window Settings: six panes. Each choice counts at once, so there is no button Save.
-struct SettingsWindow: View {
-    @ObservedObject var store: HostStore
-    var agent = AgentStore.shared
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isSnapshotMode) private var isSnapshot
-
-    var body: some View {
-        Group {
-            if isSnapshot { drawn } else {
-                NavigationSplitView(columnVisibility: .constant(.all)) {
-                    List(selection: Binding<SettingsPane?>(get: { store.settingsPane }, set: { if let pane = $0 { store.settingsPane = pane } })) {
-                        ForEach(SettingsPane.allCases) { (pane: SettingsPane) in label(pane).tag(pane) }
-                    }
-                    .environment(\.defaultMinListRowHeight, 30).frame(minWidth: 204).navigationSplitViewColumnWidth(min: 204, ideal: 204, max: 230).toolbar(removing: .sidebarToggle)
-                } detail: {
-                    SettingsPaneView(store: store, agent: agent, pane: store.settingsPane).navigationTitle(store.settingsPane.title)
-                }
-                .frame(width: 760, height: 560)
-            }
-        }
-        .environment(\.logos, store.logos)
-        .onAppear { if !isSnapshot { store.settingsFileNote = nil; store.loginState = store.readLogin(); store.readCLIVersion(); store.readOwnUse() } }
-    }
-
-    private func label(_ pane: SettingsPane) -> some View {
-        Label { Text(pane.title).foregroundStyle(MHTheme(scheme).ink1) } icon: { SquircleIcon(symbol: pane.symbolName, colors: Self.colors(pane), size: 20) }
-    }
-
-    private static func colors(_ pane: SettingsPane) -> [Color] {
-        let color: UInt32 = switch pane {
-        case .general: 0x8A8F98
-        case .appearance: 0x3A3D45
-        case .machines: 0x2F7DE1
-        case .menuBar: 0x8A63D2
-        case .reading: 0x2E9E77
-        case .agents: 0xE07B2E
-        }
-        return [MHTheme.hex(color), MHTheme.hex(color)]
-    }
-
-    private var drawn: some View {
-        let t = MHTheme(scheme)
-        return HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                WindowButtonsRow().padding(.bottom, 8)
-                ForEach(SettingsPane.allCases) { (pane: SettingsPane) in
-                    label(pane).font(.system(size: 13)).foregroundStyle(t.ink1).padding(.horizontal, 7).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(pane == store.settingsPane ? t.subtleBG : .clear))
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(10).frame(width: 200).background(Look.shared.isGlass ? AnyShapeStyle(t.glassSidebar) : AnyShapeStyle(t.sidebarBG))
-            Rectangle().fill(t.hairline).frame(width: 1)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(store.settingsPane.title).font(.system(size: 15, weight: .bold)).foregroundStyle(t.ink1).padding(.leading, 20).frame(height: 52)
-                SettingsPaneView(store: store, agent: agent, pane: store.settingsPane)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .background(Look.shared.isGlass ? AnyShapeStyle(t.glassGround) : AnyShapeStyle(t.windowBG))
     }
 }
 
@@ -170,7 +106,7 @@ struct SettingsGroup<Rows: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !title.isEmpty { GroupTitle(title: title) }
+            if !title.isEmpty { Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(MHTheme(scheme).ink1).padding(.leading, 12).padding(.top, 4).accessibilityAddTraits(.isHeader) }
             InsetGroupCard(content: rows)
             if !note.isEmpty { Text(note).font(.system(size: 11.5)).foregroundStyle(MHTheme(scheme).ink3).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12) }
         }
@@ -188,17 +124,19 @@ struct SettingsPaneView: View {
 
     var body: some View {
         if pane == .agents { AgentPageView(agent: agent, now: store.now) { store.selectedSection = .needsYou; store.wantsWindow = true } }
-        else { SnapshotScroll { VStack(alignment: .leading, spacing: 18) { rows }.padding(.top, 6).pageEdges() }.background(PageGround()) }
+        else { SnapshotScroll { VStack(alignment: .leading, spacing: 18) { rows }.pageEdges() }.background(PageGround()) }
     }
 
     @ViewBuilder private var rows: some View {
         switch pane {
+        case .thisMac: ThisMacPane(store: store, choose: choose)
         case .general: general
         case .appearance: appearance
         case .machines: machines
         case .menuBar: menuBar
         case .reading: reading
         case .agents: EmptyView()
+        case .about: AboutView(store: store)
         }
     }
 
@@ -216,8 +154,6 @@ struct SettingsPaneView: View {
             }
             RowLine()
             SettingRow(title: "Welcome screen", text: "The first screen of the app. Nothing is reset") { SecondaryActionButton(title: "Show Again", disabled: store.isBeforeFirstLook) { store.showFirstAgain() } }
-            RowLine()
-            SettingRow(title: "Version", text: AboutView.appVersion) { SecondaryActionButton(title: "About\u{2026}") { store.wantsAbout = true } }
         }
         SettingsGroup(title: "Another Mac") {
             SettingRow(title: "Set up another Mac like this", text: "One file, without passwords") {
@@ -341,41 +277,10 @@ struct SettingsPaneView: View {
             RowLine()
             MeasureUseRows(things: store.things) { (isOn: Bool) in store.setMeasuresUse(isOn) }
         }
-        SettingsGroup(title: "Settings file") { settingsFile }
-        OwnUseRows(store: store)
     }
 
-    /// The menu of macOS for one choice of a few. A picture shows only what is picked.
-    @ViewBuilder
     private func choice<Value: Hashable & Identifiable>(_ title: String, _ all: [Value], _ picked: Value, _ name: KeyPath<Value, String>, set: @escaping (Value) -> Void) -> some View {
-        if isSnapshot {
-            let t = MHTheme(scheme)
-            HStack(spacing: 5) { Text(picked[keyPath: name]); Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)) }.font(.system(size: 13)).foregroundStyle(t.ink2)
-        } else {
-            Picker(title, selection: Binding<Value>(get: { picked }, set: set)) { ForEach(all) { (one: Value) in Text(one[keyPath: name]).tag(one) } }.labelsHidden().pickerStyle(.menu).fixedSize()
-        }
-    }
-
-    @ViewBuilder
-    private var settingsFile: some View {
-        let file = store.cliVersion?.configPath
-        if let problem = store.cliVersion?.settingsProblem {
-            let fixed = "MINIHOST_CONFIG_PATH names this file, so the app cannot choose another one."
-            SettingRow(title: "Settings of this host", text: [problem.text, store.isSettingsFileFixed ? fixed : store.settingsFileNote].compactMap { $0 }.joined(separator: " ")) {
-                StatusPill(text: problem.word, tone: .warn)
-                SecondaryActionButton(title: "Choose file...", disabled: store.isSettingsFileFixed || store.isChoosingFile) { choose() }
-            }
-        } else if store.cliVersion?.noSettings == true {
-            SettingRow(title: "Settings of this host", text: store.settingsFileNote ?? OnlyLooks.settingsRow) {
-                SecondaryActionButton(title: "Choose file...", disabled: store.isChoosingFile) { choose() }
-            }
-        } else {
-            SettingRow(title: file.map { ($0 as NSString).lastPathComponent } ?? "Settings of this host", text: store.settingsFileNote ?? file.map { (($0 as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath } ?? "Not read yet") {
-                SecondaryActionButton(title: "Show in Finder", disabled: file == nil) {
-                    if let file { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: file)]) }
-                }
-            }
-        }
+        ChoiceMenu(label: title, all: all.map { ($0, $0[keyPath: name]) }, picked: picked, pick: set)
     }
 
     private func choose() {
@@ -424,14 +329,13 @@ struct AboutView: View {
     var body: some View {
         let t = MHTheme(scheme)
         let wrong = store.tracks.values.compactMap(\.error).first { $0.kind == .wrongVersion }
-        SnapshotScroll {
-            VStack(spacing: 16) {
+        VStack(spacing: 16) {
                 VStack(spacing: 3) {
-                    MiniHostAppIconView(size: 92).shadow(color: .black.opacity(0.22), radius: 7, y: 6).padding(.bottom, 12)
-                    Text("Mini Host").font(.system(size: 24, weight: .bold)).tracking(-0.6).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
+                    MiniHostAppIconView(size: 76).padding(.bottom, 8)
+                    Text("Mini Host").font(.system(size: 20, weight: .bold)).tracking(-0.4).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
                     Text("See and set up the Macs at home.").font(.system(size: 13)).foregroundStyle(t.ink3)
                 }
-                .padding(.top, wrong == nil ? 30 : 16).padding(.bottom, 10)
+                .padding(.top, 8).padding(.bottom, 4)
                 if let wrong { NoticeLine(tone: .warn, symbol: "exclamationmark.triangle", lead: "The command line tool does not match the app.", text: wrong.message) }
                 InsetGroupCard {
                     fact("App", Self.appVersion, t)
@@ -452,14 +356,11 @@ struct AboutView: View {
                         line(t)
                     }
                     SettingRow(title: "Report a problem", text: "Copies versions and which reads failed. No log text") {
-                        SecondaryActionButton(title: isCopied ? "Copied" : "Copy details") { store.copyCommand(report, says: nil); isCopied = true }
+                        SecondaryActionButton(title: isCopied ? "Copied" : "Copy Details") { store.copyCommand(report, says: nil); isCopied = true }
                     }
                 }
             }
-            .frame(width: 460).frame(maxWidth: .infinity)
-            .padding(.bottom, 20)
-        }
-        .frame(width: 520, height: 560).background(t.windowBG)
+        .frame(maxWidth: .infinity)
     }
 
     private var cli: String { store.cliVersion?.shortText ?? "Unknown" }

@@ -10,27 +10,80 @@ import IOKit
 
 /// The panes of the window Settings.
 public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
-    case general, appearance, machines, menuBar, reading, agents
+    case thisMac, general, appearance, menuBar, machines, reading, agents, about
     public var id: String { rawValue }
+    /// The rows of the sidebar, with a space between two groups. This Mac stands above them and About at the foot.
+    public static let groups: [[SettingsPane]] = [[.general, .appearance, .menuBar], [.machines, .reading], [.agents]]
+
     public var title: String {
         switch self {
+        case .thisMac: "This Mac"
         case .general: "General"
         case .appearance: "Appearance"
         case .machines: "Machines"
         case .menuBar: "Menu Bar"
         case .reading: "Reading & Privacy"
         case .agents: "AI Agents"
+        case .about: "About"
         }
     }
     public var symbolName: String {
         switch self {
+        case .thisMac: "macmini"
         case .general: "gearshape"
         case .appearance: "circle.lefthalf.filled"
         case .machines: "macmini"
         case .menuBar: "menubar.rectangle"
         case .reading: "hand.raised"
         case .agents: "sparkles"
+        case .about: "info"
         }
+    }
+
+    /// The names of the rows on it, for the search.
+    public var rows: [String] {
+        switch self {
+        case .thisMac: ["State of this Mac", "Command line tool", "Settings file", "What Mini Host uses"]
+        case .general: ["Open at login", "Show in Dock", "Welcome screen", "Set up another Mac like this", "Clean Up, Trash"]
+        case .appearance: ["Colours, light and dark", "Style, Classic and Glass"]
+        case .machines: ["My machines", "Add Machine", "Ways to reach them, Tailscale"]
+        case .menuBar: ["Number of things that need you", "Processor and memory next to the icon", "Parts of the panel"]
+        case .reading: ["Read this Mac, how often", "Measure use for Activity"]
+        case .agents: ["What an agent may read", "What an agent may do", "Connect Claude Code"]
+        case .about: ["Version", "Source code and help", "Report a problem"]
+        }
+    }
+
+    /// The rows that hold every typed word, below the pane where they are.
+    public static func found(_ text: String) -> [(pane: SettingsPane, rows: [String])] {
+        let words = text.lowercased().split(separator: " ")
+        guard !words.isEmpty else { return [] }
+        return allCases.compactMap { pane in
+            let rows = pane.rows.filter { row in words.allSatisfy { "\(pane.title) \(row)".lowercased().contains($0) } }
+            return rows.isEmpty ? nil : (pane, rows)
+        }
+    }
+}
+
+/// The panes that were open before and after the one that is open.
+public struct SettingsTrail: Equatable, Sendable {
+    public private(set) var back: [SettingsPane] = [], forward: [SettingsPane] = []
+    private var isWalking = false
+    public init() {}
+
+    public mutating func went(from old: SettingsPane, to new: SettingsPane) {
+        defer { isWalking = false }
+        guard !isWalking, old != new else { return }
+        back.append(old)
+        forward = []
+    }
+
+    /// The pane to open now. `went` comes after it and then keeps the trail.
+    public mutating func walk(isBack: Bool, from pane: SettingsPane) -> SettingsPane? {
+        guard let next = isBack ? back.popLast() : forward.popLast() else { return nil }
+        if isBack { forward.append(pane) } else { back.append(pane) }
+        isWalking = next != pane
+        return next
     }
 }
 

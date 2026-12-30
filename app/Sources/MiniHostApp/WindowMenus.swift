@@ -7,11 +7,11 @@ struct WindowMenus: Commands {
     let store: HostStore
 
     var body: some Commands {
-        CommandGroup(replacing: .appInfo) { Button("About Mini Host") { store.wantsAbout = true } }
+        CommandGroup(replacing: .appInfo) { Button("About Mini Host") { store.wantsSettings = .about } }
         CommandGroup(replacing: .newItem) {}
         // The one of SwiftUI goes with the menu File when nothing is new.
         CommandGroup(replacing: .saveItem) { CloseItem(store: store).keyboardShortcut("w") }
-        SidebarCommands()
+        CommandGroup(replacing: .sidebar) { SidebarItem() }
         CommandGroup(replacing: .toolbar) { PageItems(store: store, things: store.things) }
         CommandGroup(replacing: .help) { Button("Show Welcome Screen") { WindowMenus.act { store.showFirstAgain() } } }
     }
@@ -28,6 +28,11 @@ struct WindowMenus: Commands {
 private struct CloseItem: View {
     @ObservedObject var store: HostStore
     var body: some View { Button("Close") { (NSApp.keyWindow ?? DockIcon.shared.window)?.performClose(nil) }.disabled(store.hasOpenSheet) }
+}
+
+private struct SidebarItem: View {
+    @ObservedObject var size = SidebarSize.shared
+    var body: some View { Button(size.isSmall ? "Show Names in the Sidebar" : "Show Only Icons in the Sidebar") { size.turn() }.keyboardShortcut("s", modifiers: [.command, .control]) }
 }
 
 private struct PageItems: View {

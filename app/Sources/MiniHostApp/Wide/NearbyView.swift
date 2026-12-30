@@ -18,15 +18,14 @@ struct NearbyView: View {
     var body: some View {
         let t = MHTheme(scheme), machines = store.machines, tab = things.nearbyTab
         let devices = DevicesPage(things.devices, told: things.told, home: things.home, look: things.devicesLook, now: store.now)
-        VStack(alignment: .leading, spacing: 12) {
-            Tabs(tabs: ThingsStore.NearbyTab.allCases.map { (tab: $0, title: title($0, machines)) }, picked: tab) { (next: ThingsStore.NearbyTab) in open(next) }.pageWidth()
+        VStack(alignment: .leading, spacing: 2) {
+            TabBar(tabs: ThingsStore.NearbyTab.allCases.map { (tab: $0, title: title($0, machines)) }, picked: tab) { (next: ThingsStore.NearbyTab) in open(next) }
             if tab == .devices {
                 DevicesList(host: store, things: things, page: devices)
             } else {
                 SnapshotScroll { rows(tab, machines, t).pageEdges() }
             }
         }
-        .padding(.top, 2)
         .overlay(alignment: .bottom) { if let said { undo(said, t) } }
         .pageHead(AppSection.nearby.title, tab == .devices ? devices.subtitle : "What answers on your home network", search: tab == .devices && !devices.chips.isEmpty ? $things.devicesLook.search : nil) {
             HeadButton(symbol: "arrow.clockwise", label: isReading ? "Refreshing" : "Refresh", isOff: isReading) { store.pageRefresh()?.run() }

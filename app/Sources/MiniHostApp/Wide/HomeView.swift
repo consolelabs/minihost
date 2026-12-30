@@ -19,13 +19,6 @@ struct HomeView: View {
         let told = things.told.withoutUnknown(things.home, now: host.now)
         let page = things.homePages.page(things.home, told: told, map: host.topology, mapTrack: host.tracks[.topology], look: things.homeLook, logos: host.logos, now: host.now)
         return VStack(spacing: 0) {
-            if page.state != .noHelper, page.hasModes, !page.showsList {
-                HStack {
-                    Tabs(tabs: page.modes.map { (mode: HomeMode) in (tab: mode, title: mode.rawValue) }, picked: page.mode) { (mode: HomeMode) in things.homeLook.mode = mode }
-                    Spacer(minLength: 0)
-                }
-                .pageWidth().padding(.top, 2).padding(.bottom, 8)
-            }
             content(page, t)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .overlay(alignment: .bottom) { if page.state != .noHelper { foot(page, isMap: !page.showsList, t) } }
@@ -40,7 +33,7 @@ struct HomeView: View {
                     }
                 }
         }
-        .modifier(NetworkHead(host: host, things: things, tab: .map, subtitle: page.headLine, back: page.showsList ? { things.homeLook.goBack() } : nil))
+        .modifier(NetworkHead(host: host, things: things, tab: .map, subtitle: page.headLine, back: page.showsList ? { things.homeLook.goBack() } : nil, modes: page.state != .noHelper && page.hasModes && !page.showsList ? (page.modes, page.mode) : nil))
     }
 
     @ViewBuilder

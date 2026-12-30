@@ -145,7 +145,7 @@ struct MenuPanel: View {
         if isSnapshot { Image(systemName: "ellipsis").foregroundStyle(t.ink2).frame(width: 24, height: 24) } else {
             Menu {
                 Button("Refresh") { store.refreshAll() }.disabled(store.isRefreshing)
-                Button("About Mini Host") { store.wantsAbout = true; close() }
+                Button("About Mini Host") { store.wantsSettings = .about; close() }
                 Divider()
                 Button("Quit Mini Host") { NSApp.terminate(nil) }.keyboardShortcut("q")
             } label: { Image(systemName: "ellipsis") }

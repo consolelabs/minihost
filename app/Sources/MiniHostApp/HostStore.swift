@@ -104,8 +104,10 @@ final class HostStore: ObservableObject {
     func openMachine(_ id: String) { (machineID, selectedSection) = (id, .machines) }
     /// The pane that the window Settings opens with. Set by whoever wants that window.
     @Published var wantsSettings: SettingsPane?
-    @Published var settingsPane = SettingsPane.general
-    @Published var wantsAbout = false
+    @Published var settingsPane = SettingsPane.general { didSet { settingsTrail.went(from: oldValue, to: settingsPane) } }
+    /// Where Back and Forward of Settings lead.
+    @Published private(set) var settingsTrail = SettingsTrail()
+    func walkSettings(isBack: Bool) { if let pane = settingsTrail.walk(isBack: isBack, from: settingsPane) { settingsPane = pane } }
     @Published var cliVersion: CLIVersionReport? {
         // Settings that cannot be read say nothing about the names, so the last ones stay.
         didSet { if let cliVersion, cliVersion.configFound != false || cliVersion.noSettings == true { HostNames.current = cliVersion.names } }

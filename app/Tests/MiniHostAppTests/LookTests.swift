@@ -46,7 +46,7 @@ final class LookTests: XCTestCase {
         let state = try XCTUnwrap(StateFixture.all(in: Samples.folder).first { $0.name == "page-overview" }), store = try state.store()
         for pane in SettingsPane.allCases {
             store.settingsPane = pane
-            XCTAssertEqual(NSHostingController(rootView: SettingsWindow(store: store, agent: AgentStore())).sizeThatFits(in: NSSize(width: 2000, height: 2000)), NSSize(width: 760, height: 560), pane.title)
+            XCTAssertEqual(NSHostingController(rootView: SettingsWindow(store: store, agent: AgentStore())).sizeThatFits(in: NSSize(width: 2000, height: 2000)), SettingsWindow.inside, pane.title)
         }
         let panel = NSHostingController(rootView: MenuPanel(store: store, things: store.things, apps: store.apps)).sizeThatFits(in: NSSize(width: 2000, height: 2000))
         XCTAssertEqual(panel.width, 330)

@@ -7,7 +7,9 @@
 - app: a sidebar and a toolbar of macOS, with six pages: Overview, Apps, Jobs, Network, Activity and Maintenance.
 - app: Apps lists each app that runs, with its processor, memory, port and folder.
 - app: your machines stand in the sidebar. A new computer waits on Nearby devices until you say if it is yours.
-- app: Settings is a window of its own, in six parts. You choose when the Dock icon shows and what stands in the menu bar panel.
+- app: Settings is a window of its own, with this Mac on top, a search, back and forward, and About at the foot. You choose when the Dock icon shows and what stands in the menu bar panel.
+- app: the sidebar folds to a row of icons and back, with a button beside the title.
+- app: each page has its tabs in one row under the title, and the details of an app or a job stand on a card beside the list.
 - app: the click on the menu bar opens a panel with what needs you, your machines and what works the hardest.
 - app: each job shows its own day in its row, under the time chart of all jobs.
 - cli: `minihost apps` tells what runs on this Mac, one row for each app, with its programs, ports, jobs and web addresses. It only looks.

@@ -12,7 +12,6 @@ struct NetworkPage: View {
             RoutesView(store: store)
                 .pageHead(RoutesPageWords.title, RoutesPageWords.subtitle(store), back: { store.closeRoutes() }, search: $store.search) {
                     ReadHomeButton(store: store, things: things)
-                    if store.selectedRouteID != nil { HeadButton(symbol: "sidebar.right", label: "Hide Details") { store.selectedRouteID = nil } }
                 }
         } else { NetworkWide(store: store, things: things) }
     }
@@ -32,10 +31,20 @@ struct NetworkHead: ViewModifier {
     @ObservedObject var things: ThingsStore
     let tab: HostStore.NetworkTab, subtitle: String
     var back: (() -> Void)?
+    /// What the map can show, when it can show more than one thing.
+    var modes: (all: [HomeMode], picked: HomeMode)?
 
     func body(content: Content) -> some View {
-        content.pageHead(AppSection.network.title, subtitle, back: back) {
-            Tabs(tabs: HostStore.NetworkTab.allCases.map { (tab: $0, title: title($0)) }, picked: tab, isInToolbar: true) { (next: HostStore.NetworkTab) in host.openNetwork(next) }
+        VStack(spacing: 0) {
+            // The list of the map is one step deeper, so it has the button Back and no tabs.
+            if back == nil {
+                TabBar(tabs: HostStore.NetworkTab.allCases.map { (tab: $0, title: title($0)) }, picked: tab, pick: { (next: HostStore.NetworkTab) in host.openNetwork(next) }) {
+                    if let modes { ChoiceMenu(label: "What the map shows", all: modes.all.map { ($0, $0.rawValue) }, picked: modes.picked) { (mode: HomeMode) in things.homeLook.mode = mode } }
+                }
+            }
+            content
+        }
+        .pageHead(AppSection.network.title, subtitle, back: back) {
             ReadHomeButton(store: host, things: things)
         }
     }

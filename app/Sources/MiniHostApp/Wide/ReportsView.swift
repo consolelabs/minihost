@@ -21,9 +21,11 @@ struct ReportsView: View {
     var body: some View {
         let home = pick.drawn?.home ?? things.home, nodes = host.allNodes
         let page = Timing.shared.step("rows") { UseReport.activity(span: pick.span, home: home, nodes: nodes, told: things.told, catalog: Signs.catalog, now: pick.drawn?.now ?? Date()) }
-        SnapshotScroll { content(page).pageEdges() }
+        VStack(spacing: 2) {
+            if !page.hasNoHelper { spans(home, nodes) }
+            SnapshotScroll { content(page).pageEdges() }
+        }
             .pageHead(AppSection.reports.title, page.subtitle) {
-                if !page.hasNoHelper { spans(home, nodes) }
                 HeadButton(symbol: "arrow.clockwise", label: "Refresh", isOff: home.tracks[.use]?.track.isReading == true) { host.pageRefresh()?.run() }
             }
         // After this turn of the main thread the page is on the screen.
@@ -35,23 +37,9 @@ struct ReportsView: View {
             if case .says(let words) = button.press { Text(words) }
         }
     }
-    /// As `Tabs`, which cannot make one tab pale: a time without numbers cannot be picked.
     private func spans(_ home: ThingsHome, _ nodes: NodeJobs) -> some View {
-        let t = MHTheme(scheme)
-        let whyNot = Timing.shared.step("times") { UseReport.Span.allCases.map { UseReport.notYet($0, .summary, home, nodes) } }
-        let times = Array(zip(UseReport.Span.allCases, whyNot)), picked = times.contains { $0.0 == pick.span && $0.1 == nil } ? pick.span : .day
-        return HStack(spacing: 0) {
-            ForEach(times, id: \.0) { (span: UseReport.Span, notYet: String?) in
-                let isOn = span == picked
-                Button { pick.span = span } label: {
-                    Text(span.title).font(.system(size: 11.5, weight: .medium)).foregroundStyle(isOn ? t.ink1 : t.ink2).opacity(notYet == nil ? 1 : 0.6)
-                        .padding(.horizontal, 12).frame(height: 23)
-                        .background { if isOn { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(t.pickedBG).shadow(color: .black.opacity(0.16), radius: 1, y: 0.5) } }
-                }
-                .buttonStyle(.plain).disabled(notYet != nil).help(notYet ?? "").accessibilityHint(notYet ?? "").accessibilityAddTraits(isOn ? .isSelected : [])
-            }
-        }
-        .padding(2).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.softBG)).fixedSize()
+        let whyNot = Timing.shared.step("times") { Dictionary(uniqueKeysWithValues: UseReport.Span.allCases.compactMap { (span: UseReport.Span) in UseReport.notYet(span, .summary, home, nodes).map { (span, $0) } }) }
+        return TabBar(tabs: UseReport.Span.allCases.map { ($0, $0.title) }, picked: whyNot[pick.span] == nil ? pick.span : .day, whyNot: { whyNot[$0] }) { (span: UseReport.Span) in pick.span = span }
     }
     @ViewBuilder
     private func content(_ page: UseReport) -> some View {

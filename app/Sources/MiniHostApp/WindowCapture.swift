@@ -25,16 +25,21 @@ enum WindowCapture {
             app.setActivationPolicy(.accessory)
             app.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
             Look.shared.draw(state.style)
-            let store = try state.store(), size = state.isSettings ? CGSize(width: 760, height: 560) : CGSize(width: 1060, height: 720)
+            let store = try state.store(), size = state.isSettings ? SettingsWindow.size : CGSize(width: 1060, height: 720)
             let host = NSHostingController(rootView: name == "first" ? AnyView(FirstWindow(look: {}, isAgain: true)) : state.isSettings ? AnyView(SettingsWindow(store: store)) : state.isMenu ? AnyView(MenuPanel(store: store, things: store.things, apps: store.apps)) : AnyView(MainWindowView(store: store)))
             if #available(macOS 14, *) { host.sceneBridgingOptions = .all }
             let window = FrontWindow(contentViewController: host)
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            window.toolbarStyle = .unified
+            window.toolbarStyle = state.isSettings ? .unified : .unifiedCompact
             window.setContentSize(state.isMenu ? host.view.fittingSize : size)
             window.setFrameOrigin(NSPoint(x: -4000, y: 0))
             window.orderFrontRegardless()
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.2))
+            // After the window is there, as a press does it. Twice brings the names back.
+            for _ in CommandLine.arguments.filter({ $0 == "--icons" }) {
+                SidebarSize.shared.turn(isKept: false)
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.8))
+            }
             // A window that no scene of SwiftUI made does not get the title of a page that has a toolbar.
             if window.title == "Untitled" { window.title = state.isSettings ? store.settingsPane.title : store.selectedSection == .machines ? store.machines.machine(store.machineID)?.name ?? "Machine" : store.selectedSection == .home ? AppSection.network.title : store.selectedSection.title }
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))

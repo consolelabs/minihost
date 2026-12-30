@@ -53,14 +53,11 @@ struct MiniHostMenuBarApp: App {
             WideWindow(store: store, things: store.things)
                 .frame(minWidth: 820, idealWidth: 1100, minHeight: 560, idealHeight: 740)
         }
-        .windowToolbarStyle(.unified)
+        .windowToolbarStyle(.unifiedCompact)
         .defaultSize(width: 1100, height: 740)
         .commands { WindowMenus(store: store) }
 
-        Settings { SettingsWindow(store: store).background(WindowFinder(isMain: false)) }
-
-        Window("About Mini Host", id: "about") { AboutView(store: store).background(WindowFinder(isMain: false)) }
-            .windowResizability(.contentSize)
+        Settings { SettingsWindow(store: store).background(WindowFinder(isMain: false)) }.windowToolbarStyle(.unified)
     }
 }
 
@@ -81,11 +78,6 @@ private struct WindowOpener: ViewModifier {
                 guard let pane = store.wantsSettings else { return }
                 (store.wantsSettings, store.settingsPane) = (nil, pane)
                 show { openSettings() }
-            }
-            .onChange(of: store.wantsAbout) {
-                guard store.wantsAbout else { return }
-                store.wantsAbout = false
-                show { openWindow(id: "about") }
             }
     }
 

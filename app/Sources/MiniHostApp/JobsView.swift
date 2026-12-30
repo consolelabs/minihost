@@ -45,11 +45,12 @@ struct JobsView: View {
         let note = nodes.showsMini || !groups.isEmpty ? JobsTableNote.of(store.status, groups: groups, shown: shown.reduce(0) { $0 + $1.rows.count }, query: store.search, filter: filter == .all ? nil : filter.label) : nil
         let list = JobList(note == nil ? shown : []) { opened[$0.id] ?? (nodes.opensAll || JobList.opens($0, isFiltered: isFiltered, entryJob: entryJobID)) }
 
+        VStack(spacing: 0) {
+        if nodes.showsMini || !groups.isEmpty { tabs(allRows, nodes) }
         TableAndPane(picked: selectedRow, close: { store.selectedJobID = nil }) {
-            // The chart and the tabs stay while the list scrolls. Outside of the table macOS would lay the blur of its toolbar over the first rows.
+            // The chart stays while the list scrolls. Outside of the table macOS would lay the blur of its toolbar over the first rows.
             VStack(alignment: .leading, spacing: 10) {
             day(nodes, groups)
-            if nodes.showsMini || !groups.isEmpty { tabs(allRows) }
             ScrollViewReader { scroll in SnapshotScroll {
                 VStack(alignment: .leading, spacing: 16) {
                     PageLineView(store: store)
@@ -74,10 +75,9 @@ struct JobsView: View {
         } pane: { row in
             if store.logoSearch != nil { LogoPicker(store: store, row: row) } else { detailPane(row, card, nodes: nodes, t: t) }
         }
+        }
         .pageHead(AppSection.jobs.title, subtitle(nodes, groups), search: $store.search) {
-            if store.allNodes.hasOthers { machinePick(nodes) }
             HeadButton(symbol: "arrow.clockwise", label: store.isRefreshing ? "Refreshing" : "Refresh", isOff: store.isRefreshing) { store.refreshAll() }
-            HeadButton(symbol: "sidebar.right", label: selectedRow == nil ? "Show Details" : "Hide Details", isOff: selectedRow == nil && shown.allSatisfy(\.rows.isEmpty)) { store.selectedJobID = selectedRow == nil ? shown.flatMap(\.rows).first?.id : nil }
         }
         .onAppear { store.opensOnFailedJobs = false }
         .onDisappear { store.logoSearch = nil }
@@ -107,18 +107,9 @@ struct JobsView: View {
     }
 
     /// Whose jobs the page shows.
-    @ViewBuilder
     private func machinePick(_ nodes: NodeJobs) -> some View {
-        let all = [(id: String?.none, name: "All machines"), (JobNode.mini.id, store.things.home.macName ?? JobNode.mini.name)] + nodes.others.map { ($0.id, $0.name) }
-        let name = all.first { $0.id == nodes.picked }?.name ?? "All machines"
-        if isSnapshot {
-            HStack(spacing: 5) { Text(name); Image(systemName: "chevron.up.chevron.down").font(.system(size: 9)) }.font(.system(size: 12)).foregroundStyle(MHTheme(scheme).ink2)
-        } else {
-            Picker("Machine", selection: Binding<String?>(get: { nodes.picked }, set: { store.pickNode($0) })) {
-                ForEach(all, id: \.id) { (one: (id: String?, name: String)) in Text(one.name).tag(one.id) }
-            }
-            .pickerStyle(.menu)
-        }
+        let all = [(value: String?.none, title: "All machines"), (JobNode.mini.id, store.things.home.macName ?? JobNode.mini.name)] + nodes.others.map { ($0.id, $0.name) }
+        return ChoiceMenu(label: "Machine", all: all, picked: all.contains { $0.value == nodes.picked } ? nodes.picked : nil) { (id: String?) in store.pickNode(id) }
     }
 
     @ViewBuilder
@@ -163,12 +154,12 @@ struct JobsView: View {
 
     private var pending: [CLIPendingScript] { store.status?.pendingScripts ?? [] }
 
-    private func tabs(_ allRows: [CLIJobRow]) -> some View {
+    private func tabs(_ allRows: [CLIJobRow], _ nodes: NodeJobs) -> some View {
         func title(_ word: String, _ count: Int) -> String { count == 0 ? word : "\(word) \(count)" }
-        return Tabs(tabs: [
+        return TabBar(tabs: [
             (JobFilter.all, "All"), (.failed, title("Failed", allRows.filter(\.isProblem).count)),
             (.waiting, title("Waiting", allRows.filter(isWaiting).count)), (.running, title("Running", allRows.filter(\.runsNow).count)),
-        ], picked: filter) { filter = $0 }
+        ], picked: filter, pick: { (next: JobFilter) in filter = next }) { if store.allNodes.hasOthers { machinePick(nodes) } }
     }
 
     /// The jobs of one group in the list. Each row names its group, so the list needs no heads.

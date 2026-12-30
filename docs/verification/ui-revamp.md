@@ -14,7 +14,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
 Exit: 0
 Output:
-Executed 708 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 711 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -22,7 +22,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostAppTests.xctest
 Exit: 0
 Output:
-Executed 232 tests, with 0 failures (0 unexpected)
+Executed 234 tests, with 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17654894 bytes of 17668000, window program 7230800, helper 10169968
+build.sh: size: 17709870 bytes of 17789000, window program 7285776, helper 10169968
 Verdict: PASS
 ```
 
@@ -83,6 +83,20 @@ What this found, and what is there now:
 | Each job with a plan said "Scheduled" | "Every day at 07:34" or "Every 15 minutes", from the new field `daily_at` and from `interval_sec` |
 
 Then the build ran on a second Mac with its own data, in a window 2304 points wide. That showed what made-up data did not: Overview said 4 where the sidebar said 5, a MacBook was drawn as a Mac mini in Activity, the tabs of Network and Nearby devices stood left of their lists, and 45 machines without a name filled a page. All four are fixed. The fixes were seen in wide windows over made-up data, not yet on that Mac.
+
+The test after that, by hand on the second Mac, found what still did not look right. Settings was then built again like the Settings of Rex, whose window was measured on that Mac:
+
+| Before | After |
+|---|---|
+| Settings was a list of panes with large switches | This Mac on top with its state, a search, back and forward, panes in groups, About at the foot, and small switches |
+| The title bar had another gray than the page | One ground from the title bar down |
+| The details of an app or a job stood in a gray column | A card beside the list, like the one on the map |
+| Tabs stood loose, some in the title bar and some above the list | One row of tabs under the title on each page, and a small menu at its end |
+| The button hid the sidebar | It leaves the icons, with their dots |
+| Rows and buttons were large | Rows of 40 in lists and 26 in the sidebar, buttons of 22 |
+| An app whose icon is an empty white sheet showed that sheet | The drawn sign |
+
+The agent looked at each page and each pane of Settings with `--capture-window`, in light and dark, beside the changed design, and switched the sidebar to icons and back in the running window. These changes were not yet seen on the second Mac.
 
 ## In the running app
 
@@ -347,7 +361,8 @@ Verdict: RED, as expected
 
 ## Not proven
 
-- Nobody used the new window by hand yet: clicks, the keyboard, VoiceOver, a second screen, full screen.
+- The keyboard, VoiceOver, a second screen and full screen, by hand.
+- How smooth scrolling and the sidebar are. Nothing was measured.
 - Glass over a real desktop. A picture off screen cannot show what stands behind the window.
 - Add Machine against a second real machine, or a real Linux machine. The sheet was drawn in each step, and the command ran against a throwaway SSH server on this Mac.
 - A line that keeps `command=` but lost `restrict` is not found: that key could open a forwarding. Running `add` again puts it right.
@@ -356,4 +371,4 @@ Verdict: RED, as expected
 - The clicks on Activity after the repair, on the Mac where they were slow. The goal is 100 ms.
 - How Finder shows the disk image.
 - The size with a real signature. The limit in `build.sh` is calculated from two builds without one.
-- `bash scripts/check.sh` and the git hooks were not run here: they need the repokit engine, which is not on this Mac.
+- The title bar, the sidebar and Settings of this last round on the second Mac. A picture off screen takes the same views, but macOS makes the window itself there.

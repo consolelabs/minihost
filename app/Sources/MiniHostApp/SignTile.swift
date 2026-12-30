@@ -28,7 +28,23 @@ enum Signs {
 
     static func icon(ofApp name: String) -> NSImage? {
         guard let path = installed[name] else { return nil }
-        return kept(path) { NSWorkspace.shared.icon(forFile: path) }
+        return kept(path) { NSWorkspace.shared.icon(forFile: path) }.flatMap { isBlank($0, path) ? nil : $0 }
+    }
+
+    private static var blank: [String: Bool] = [:]
+    /// An app that was built without a picture has an empty white tile, and that says less than the drawn sign.
+    static func isBlank(_ image: NSImage, _ key: String) -> Bool {
+        if let known = blank[key] { return known }
+        guard let map = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 16, pixelsHigh: 16, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return false }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: map)
+        image.draw(in: NSRect(x: 0, y: 0, width: 16, height: 16))
+        NSGraphicsContext.restoreGraphicsState()
+        // The middle of the tile: a picture has light and dark there.
+        let light = (4..<12).flatMap { (x: Int) in (4..<12).compactMap { (y: Int) in map.colorAt(x: x, y: y).map { ($0.redComponent + $0.greenComponent + $0.blueComponent) / 3 * $0.alphaComponent } } }
+        let isBlank = (light.max() ?? 1) - (light.min() ?? 0) < 0.04 && (light.min() ?? 0) > 0.7
+        blank[key] = isBlank
+        return isBlank
     }
 
     static func picture(_ name: String) -> (image: NSImage, isDrawing: Bool)? {
