@@ -58,7 +58,7 @@ struct WideWindow: View {
 
     @ViewBuilder private var page: some View {
         if store.isBeforeFirstLook, let place = copy.place {
-            NavigationStack { CopyPage(copy: copy, place: place) }
+            NavigationStack { CopyPage(copy: copy, place: place).background(PageGround()) }
         } else if store.isBeforeFirstLook {
             FirstWindow(look: { store.lookAroundFirst() })
         } else {

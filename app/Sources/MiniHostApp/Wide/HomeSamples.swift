@@ -18,7 +18,7 @@ import MiniHostCore
 @MainActor
 enum HomeSamples {
     static func things(of state: StateFixture, _ raw: [String: Any]) throws -> ThingsStore? {
-        guard raw["section"] as? String == "home", let scene = try state.scene(), let now = JobRunFormatting.parseDate(raw["now"] as? String ?? scene.now) else { return nil }
+        guard ["home", "nearby"].contains(raw["section"] as? String), let scene = try state.scene(), let now = JobRunFormatting.parseDate(raw["now"] as? String ?? scene.now) else { return nil }
         let words = raw["home"] as? [String: Any] ?? [:]
         let lost = words["lost"] as? [String: String] ?? [:], more = words["more"] as? [[String: Any]] ?? []
         var home = ThingsHome()
