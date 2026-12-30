@@ -59,7 +59,7 @@ struct JobsView: View {
                         InsetGroupCard {
                             ForEach(list.open) { (group: JobGroupRow) in
                                 if group.id != list.open.first?.id { RowLine(leading: 48) }
-                                groupRows(group, in: allRows, nodes: nodes, picked: picked, t: t)
+                                groupRows(group, isAlone: groups.count == 1, in: allRows, nodes: nodes, picked: picked, t: t)
                             }
                         }
                     }
@@ -173,16 +173,16 @@ struct JobsView: View {
 
     /// The jobs of one group in the list. Each row names its group, so the list needs no heads.
     @ViewBuilder
-    private func groupRows(_ group: JobGroupRow, in allRows: [CLIJobRow], nodes: NodeJobs, picked: Set<String>, t: MHTheme) -> some View {
+    private func groupRows(_ group: JobGroupRow, isAlone: Bool, in allRows: [CLIJobRow], nodes: NodeJobs, picked: Set<String>, t: MHTheme) -> some View {
         let more = showAll.contains(group.id) ? nil : group.moreText(pending: pending)
         let rows = more == nil ? group.rows : group.shortRows
         ForEach(rows) { (row: CLIJobRow) in
             if row.id != rows.first?.id { RowLine(leading: 48) }
-            jobRow(row, of: group.title, in: allRows, hasColumn: nodes.hasColumn, selected: picked.contains(row.id), t: t)
+            jobRow(row, of: group.title, isAlone: isAlone, in: allRows, hasColumn: nodes.hasColumn, selected: picked.contains(row.id), t: t)
         }
         if let more {
             RowLine(leading: 48)
-            ShowMoreRow(title: "\(more) of \(group.title)", inset: 36) { showAll.insert(group.id) }
+            ShowMoreRow(title: isAlone ? more : "\(more) of \(group.title)", inset: 36) { showAll.insert(group.id) }
         }
         if group.health.unreadable > 0 {
             if !rows.isEmpty { RowLine(leading: 48) }
@@ -225,7 +225,7 @@ struct JobsView: View {
         SignTile(sign: isLogo ? sign : nil, size: size, isFlat: true) { SquircleIcon(symbol: tile.symbol, colors: t.sectionGradient(tile.colour), size: size) }
     }
 
-    private func jobRow(_ row: CLIJobRow, of group: String, in allRows: [CLIJobRow], hasColumn: Bool, selected: Bool, t: MHTheme) -> some View {
+    private func jobRow(_ row: CLIJobRow, of group: String, isAlone: Bool, in allRows: [CLIJobRow], hasColumn: Bool, selected: Bool, t: MHTheme) -> some View {
         let kind = HumanNaming.jobKind(row), start = row.lastRuns?.last?.start
         let last = row.runsNow || JobRunFormatting.parseDate(start) == nil ? "" : HumanNaming.dayOrTime(start, now: store.now)
         let isOld = row.node == .mini ? store.reads.isOld(.status, now: store.now) : !row.node.isCurrent
@@ -238,7 +238,7 @@ struct JobsView: View {
             jobSign(row, of: group, size: 26, t)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).foregroundStyle(row.node.isCurrent ? t.ink1 : t.ink3)
-                Text([group == title ? nil : group, [kind, note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")].compactMap { $0 }.joined(separator: " \u{00B7} ")).font(.system(size: 11)).foregroundStyle(t.ink3)
+                Text([isAlone || group == title ? nil : group, [kind, note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")].compactMap { $0 }.joined(separator: " \u{00B7} ")).font(.system(size: 11)).foregroundStyle(t.ink3)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .spokenButton([title, hasColumn ? "on \(row.node.name)" : nil, state.label, HumanNaming.jobKind(row), note].compactMap { $0 }.joined(separator: ", "), isSelected: selected, press: select)

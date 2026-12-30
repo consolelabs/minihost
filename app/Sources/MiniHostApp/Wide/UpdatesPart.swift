@@ -162,10 +162,9 @@ private struct UpdateRowView: View {
                 line(t).help("\(row.title), \(row.words)").accessibilityElement(children: .combine)
             } else {
                 Button(action: toggle) {
-                    // In the edge of the card, so the signs of all rows keep one line.
-                    line(t).overlay(alignment: .leading) {
-                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(t.ink3)
-                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 10).offset(x: -11).accessibilityHidden(true)
+                    line(t).overlay(alignment: .trailing) {
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(t.ink3)
+                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12).accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)
@@ -185,7 +184,7 @@ private struct UpdateRowView: View {
                 Text(row.words).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3)
             }
             .lineLimit(1)
-            Spacer(minLength: 0)
+            Spacer(minLength: 16)
         }
         .frame(minHeight: 46)
         .contentShape(Rectangle())

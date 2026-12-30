@@ -13,10 +13,13 @@ struct OverviewView: View {
         Group {
             if let cover = store.cover(nodes) { PageCoverView(store: store, cover: cover) } else { page(nodes, items) }
         }
-        .pageHead(AppSection.overview.title, subtitle(items.count)) {
+        .pageHead(AppSection.overview.title, subtitle(number(items))) {
             HeadButton(symbol: "arrow.clockwise", label: store.isRefreshing ? "Refreshing" : "Refresh", isOff: store.isRefreshing) { store.refreshAll() }
         }
     }
+
+    /// The number of the sidebar and the menu bar. One row can stand for many failed jobs.
+    private func number(_ items: [Item]) -> Int { items.isEmpty ? 0 : max(items.count, store.attention.count) }
 
     private func subtitle(_ count: Int) -> String {
         guard let at = store.reads.checkedAt(for: .overview) else { return "" }
@@ -34,7 +37,7 @@ struct OverviewView: View {
                 if items.isEmpty { nothing(nodes, t) } else {
                     VStack(alignment: .leading, spacing: 7) {
                         HStack {
-                            GroupTitle(title: "Needs you", detail: "\(items.count)")
+                            GroupTitle(title: "Needs you", detail: "\(number(items))")
                             Spacer()
                             if store.needsYou.count > 0 { NetLink(title: "Show details") { store.selectedSection = .needsYou } }
                         }

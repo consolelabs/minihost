@@ -189,7 +189,7 @@ struct AppsView: View {
             if case .job(let id) = child.kind {
                 Button { store.jumpToJob(id) } label: { Text(child.name).foregroundStyle(t.accentInk) }.buttonStyle(.plain).help("Open the job").frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                Text(child.name).foregroundStyle(t.ink2).frame(maxWidth: .infinity, alignment: .leading)
+                Text(HumanNaming.programTitle(child.name)).foregroundStyle(t.ink2).help(child.name).frame(maxWidth: .infinity, alignment: .leading)
             }
             Group { if let tone = child.tone { StatusPill(text: child.word, tone: tone.pill, isTight: true) } }.frame(width: Self.status, alignment: .leading)
             Text(child.cpu ?? "").frame(width: Self.cpu, alignment: .trailing)
@@ -222,7 +222,7 @@ struct AppPane: View {
             if let programs = app.programs, !programs.isEmpty {
                 part("Programs", t) {
                     ForEach(programs, id: \.pid) { (one: CLIApp.Program) in
-                        FactLine(name: one.name) { Text([AppWords.percent(one.cpuPct), AppWords.memory(one.memory)].compactMap { $0 }.joined(separator: ", ")).monospacedDigit().foregroundStyle(t.ink1) }
+                        FactLine(name: HumanNaming.programTitle(one.name)) { Text([AppWords.percent(one.cpuPct), AppWords.memory(one.memory)].compactMap { $0 }.joined(separator: ", ")).monospacedDigit().foregroundStyle(t.ink1) }
                     }
                     if let more = app.morePrograms, more > 0 { FactLine(name: "\(more) more") { EmptyView() } }
                 }

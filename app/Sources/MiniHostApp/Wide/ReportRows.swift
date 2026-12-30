@@ -58,7 +58,7 @@ private struct ReportRowView: View {
         let t = MHTheme(scheme)
         switch row.sign {
         case .program: SignTile(sign: Signs.catalog.sign(ofProgram: row.name), size: 26) { SquircleIcon(symbol: "app.fill", colors: t.sectionGradient(.setup), size: 26) }
-        case .thisMac: DeviceView(.mini, fit: 30, 24)
+        case .thisMac: DeviceView(ThisMac.sign, fit: 30, 24)
         case .device(let sign): DeviceView(sign, fit: 30, 24)
         case .unknown:
             Text("?").font(.system(size: 14, weight: .medium)).foregroundStyle(t.ink3).frame(width: 25, height: 25)

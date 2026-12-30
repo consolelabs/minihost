@@ -16,6 +16,8 @@ extension MachineRow.Tone {
 struct MachinePanelView: View {
     let row: MachineRow
     let panel: MachinePanel
+    /// The page tells the memory in its head. The bar stays when it also shows the virtual machines.
+    var hasMemory = false
     let tryAgain: () -> Void
     @State private var showsRoom = false
     /// The machine whose whole list is open. The view stays when another one is picked.
@@ -26,7 +28,7 @@ struct MachinePanelView: View {
         let t = MHTheme(scheme)
         VStack(alignment: .leading, spacing: 0) {
             if !panel.sentence.isEmpty { words(panel.sentence, t.ink2) }
-            if let bar = panel.bar { title(bar.title, t); MemoryBar(bar: bar).padding(.bottom, 4) }
+            if let bar = panel.bar, !hasMemory || bar.parts.count > 1 { title(bar.title, t); MemoryBar(bar: bar).padding(.bottom, 4) }
             ForEach(Array(panel.groups.enumerated()), id: \.offset) { (_: Int, group: MachinePanel.Group) in groupView(group, t) }
             button
         }

@@ -26,6 +26,9 @@ public struct MyMachine: Equatable, Sendable, Identifiable {
 /// A machine that answers and that nobody called theirs, or the other way round.
 public struct NearbyMachine: Equatable, Sendable, Identifiable {
     public let id, name, detail: String, sign: DeviceShape.Sign
+    static let noName = "New machine"
+    /// Only its address is known, so it looks like many others.
+    public var isNameless: Bool { name == Self.noName || detail == "Answers at \(name)" }
 }
 
 public struct MyMachines: Equatable, Sendable {
@@ -38,7 +41,7 @@ public struct MyMachines: Equatable, Sendable {
     public init(home: ThingsHome, told: ThingsTold, nodes: NodeJobs, apps: CLIApps?, added: CLIAdded?, disk: Double?, now: Date) {
         let all = Machine.all(home, told, now: now).sorted { ($0.rank, $0.name, $0.thing.id) < ($1.rank, $1.name, $1.thing.id) }
         let asked = all.filter { $0.isAsked(told) }
-        new = asked.map { NearbyMachine(id: $0.thing.id, name: $0.isNew ? "New machine" : $0.name, detail: MachinesPage.clean($0.thing.text("address").map { "Answers at \($0)" } ?? "", 80), sign: $0.sign) }
+        new = asked.map { NearbyMachine(id: $0.thing.id, name: $0.isNew ? NearbyMachine.noName : $0.name, detail: MachinesPage.clean($0.thing.text("address").map { "Answers at \($0)" } ?? "", 80), sign: $0.sign) }
         hidden = home.things.filter { told.things[$0.id]?.isMine == false }.map { NearbyMachine(id: $0.id, name: MachinesPage.name($0.name, 60), detail: $0.text("address") ?? "", sign: .any) }
 
         var out: [MyMachine] = [], left = added?.machines ?? []
@@ -71,7 +74,7 @@ public struct MyMachines: Equatable, Sendable {
         if let disk { load.diskUsedPct = disk }
         let status = machine.map { $0.status }
         return MyMachine(id: Thing.thisMac, name: machine?.name ?? ThisMac.name, detail: Self.about, word: status?.word == "Up" || status == nil ? "This Mac" : status!.word, tone: status?.tone ?? .ok,
-                         sign: machine?.sign ?? (ThisMac.name.hasPrefix("MacBook") ? .book : .mini), isPale: false, source: .thisMac, load: load == MachineLoad() ? nil : load, note: "")
+                         sign: machine?.sign ?? ThisMac.sign, isPale: false, source: .thisMac, load: load == MachineLoad() ? nil : load, note: "")
     }
 
     private static func read(_ added: CLIAdded.Machine, _ machine: Machine?) -> MyMachine {

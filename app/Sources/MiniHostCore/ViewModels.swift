@@ -98,7 +98,11 @@ public enum HumanNaming {
     }
 
     /// A program that is only known by a reverse address gets words. Every other name stays as it is.
+    /// Programs whose own name tells nobody what they are.
+    private static let programs = ["IPNExtension": "Tailscale", "ControlCenter": "Control Center", "WindowServer": "Window Server"]
+
     public static func programTitle(_ name: String) -> String {
+        if let own = programs[name] { return own }
         let words = name.split(separator: ".", omittingEmptySubsequences: false), makers: Set<Substring> = ["com", "org", "net", "io", "app", "me", "co", "dev", "ai", "so"]
         guard words.count > 2, words.allSatisfy({ !$0.isEmpty }), makers.contains(words[0]), !name.contains("/"), !name.contains(" ") else { return name }
         return labelTitle(name)

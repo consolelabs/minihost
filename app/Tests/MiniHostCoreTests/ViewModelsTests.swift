@@ -539,3 +539,13 @@ final class ViewModelsTests: XCTestCase {
         XCTAssertEqual(try hub(job, "so.console.runnerpool.tunnel>com.noa.other"), .unknown)
     }
 }
+
+final class NamelessTests: XCTestCase {
+    func testOnlyAnAddressIsNoName() {
+        func machine(_ name: String, _ detail: String) -> NearbyMachine { NearbyMachine(id: name, name: name, detail: detail, sign: .any) }
+        XCTAssertTrue(machine("New machine", "Answers at 192.0.2.60").isNameless)
+        XCTAssertTrue(machine("192.0.2.60", "Answers at 192.0.2.60").isNameless)
+        XCTAssertFalse(machine("A Linux computer", "Answers at 192.0.2.21").isNameless)
+        XCTAssertEqual(HumanNaming.programTitle("IPNExtension"), "Tailscale")
+    }
+}

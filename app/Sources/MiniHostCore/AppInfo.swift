@@ -290,6 +290,8 @@ public enum ThisMac {
         #endif
     }()
 
+    public static var sign: DeviceShape.Sign { name.hasPrefix("MacBook") ? .book : .mini }
+
     /// The top of the sidebar: the name that a reader told, as on the pages, with the model below it. `name` is the word of today.
     public static func head(_ name: String, _ text: String, told: String?, model: String = ThisMac.name) -> (name: String, text: String) {
         guard let told, told != model else { return (name, text) }

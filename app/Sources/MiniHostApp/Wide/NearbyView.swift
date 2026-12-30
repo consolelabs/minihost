@@ -11,11 +11,15 @@ struct NearbyView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
 
+    /// Many rows that all say "New machine" hide the few with a name.
+    private static let mostNameless = 5
+    @State private var showsAll = false
+
     var body: some View {
         let t = MHTheme(scheme), machines = store.machines, tab = things.nearbyTab
         let devices = DevicesPage(things.devices, told: things.told, home: things.home, look: things.devicesLook, now: store.now)
         VStack(alignment: .leading, spacing: 12) {
-            Tabs(tabs: ThingsStore.NearbyTab.allCases.map { (tab: $0, title: title($0, machines)) }, picked: tab) { (next: ThingsStore.NearbyTab) in open(next) }.padding(.horizontal, 20)
+            Tabs(tabs: ThingsStore.NearbyTab.allCases.map { (tab: $0, title: title($0, machines)) }, picked: tab) { (next: ThingsStore.NearbyTab) in open(next) }.pageWidth()
             if tab == .devices {
                 DevicesList(host: store, things: things, page: devices)
             } else {
@@ -60,7 +64,9 @@ struct NearbyView: View {
                 }
             case .new:
                 if machines.new.isEmpty { nothing(things.told.hasLookedAround ? "Nothing new" : "Mini Host did not look around yet", "A computer or a server that answers for the first time stands here.") } else {
-                    card(machines.new) { (machine: NearbyMachine) in
+                    let named = machines.new.filter { !$0.isNameless }, nameless = machines.new.filter(\.isNameless)
+                    let shown = showsAll || nameless.count <= Self.mostNameless + 1 ? nameless : Array(nameless.prefix(Self.mostNameless))
+                    card(named + shown, more: nameless.count - shown.count) { (machine: NearbyMachine) in
                         row(machine.sign, machine.name, machine.detail, t) {
                             SecondaryActionButton(title: "Not Mine") { tell(machine.id, machine.name, isMine: false) }.accessibilityLabel("Not Mine, \(machine.name)")
                             SecondaryActionButton(title: "This Is Mine") { tell(machine.id, machine.name, isMine: true) }.accessibilityLabel("This Is Mine, \(machine.name)")
@@ -108,11 +114,15 @@ struct NearbyView: View {
         InsetGroupCard { EmptyNote(symbol: "dot.radiowaves.left.and.right", title: title, text: text) { if !things.told.hasLookedAround { SecondaryActionButton(title: "Look Around", primary: true) { things.lookAround() } } } }
     }
 
-    private func card<Item: Identifiable>(_ items: [Item], @ViewBuilder row: @escaping (Item) -> some View) -> some View {
+    private func card<Item: Identifiable>(_ items: [Item], more: Int = 0, @ViewBuilder row: @escaping (Item) -> some View) -> some View {
         InsetGroupCard {
             ForEach(items) { (item: Item) in
                 if item.id != items.first?.id { RowLine(leading: 54) }
                 row(item)
+            }
+            if more > 0 {
+                RowLine(leading: 54)
+                ShowMoreRow(title: "Show \(more) more without a name", inset: 42) { showsAll = true }
             }
         }
     }

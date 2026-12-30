@@ -24,7 +24,7 @@ struct HomeView: View {
                     Tabs(tabs: page.modes.map { (mode: HomeMode) in (tab: mode, title: mode.rawValue) }, picked: page.mode) { (mode: HomeMode) in things.homeLook.mode = mode }
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 20).padding(.top, 2).padding(.bottom, 8)
+                .pageWidth().padding(.top, 2).padding(.bottom, 8)
             }
             content(page, t)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -51,14 +51,15 @@ struct HomeView: View {
             SnapshotScroll { list(page, t).pageEdges().padding(.trailing, page.panel == nil ? 0 : HomeLayout.panel + 8) }
         } else {
             GeometryReader { (space: GeometryProxy) in
-                let fit = HomeLayout.fit(space.size.width, hasPanel: page.panel != nil)
+                // The edge of `pageWidth`, so the card starts below the tabs also beside an open panel.
+                let fit = HomeLayout.fit(space.size.width, hasPanel: page.panel != nil), side = max(20, (space.size.width - 1120) / 2)
                 SnapshotScroll {
                     VStack(alignment: .leading, spacing: 0) {
                         map(page, t)
                             .scaleEffect(fit, anchor: .topLeading)
                             .frame(width: HomeLayout.width * fit, height: (page.layout.height - Self.head) * fit, alignment: .topLeading)
                             .frame(maxWidth: .infinity, alignment: fit < 1 || !page.layout.blocks.isEmpty ? .leading : .center) // a place starts where the title does
-                        if !page.also.isEmpty { also(page, t).padding(.leading, 20).padding(.trailing, page.panel == nil ? 20 : HomeLayout.panel + 28).padding(.bottom, page.foot == nil ? 16 : 56) }
+                        if !page.also.isEmpty { also(page, t).padding(.leading, side).padding(.trailing, page.panel == nil ? side : max(side, HomeLayout.panel + 28)).padding(.bottom, page.foot == nil ? 16 : 56) }
                     }
                 }
             }

@@ -14,7 +14,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
 Exit: 0
 Output:
-Executed 707 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 708 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17638318 bytes of 17668000, window program 7214224, helper 10169968
+build.sh: size: 17654894 bytes of 17668000, window program 7230800, helper 10169968
 Verdict: PASS
 ```
 
@@ -81,6 +81,8 @@ What this found, and what is there now:
 | Most apps had the same gray tile | Their own icon, or a colour for their kind |
 | Raw ids such as a reverse address, and "Failed --:--" | Words, and no time when there is none |
 | Each job with a plan said "Scheduled" | "Every day at 07:34" or "Every 15 minutes", from the new field `daily_at` and from `interval_sec` |
+
+Then the build ran on a second Mac with its own data, in a window 2304 points wide. That showed what made-up data did not: Overview said 4 where the sidebar said 5, a MacBook was drawn as a Mac mini in Activity, the tabs of Network and Nearby devices stood left of their lists, and 45 machines without a name filled a page. All four are fixed. The fixes were seen in wide windows over made-up data, not yet on that Mac.
 
 ## In the running app
 

@@ -204,7 +204,7 @@ struct MachineView: View {
         if let row = page.row(machine.id), let panel = page.panel(row.id), !panel.isEmpty {
             VStack(alignment: .leading, spacing: 7) {
                 GroupTitle(title: "Also known")
-                InsetGroupCard { MachinePanelView(row: row, panel: panel) { things.lookAround() } }
+                InsetGroupCard { MachinePanelView(row: row, panel: panel, hasMemory: machine.load?.memoryPart != nil) { things.lookAround() } }
             }
         }
     }
