@@ -51,7 +51,11 @@ public struct CLIApps: CLIReport, Equatable {
 
 /// `minihost added --json`: the machines that this Mac may read with a key of their own.
 public struct CLIAdded: CLIReport, Equatable {
-    public struct Job: Codable, Equatable, Sendable { public let id, name, state: String }
+    public struct Job: Codable, Equatable, Sendable {
+        public let id, name, state: String
+        /// A job of Linux ends with what systemd calls its kind, and that says nothing about the job.
+        public var shownName: String { HumanNaming.jobTitle(name.replacingOccurrences(of: #"\.(service|timer)$"#, with: "", options: .regularExpression)) }
+    }
     public struct Machine: Codable, Equatable, Sendable, Identifiable {
         public let id, name, target, kind, state: String, reason, readAt, asOf, os: String?
         public let machine: MachineLoad?, jobs: [Job]?, apps: [CLIApp]?, gaps: [ReadGap]?

@@ -297,7 +297,7 @@ struct SettingsPaneView: View {
             }
             RowLine(leading: 14)
             SettingRow(title: "Another machine", text: "At home, on your tailnet, or a server.") {
-                SecondaryActionButton(title: "Add Machine\u{2026}") { store.apps.adding = AddMachineFlow(); store.wantsWindow = true }
+                SecondaryActionButton(title: "Add Machine\u{2026}", disabled: store.isBeforeFirstLook) { store.apps.adding = AddMachineFlow(); store.wantsWindow = true }
             }
         }
         if let nodes = store.status?.tailnet, !nodes.isEmpty {

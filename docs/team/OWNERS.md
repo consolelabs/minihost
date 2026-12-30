@@ -28,6 +28,9 @@
 | `scripts/private-facts.todo` | The files that private-facts still allows, it only gets shorter | @tieubao | |
 | `app/scripts/release.sh` | Build, sign and notarize the download for other people; publishes only with `--publish` | @tieubao | |
 | `app/scripts/dmg/make.sh` | Make the disk image with its window; `release.sh` calls it | @tieubao | |
+| `internal/addmachine/install.sh` | Runs once on a machine that `minihost add` adds: it puts the reading script and one line in `authorized_keys` there | @tieubao | |
+| `internal/addmachine/look-mac.sh` | What Mini Host reads on another Mac. It changes nothing | @tieubao | |
+| `internal/addmachine/look-linux.sh` | What Mini Host reads on a Linux machine. It changes nothing | @tieubao | |
 | `app/scripts/test-dmg.sh` | Self-test of the disk image: it mounts it and reads the window back | @tieubao | |
 | `app/scripts/test-release.sh` | Self-test of release.sh with stand-ins for the tools of Apple, on Linux and on a Mac | @tieubao | |
 | `scripts/tests/test_private_facts.py` | Self-test of private-facts | @tieubao | |

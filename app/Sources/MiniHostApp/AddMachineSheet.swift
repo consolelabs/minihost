@@ -11,7 +11,8 @@ struct AddMachineFlow: Equatable {
     var isPicked = false
     var candidate: String?
     var host = "", user = NSUserName(), name = ""
-    var kind = "mac"
+    /// Empty until the machine says it. Many answer only that they have SSH.
+    var kind = ""
     var script: String?
 
     init() {}
@@ -173,7 +174,7 @@ struct AddMachineSheet: View {
             box(line)
             if let script = flow.script {
                 VStack(alignment: .leading, spacing: 7) {
-                    GroupTitle(title: "The whole script")
+                    GroupTitle(title: flow.kind.isEmpty ? "Both scripts, for a Mac and for Linux. It takes the one that fits" : "The whole script")
                     ScrollView { Text(script).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(t.ink2).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(10) }
                         .frame(height: 210).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.cardBG))
                 }
@@ -304,7 +305,10 @@ struct AddMachineSheet: View {
         if flow.script != nil { return change { $0.script = nil } }
         let kind = flow.kind
         Task {
-            let text = await apps.script(kind)
+            let kinds = kind.isEmpty ? ["mac", "linux"] : [kind]
+            var texts: [String] = []
+            for one in kinds { texts.append(await apps.script(one)) }
+            let text = texts.joined(separator: "\n\n\n")
             change { $0.script = text }
         }
     }

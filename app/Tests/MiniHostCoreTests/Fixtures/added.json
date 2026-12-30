@@ -27,19 +27,18 @@
       ],
       "jobs": [
         {
-          "id": "backup.timer",
-          "name": "backup",
+          "id": "system:backup.timer",
+          "name": "backup.timer",
           "state": "ok"
         }
       ],
       "apps": [
         {
-          "id": "job:home-assistant",
-          "name": "Home Assistant",
+          "id": "app:home-assistant.service",
+          "name": "home-assistant",
           "kind": "service",
           "cpu_pct": 7,
           "memory_bytes": 734003200,
-          "started_at": "2026-12-21T06:00:00Z",
           "processes": [
             {
               "pid": 412,
@@ -48,7 +47,6 @@
               "memory_bytes": 734003200
             }
           ],
-          "more_processes": 0,
           "ports": [
             {
               "port": 8123,
@@ -58,16 +56,14 @@
           ],
           "jobs": [],
           "sites": [],
-          "folder": "",
           "guesses": []
         },
         {
-          "id": "job:mosquitto",
-          "name": "Mosquitto",
+          "id": "app:mosquitto.service",
+          "name": "mosquitto",
           "kind": "service",
           "cpu_pct": 1,
           "memory_bytes": 20971520,
-          "started_at": "2026-12-21T06:00:00Z",
           "processes": [
             {
               "pid": 412,
@@ -76,7 +72,6 @@
               "memory_bytes": 20971520
             }
           ],
-          "more_processes": 0,
           "ports": [
             {
               "port": 1883,
@@ -86,7 +81,6 @@
           ],
           "jobs": [],
           "sites": [],
-          "folder": "",
           "guesses": []
         }
       ],

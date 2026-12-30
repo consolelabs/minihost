@@ -121,8 +121,13 @@ struct MachineView: View {
         switch machine.source {
         case .added(let id):
             return (apps.added?.machines.first { $0.id == id }?.jobs ?? []).map { job in
-                let isBad = job.state == "failed"
-                return Job(id: job.id, name: HumanNaming.jobTitle(job.name), word: isBad ? "Failed" : job.state == "running" ? "Running" : "OK", tone: isBad ? .err : job.state == "running" ? .info : .ok, isHere: false)
+                let (word, tone): (String, PillTone) = switch job.state {
+                case "failed": ("Failed", .err)
+                case "running": ("Running", .info)
+                case "ok": ("OK", .ok)
+                default: ("Not run yet", .muted)
+                }
+                return Job(id: job.id, name: job.shownName, word: word, tone: tone, isHere: false)
             }
         case .node(let id):
             return store.nodeJobs(id).rows.filter(\.isProblem).map { row in

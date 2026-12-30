@@ -254,7 +254,7 @@ Verdict: RED
 
 ## Negative control
 
-The first four were run on the branch of their own change, before they were put together. Each file was restored after it, and the tests are green again.
+The first four below were run on the branch of their own change, before they were put together. Each file was restored after it, and the tests are green again.
 
 The icon listens to minimise in place of close (`willCloseNotification` changed in `DockIcon.swift`):
 
@@ -315,7 +315,7 @@ Output:
 Verdict: RED, as expected
 ```
 
-Four rules of the new window at once: a new computer is never asked about, the glass goes on over Reduce Transparency, a host name may start with a dash, and the helper calls the disk by another name:
+Four rules of the new window at once: a new computer is never asked about, the glass goes on over Reduce Transparency, a host name may start with a dash, and the sample of the helper calls the disk by another name:
 
 ```
 Command: TZ=UTC xcrun xctest -XCTest AppsTests app/.build/debug/MiniHostCoreTests.xctest, then LookTests of MiniHostAppTests

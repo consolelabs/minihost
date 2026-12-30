@@ -71,6 +71,7 @@ final class AppsTests: XCTestCase {
         XCTAssertEqual(added.machines.map(\.name), ["Noa's MacBook Air", "Osaka"])
         XCTAssertTrue(added.machines.allSatisfy { (machine: CLIAdded.Machine) in machine.isUp && machine.trouble == nil })
         XCTAssertEqual(added.machines.map { AddMachine.found($0) }, ["1 app, 1 job, disk 52% full", "1 app, 1 job, disk 38% full"])
+        XCTAssertEqual(added.machines.flatMap { $0.jobs ?? [] }.map(\.shownName), ["Photo sync", "Backup receiver"])
         XCTAssertEqual(added.machines.first?.machine?.cores, 8)
         XCTAssertEqual(try page(added).machines.count, 3)
     }
