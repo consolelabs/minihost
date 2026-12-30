@@ -98,7 +98,7 @@ The test after that, by hand on the second Mac, found what still did not look ri
 
 The agent looked at each page and each pane of Settings with `--capture-window`, in light and dark, beside the changed design, and switched the sidebar to icons and back in the running window.
 
-That build then ran on the second Mac. The title bar, the tabs, Overview, Jobs, Maintenance, the sidebar with only icons, and the blue switches were right there. Three things were not, and none of them could be seen in a picture off screen or beside the design at a glance:
+That build then ran on the second Mac. The title bar, the tabs, Overview, Jobs, Maintenance, the sidebar with only icons, and the blue switches were right there. Three things were not. The first and the last cannot be seen in a picture off screen. The second could, and was missed when the map was laid beside the design:
 
 | Seen there | Cause | Now |
 |---|---|---|
