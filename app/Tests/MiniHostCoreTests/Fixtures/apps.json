@@ -129,7 +129,7 @@
       ]
     },
     {
-      "id": "job:user:homebrew.mxcl.postgresql@17",
+      "id": "program:postgres",
       "name": "Postgres",
       "kind": "service",
       "cpu_pct": 2,
@@ -150,9 +150,7 @@
           "address": "127.0.0.1"
         }
       ],
-      "jobs": [
-        "user:homebrew.mxcl.postgresql@17"
-      ],
+      "jobs": [],
       "sites": [],
       "guesses": [
         "name"
@@ -213,7 +211,7 @@
       ]
     },
     {
-      "id": "job:user:homebrew.mxcl.caddy",
+      "id": "program:caddy",
       "name": "Caddy",
       "kind": "service",
       "cpu_pct": 1,
@@ -234,16 +232,14 @@
           "address": "*"
         }
       ],
-      "jobs": [
-        "user:homebrew.mxcl.caddy"
-      ],
+      "jobs": [],
       "sites": [],
       "guesses": [
         "name"
       ]
     },
     {
-      "id": "job:user:homebrew.mxcl.redis",
+      "id": "program:redis-server",
       "name": "Redis",
       "kind": "service",
       "cpu_pct": 0,
@@ -264,9 +260,7 @@
           "address": "*"
         }
       ],
-      "jobs": [
-        "user:homebrew.mxcl.redis"
-      ],
+      "jobs": [],
       "sites": [],
       "guesses": [
         "name"

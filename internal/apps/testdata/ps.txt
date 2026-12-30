@@ -44,3 +44,6 @@
   742   740   501 ??         0.0   3072 Tue Dec 22 09:40:02 2026     /bin/zsh
   743   742   501 ??         0.0  97280 Tue Dec 22 09:40:03 2026     /opt/homebrew/bin/node
   744   740   501 ??         0.0  61440 Tue Dec 22 09:40:04 2026     /opt/homebrew/bin/node
+  750   702   501 ttys001    0.0   7168 Tue Dec 22 09:45:00 2026     /usr/bin/ssh
+  751   702   501 ttys001    0.0   6144 Tue Dec 22 09:45:01 2026     /usr/bin/less
+  760     1   501 ??         0.0 107520 Tue Dec 22 09:46:00 2026     /Users/noa/Downloads/Trial.app/Contents/MacOS/Trial

@@ -46,6 +46,7 @@ var (
 	insideRe = regexp.MustCompile(`\.(app|appex|xpc)/Contents/MacOS/`)
 	idRe     = regexp.MustCompile(`<key>CFBundleIdentifier</key>\s*<string>([A-Za-z0-9._-]+)</string>`)
 	ofMacOS  = regexp.MustCompile(`^/(System|usr/(libexec|sbin|bin|lib)|bin|sbin|Library/(Apple|Developer/PrivateFrameworks))/`)
+	tools    = regexp.MustCompile(`^/(usr/bin|bin)/`)
 	shells   = regexp.MustCompile(`^(ba|z|da|k|tc|c|fi)?sh$|^login$`)
 	runtimes = regexp.MustCompile(`(?i)^(node|bun|deno|python[\d.]*|ruby|php|go)$`)
 	starters = regexp.MustCompile(`(?i)^(node|npm|npx|pnpm|yarn|bun|bunx|deno|python[\d.]*|uv|ruby|php|go|make|turbo)$`)
@@ -106,6 +107,9 @@ func (p *proc) isShell() bool { return shells.MatchString(p.name) }
 
 // isSystem says that macOS brought the program. A name without a path counts when a job or a user of macOS runs it.
 func (m *mac) isSystem(p *proc) bool {
+	if tools.MatchString(p.title) && !m.apple[p.pid] && slices.ContainsFunc(m.held, func(h ports.Held) bool { return h.PID == p.pid }) {
+		return false // a tool that waits for a connection, such as ssh with a way in: a person started it
+	}
 	if strings.HasPrefix(p.title, "/") {
 		return ofMacOS.MatchString(p.title)
 	}
@@ -211,17 +215,23 @@ func (o Options) devServers(ctx context.Context, m *mac) []things.Gap {
 	return nil
 }
 
+// isGuarded says that macOS would ask the person before Mini Host may look there.
+func (o Options) isGuarded(dir string) bool {
+	in, ok := strings.CutPrefix(dir, filepath.Clean(o.Home)+"/")
+	first, _, _ := strings.Cut(in, "/")
+	return strings.HasPrefix(dir, "/Volumes/") || ok && slices.Contains([]string{"Desktop", "Documents", "Downloads", "Pictures", "Movies", "Music"}, first)
+}
+
 // project is the nearest folder with a sign of a project, by a look if the sign is there. It never looks outside the home folder,
-// nor at the home folder itself. In a folder that macOS guards it does not look, because macOS would ask the person: there the folder itself counts.
+// nor at the home folder itself. In a folder that macOS guards the folder itself counts.
 func (o Options) project(dir string) string {
 	home := filepath.Clean(o.Home)
 	in, ok := strings.CutPrefix(dir, home+"/")
 	if !ok || strings.HasPrefix(in, ".") || strings.HasPrefix(in, "Library/") { // a program that is installed there is no project
 		return ""
 	}
-	first, _, _ := strings.Cut(in, "/")
-	if slices.Contains([]string{"Desktop", "Documents", "Downloads", "Pictures", "Movies", "Music"}, first) {
-		if first == in {
+	if o.isGuarded(dir) {
+		if !strings.Contains(in, "/") {
 			return ""
 		}
 		return dir
@@ -247,6 +257,9 @@ func (o Options) join(ctx context.Context, m *mac) ([]App, []things.Gap) {
 	ids, err := within(ctx, quick, func(context.Context) map[string]string {
 		out := map[string]string{}
 		for b := range bundles {
+			if b == "" || o.isGuarded(b) {
+				continue
+			}
 			if text, err := o.Runner.ReadFile(b + "/Contents/Info.plist"); err == nil {
 				if id := idRe.FindSubmatch(text); id != nil {
 					out[b] = string(id[1])

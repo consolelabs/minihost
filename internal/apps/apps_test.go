@@ -78,6 +78,9 @@ func (f fakeMac) data(name string) string {
 }
 
 func (f fakeMac) ReadFile(path string) ([]byte, error) {
+	if strings.Contains(path, "/Downloads/") {
+		f.t.Errorf("nobody may read %s", path)
+	}
 	switch path {
 	case "/caddy", "/tunnel":
 		if f.broken == "files" {
@@ -174,7 +177,7 @@ func TestEachProgramStandsInItsApp(t *testing.T) {
 		`app:com.example.photobox = Photo Box, app: Photo Box, Photo Box Helper, sync, Import, exiftool; ports [], jobs [user:com.example.photobox.import], sites [], folder "", guesses []`,
 		// The app runs one server itself. A shell in it started the other one, and that is a project.
 		`app:Editor = Editor, app: Editor, node, zsh; ports [4001 local 127.0.0.1], jobs [], sites [], folder "", guesses []`,
-		`system:macos = macOS, system: WindowServer, Terminal, launchd, cfprefsd, sshd-session, zsh, zsh, autofsd, login, login; ports [7000 local 127.0.0.1], jobs [], sites [], folder "", guesses []`,
+		`system:macos = macOS, system: WindowServer, Terminal, launchd, cfprefsd, sshd-session, less, zsh, zsh, autofsd, login, login; ports [7000 local 127.0.0.1], jobs [], sites [], folder "", guesses []`,
 		// Its file is named after its version, and a person started it in iTerm.
 		`program:bigtool = Bigtool, service: bigtool; ports [], jobs [], sites [], folder "", guesses [name]`,
 		// Its parent is younger: the number was used again.
@@ -183,6 +186,8 @@ func TestEachProgramStandsInItsApp(t *testing.T) {
 		// It has a terminal of its own in the editor, also without a shell.
 		`program:monitor = Monitor, service: monitor; ports [], jobs [], sites [], folder "", guesses [name]`,
 		`app:iTerm = iTerm, app: iTerm2; ports [], jobs [], sites [], folder "", guesses []`,
+		// macOS would ask the person before its id can be read.
+		`app:Trial = Trial, app: Trial; ports [], jobs [], sites [], folder "", guesses []`,
 		`dev:~/Documents/shop = shop, dev: node; ports [4000 local 127.0.0.1], jobs [], sites [], folder "~/Documents/shop", guesses [folder name]`,
 		`job:user:homebrew.mxcl.postgresql@17 = Postgres, service: postgres, postgres; ports [5432 local 127.0.0.1], jobs [user:homebrew.mxcl.postgresql@17], sites [], folder "", guesses [name]`,
 		`job:user:homebrew.mxcl.caddy = Caddy, service: caddy; ports [443 home *, 2019 local 127.0.0.1], jobs [user:homebrew.mxcl.caddy], sites [], folder "", guesses [name]`,
@@ -191,6 +196,8 @@ func TestEachProgramStandsInItsApp(t *testing.T) {
 		`job:root:so.console.watchkeeper = Night watch, service: watchkeeper; ports [], jobs [root:so.console.watchkeeper], sites [], folder "", guesses []`,
 		// launchd is the parent of an orphan, and no app.
 		`program:redis-server = Redis, service: redis-server; ports [6379 home *], jobs [], sites [], folder "", guesses [name]`,
+		// A tool of macOS, but the port is from a person.
+		`program:ssh = Ssh, service: ssh; ports [8022 local 127.0.0.1], jobs [], sites [], folder "", guesses [name]`,
 	}
 	if got := lines(rep); !slices.Equal(got, want) {
 		t.Errorf("got:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -286,7 +293,7 @@ func TestALongListSaysWhatItLeavesOut(t *testing.T) {
 	if len(rep.Apps) != maxApps || !strings.Contains(text, "program:redis-server") {
 		t.Errorf("%d apps, and the small one with a port stays:\n%s", len(rep.Apps), text)
 	}
-	if !slices.ContainsFunc(rep.Gaps, func(g things.Gap) bool { return g.What == "58 smaller programs" }) {
+	if !slices.ContainsFunc(rep.Gaps, func(g things.Gap) bool { return g.What == "60 smaller programs" }) {
 		t.Errorf("%+v", rep.Gaps)
 	}
 	for _, a := range rep.Apps {
