@@ -31,8 +31,9 @@ Status values:
              |               daemons; tried on a macOS virtual machine)
              v
   Phase 4: The app          Mini Host.app: the menu bar menu and a window with
-                            Overview, Home, Machines, Network, Jobs, Reports,
-                            Setup, Needs You (reads the JSON of the CLI)
+                            Overview, Apps, Jobs, Network, Activity, Maintenance,
+                            a page for each machine, and a Settings window
+                            (reads the JSON of the CLI)
 ```
 
 ## Registry
@@ -62,10 +63,10 @@ Status values:
 | `minihost upgrade [--layer ...]` | Phase 2 | `Shipped` | [CLI-DESIGN.md](design/CLI-DESIGN.md), [STATE-MACHINES.md](design/STATE-MACHINES.md) | Takes a snapshot, then upgrades one layer | Pre-upgrade APFS snapshot gate (`brew`, `agents`, `ollama` only; macOS SSV stays `human_gate`) (`TC-HOST-05..07`, `TC-VERB-05`) |
 | `minihost restore [--vm-target]` | Phase 3 | `In Progress` | [CLI-DESIGN.md](design/CLI-DESIGN.md#minihost-restore), [TEST-CASES.md](specs/TEST-CASES.md) | 8 ordered phases with `awaiting_human` (exit `5`) gates and `secrets` phase (1P Connect) before `daemons` | Clean `lume` macOS VM rebuild from fresh guest to `doctor` pass; hardware gates `vm-skipped`; `I9` enforced (`TC-HOST-11..14`, `TC-VERB-06`, `TC-VERB-09`). Engine, gates, resume and the backup check pass tests with a fake Mac; the rehearsal in a virtual machine is still open |
 | `Mini Host.app` native menu shell | Phase 4 | `Shipped` | `app/` | One sentence about the home and the number of things that need a look | `swift test` in `app` |
-| `Mini Host.app` backed by `minihost status --json` and `topology --json` | Phase 4 | `Shipped` | [SYSTEM-DESIGN.md](SYSTEM-DESIGN.md), [CLI-DESIGN.md](design/CLI-DESIGN.md) | Pages Overview, Jobs, Network, Setup and Needs You | Swift decoder contract tests against `status --json` and `topology --json` fixtures plus Light/Dark captures |
-| The wider app: Home, Machines with Backups, Reports, all nodes, logos of jobs | Phase 4 | `Shipped` | [canvas README](../app/docs/design/canvas/README.md), [BUILD-PLAN.md](../app/docs/design/wide/BUILD-PLAN.md) | Reads `things`, `home-devices` and `fleet status`. Where the app does less than its boards: [PENDING.md](../app/docs/design/canvas/PENDING.md) | Swift tests against the made-up home of Noa |
-| Private networks and places on the map of Home | Phase 4 | `Shipped` | [BRAND.md](../app/docs/design/BRAND.md#the-map-of-the-home) | A fourth question, and a block for each place that the person names | Swift tests for each state, and that no line touches a word with 12 machines |
+| `Mini Host.app` backed by `minihost status --json` and `topology --json` | Phase 4 | `Shipped` | [SYSTEM-DESIGN.md](SYSTEM-DESIGN.md), [CLI-DESIGN.md](design/CLI-DESIGN.md) | Pages Overview, Jobs, Network and Maintenance, and the list Needs You | Swift decoder contract tests against `status --json` and `topology --json` fixtures plus Light/Dark captures |
+| The wider app: Apps, the map on Network, a page for each machine, Nearby devices, Activity, logos of jobs | Phase 4 | `Shipped` | [canvas README](../app/docs/design/canvas/README.md), [BUILD-PLAN.md](../app/docs/design/wide/BUILD-PLAN.md) | Reads `things`, `home-devices` and `fleet status`. Where the app does less than its boards: [PENDING.md](../app/docs/design/canvas/PENDING.md) | Swift tests against the made-up home of Noa |
+| Private networks and places on the map of Network | Phase 4 | `Shipped` | [BRAND.md](../app/docs/design/BRAND.md#the-map-of-the-home) | A fourth question, and a block for each place that the person names | Swift tests for each state, and that no line touches a word with 12 machines |
 | `minihost copy make\|look\|run\|compare` and the page Set up another Mac | Phase 4 | `In Progress` | [CLI-DESIGN.md](design/CLI-DESIGN.md) | One file without passwords for a new Mac. `copy run` works only in a virtual Mac, a real Mac is not opened yet | Go tests in `internal/copyhome`, `CopyPageTests` |
-| `minihost agent serve\|text\|connect` and the page For AI agents | Phase 4 | `Shipped` | [dev/README.md](dev/README.md#let-an-ai-agent-look) | An agent reads this home over MCP, and can prepare a change but never run one | Go tests of the agent verbs, `AgentPageTests` |
+| `minihost agent serve\|text\|connect` and AI Agents in Settings | Phase 4 | `Shipped` | [dev/README.md](dev/README.md#let-an-ai-agent-look) | An agent reads this home over MCP, and can prepare a change but never run one | Go tests of the agent verbs, `AgentPageTests` |
 | `minihost follow <job> working\|waits\|clear [--json]` | Phase 4 | `Shipped` | [CLI-DESIGN.md](design/CLI-DESIGN.md#minihost-follow) | An agent writes who works on a failed job, for the menu of the app | Go tests in `internal/follow` and `cmd/minihost`, one example file |
 | Design pack and state machine simulator | Design | `In Progress` | [dev/README.md](dev/README.md), [TEST-CASES.md](specs/TEST-CASES.md) | Pure stdlib Python simulator + `doc_check.py` under `sim/` | `python3 sim/run.py --self-test` exits `0` |

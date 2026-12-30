@@ -1,6 +1,6 @@
 # Mini Host against Apple's design guideline
 
-The owner's choice, 22 December: keep today's look and the coloured tiles, and put the check time under the window title. The native look below is a reference and is not built.
+The owner's choice, 30 December 2026: the native look. The window has the sidebar, the toolbar and the Settings window of macOS, see "The page" in [BRAND.md](../BRAND.md#the-page). The choice of 22 December, to keep the older look, is over. The coloured tiles went with the page All groups. What stands below is the app of 22 December.
 
 What Apple asks, what the app does today, and what to do. Guideline text fetched on 2026-12-22; the page name is in the second column. App lines are in `Sources/MiniHostApp/` as it was on that day. The proof was a prototype, which was removed (see [README.md](README.md)), the new values are in [tokens-native.json](tokens-native.json), and every contrast number is in [CONTRAST.md](contrast/CONTRAST.md).
 

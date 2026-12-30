@@ -3,5 +3,11 @@
   "things": "seen",
   "apps": {},
   "added": {},
-  "section": "overview"
+  "section": "overview",
+  "status": {
+    "checked_at": "2026-12-23T07:50:00Z"
+  },
+  "topology": {
+    "generated_at": "2026-12-23T07:50:00Z"
+  }
 }

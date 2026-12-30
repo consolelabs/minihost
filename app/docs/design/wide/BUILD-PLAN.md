@@ -1,6 +1,9 @@
 # The plan to build the wider app
 
 State of 24 December 2026. The owner said yes to two things: the app is built from the boards of the pages `10 Wider`, and Home takes the place of the old map page. All 14 slices are built.
+
+**Since 30 December 2026 the pages have another order.** The map of Home stands on Network. Machines is a row for each machine in the sidebar. Reports is called Activity, and Setup is called Maintenance. All groups is gone. The boards below still show the pages of before, and the names in this file are those of before.
+
 The boards are the truth for the look. They are light. The dark look comes from the theme, and has no boards. The stories stand in [PLACES.md](PLACES.md), the kinds in [KINDS.md](KINDS.md).
 This file says how to build it. It has no app code. All examples are the made-up home of Noa.
 

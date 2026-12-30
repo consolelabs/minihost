@@ -1284,7 +1284,7 @@ What Mini Host runs again and again, shortest first. The jobs of the Mac itself 
 | Every | What | Where |
 |---|---|---|
 | 60 seconds | The app reads `status --kept`, so a slow part is read every 5 to 15 minutes, or at once when a job, a disk or an address changed | `HostPollLoop`, `internal/probe/kept.go` |
-| 5 minutes | The app reads `device list` and `fleet status`. With a window open `topology` and `apply --dry-run` too, and `doctor` on Setup and Needs You | `HostPace` |
+| 5 minutes | The app reads `device list` and `fleet status`. With a window open `topology` and `apply --dry-run` too, and `doctor` on Maintenance and Needs You | `HostPace` |
 | 1 hour | The app reads `topology` and `apply --dry-run` with no window open, and every 5 minutes while one of them holds a fault. The second one at once when the settings file or the folder of the root steps changed | `HostPace` |
 | Never on its own | apply, rollback, upgrade, restore, device, speed test | Noa, or a click in the app |
 

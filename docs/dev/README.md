@@ -51,7 +51,7 @@ The way of a fact, of a change and of a question of an agent, with a picture: [H
 
 ## Let an AI agent look
 
-`minihost agent serve` answers an agent (MCP over standard input and output, no network port). In the app the page "For AI agents" has all of this as switches and buttons.
+`minihost agent serve` answers an agent (MCP over standard input and output, no network port). In the app, Settings has a part "AI Agents" with all of this as switches and buttons.
 
 ```bash
 minihost agent connect          # shows the command for Claude Code and how it stands, changes nothing

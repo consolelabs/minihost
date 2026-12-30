@@ -9,6 +9,7 @@ struct NearbyView: View {
     /// The last answer, so it can be taken back.
     @State private var said: (id: String, name: String, isMine: Bool)?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
         let t = MHTheme(scheme), machines = store.machines, tab = things.nearbyTab
@@ -26,7 +27,7 @@ struct NearbyView: View {
         .pageHead(AppSection.nearby.title, tab == .devices ? devices.subtitle : "What answers on your home network", search: tab == .devices && !devices.chips.isEmpty ? $things.devicesLook.search : nil) {
             HeadButton(symbol: "arrow.clockwise", label: isReading ? "Refreshing" : "Refresh", isOff: isReading) { store.pageRefresh()?.run() }
         }
-        .onAppear { if tab == .devices { open(.devices) } }
+        .onAppear { if tab == .devices, !isSnapshot { open(.devices) } }
     }
 
     private var isReading: Bool { store.isReadingHome || things.devices.isReading }

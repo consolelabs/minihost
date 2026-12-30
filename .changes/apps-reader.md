@@ -1,1 +1,0 @@
-- cli: `minihost apps` tells what runs on this Mac, one row for each app, with its programs, ports, jobs and web addresses. It only looks.

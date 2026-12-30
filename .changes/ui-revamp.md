@@ -1,6 +1,13 @@
 - app: Mini Host stands in the Dock while its window is open, and goes back to the menu bar when you close it. It can carry the number of the menu bar there.
 - app: the menu View opens each page and has Refresh. Command W closes the window and leaves Mini Host running.
-- app: Home, Network, "For AI agents", the copy pages and the first window follow light and dark like all other pages.
-- app: Reports opens without a wait. It held up the window for a second or more on a Mac with many programs.
-- dev: a click on Reports writes how long each step takes to the log of this Mac, in milliseconds and without names.
+- app: every page follows light and dark. Settings has Auto, Light and Dark, and a style Glass that lets the desktop through.
+- app: Activity, the page that was Reports, opens without a wait. It held up the window for a second or more on a Mac with many programs.
+- dev: a click on Activity writes how long each step takes to the log of this Mac, in milliseconds and without names.
 - app: the dmg opens a window that shows what to do: drag Mini Host to Applications.
+- app: a sidebar and a toolbar of macOS, with six pages: Overview, Apps, Jobs, Network, Activity and Maintenance.
+- app: Apps lists each app that runs, with its processor, memory, port and folder.
+- app: your machines stand in the sidebar. A new computer waits on Nearby devices until you say if it is yours.
+- app: Settings is a window of its own, in six parts. You choose when the Dock icon shows and what stands in the menu bar panel.
+- app: the click on the menu bar opens a panel with what needs you, your machines and what works the hardest.
+- app: each job shows its own day in its row, under the time chart of all jobs.
+- cli: `minihost apps` tells what runs on this Mac, one row for each app, with its programs, ports, jobs and web addresses. It only looks.
