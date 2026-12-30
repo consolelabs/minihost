@@ -1053,6 +1053,8 @@ What Mini Host knows about one Mac or server of the fleet. Every `minihost fleet
 
 Update: `minihost fleet status` now follows it in Go for the Mini, `build-mini` (Runnerpool Hub), the Air (SSH), and the work gateway (`isolated`, Watchkeeper). [TEST-MATRIX.md](../specs/TEST-MATRIX.md) shows which moves the code has. Every page of the app shows the states (`FleetNode` in Swift). It makes no move of its own, and calls an answer old after 15 minutes, or after three times the time between two reads when that is longer.
 
+`minihost added` follows the same states for the machines of [`sm-add`](#13-add-a-machine-sm-add), without `away` and `isolated`: no Hub says that such a machine sleeps, and one that a rule keeps apart is `refused` with the reason `barred`, without rows.
+
 ### States
 
 | State | Invariant | What the app shows |
@@ -1300,7 +1302,7 @@ The simulator also plays every path of this machine, `sim/explore.py`: with a re
 
 Source: `sim/machines.py`, [OTHER-MACHINES.md](../../app/docs/design/OTHER-MACHINES.md)
 
-One sheet for every kind of machine: a Mac, Linux at home or in the cloud, a NAS. Not in the app yet: a design, no Go or Swift code follows it. First the address, then the app finds out what kind it is, says what it can read there and what it needs. Over SSH that is a key which can run one reading script and nothing else. After Add the machine follows [`sm-node`](#11-node-sm-node), and starts there in `unread`.
+One sheet for every kind of machine: a Mac, Linux at home or in the cloud, a NAS. The command line tool has the part over SSH: `minihost add`, `add ask`, `add check` and `add forget` in `internal/addmachine`. The sheet Add Machine of the app shows that command and checks it, and no code reads a NAS. First the address, then the app finds out what kind it is, says what it can read there and what it needs. Over SSH that is a key which can run one reading script and nothing else. After Add the machine follows [`sm-node`](#11-node-sm-node), and starts there in `unread`.
 
 ### States
 

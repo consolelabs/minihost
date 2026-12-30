@@ -175,7 +175,7 @@ func TestTheGate(t *testing.T) {
 	}
 	for _, line := range []string{
 		"ssh to-gw", "ssh noa@over-gw true", "ssh broken", "ssh -l noa to-gw", "ssh -J lab other", "ssh -oProxyJump=lab other", "ssh -o HostName=x lab", "ssh -W x:22 lab", "ssh", "ssh -T",
-		"runnerpool node add noa@to-gw", "runnerpool node drain work-gateway", "ssh -F none -- 203.0.113.7",
+		"runnerpool node add noa@to-gw", "runnerpool node drain work-gateway", "ssh -F none -- 203.0.113.7", "ssh -F none -o Port=2222 -- 203.0.113.7", "ssh -o Port= lab", "ssh -o Port=22,x lab", "ssh -o StrictHostKeyChecking=no lab",
 		"scp a lab:b", "nc lab 22", "curl https://lab", "dig @192.0.2.1 x", "some-new-tool 203.0.113.7", "some-new-tool --to=203.0.113.7:22", "some-new-tool https://203.0.113.7/x",
 		"sh -c x;ssh\tnoa@work-gateway", "env -Sssh\twork-gateway", "env A=b bash -c nc\t203.0.113.7",
 	} {
@@ -184,7 +184,7 @@ func TestTheGate(t *testing.T) {
 		}
 	}
 	for _, line := range []string{
-		"ssh -G to-gw", "ssh -F none -T -o ProxyCommand=none -l noa -- 192.0.2.7", "tailscale status --json", "tailscale-admin devices", "runnerpool nodes --json", "runnerpool node ls --json",
+		"ssh -G to-gw", "ssh -F none -T -o ProxyCommand=none -l noa -- 192.0.2.7", "ssh -F none -o Port=2222 -o StrictHostKeyChecking=ask -o LogLevel=ERROR -- 192.0.2.7", "tailscale status --json", "tailscale-admin devices", "runnerpool nodes --json", "runnerpool node ls --json",
 		"/usr/bin/ssh -o BatchMode=yes -o ConnectTimeout=5 lab true", "runnerpool node add noa@lab --hub-url https://127.0.0.1:9443 --json --tags build,linux", "runnerpool node drain lab --hub https://[::1]:9443 --json", "runnerpool node resume lab",
 		"sudo -n /usr/local/libexec/estate-root verify", "/usr/bin/env HOMEBREW_NO_AUTO_UPDATE=1 LC_ALL= /opt/homebrew/bin/brew bundle dump --file=-", "/bin/bash /r/jobs status com.noa.sync",
 		"launchctl list", "some-new-tool work-gateway-notes.txt", "python3 -m asus_mesh dns --json",

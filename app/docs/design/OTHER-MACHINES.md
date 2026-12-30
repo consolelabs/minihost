@@ -1,6 +1,6 @@
 # Other machines in Mini Host
 
-Status: drawn, not in the app yet. Read in the documents of each maker on 2026-12-23. Nothing here was tried on a real Linux machine or NAS.
+Status: the command line tool has the part for another Mac and for Linux: `minihost add` and `minihost added`, in `internal/addmachine`. The sheet Add Machine of the app shows the command and checks it. The NAS and Docker are drawn only. The Mac script was tried on a real SSH server of one Mac. The Linux script was tried only with made-up programs, and nothing here ran on a real Linux machine or NAS. The documents of each maker were read on 2026-12-23.
 
 "It only looks" is true by the key itself: over SSH the key can run one reading script and nothing else. A NAS gets a reader that may only read.
 
@@ -83,7 +83,7 @@ The person runs one command in Terminal. The sheet shows it, and the script can 
 ```text
 minihost add noa@garage-box.local
 
-  1. makes a key on this Mac             ~/.ssh/minihost_garage
+  1. makes a key on this Mac             ~/.ssh/minihost_garage-box
   2. puts the script on the other one    ~/.minihost/look.sh
   3. adds one line there                 ~/.ssh/authorized_keys
 
@@ -92,16 +92,20 @@ minihost add noa@garage-box.local
 
 - `command=` makes sshd run the script, whatever the client asks for. `restrict` turns off a terminal, forwarding and `~/.ssh/rc`. sshd starts the command in the home folder, so the path is short.
 - Terminal asks once for the password of that user. Mini Host never sees it.
-- Mini Host connects with this key and no other one (`IdentitiesOnly`). Else ssh could take a key of the person, and that one is not held.
-- Each check also asks for a harmless command that is not the script. Only when the answer is still the one of the script, the key is used. So a machine that ignores `command=` is found at once: the app forgets the key and offers Only up or down.
-- The same command repairs everything. It writes the script and the line again and never adds a second line.
+- Mini Host connects with this key and no other one (`IdentitiesOnly`). Else ssh could take a key of the person, and that one is not held. Only the first connection, in Terminal, uses the usual keys, the agent or the password of the person. No connection reads `~/.ssh/config`.
+- That first connection does all three steps at once, so ssh asks one time. The host key that the person accepts there is kept in a file of our own, and later reads take no other one.
+- Each read, not only a check, asks for a harmless command that is not the script (`echo` with a random word). Only when the answer is still the one of the script, it is used. So a machine that ignores `command=` is found at once: our half of the key is deleted, and the app offers Only up or down. The check does not find a line that has `command=` and has lost `restrict`: such a key can also open a forwarding. Running the command again puts the whole line right.
+- The same command repairs everything. It writes the script and the line again and never adds a second line with its key. It knows its line by the key. A line of the same form with another key stays, because it can belong to another Mac that reads this machine. After `add forget` and a new `add` the old line is such a line, so the command says that it is there.
+- It does not write through a link: when `authorized_keys` or `~/.minihost` is one, it stops and changes nothing.
 - "Also start and stop" comes later, as a second key with a command of its own. The first key never gets more.
 - Cancel, Back and Only up or down delete the half of the key on this Mac. The script and its line stay there, and without the key they do nothing. A key that comes after Cancel, because the command ran late, belongs to no machine: the app deletes it at its next start. Set up again on a machine of the list keeps its key.
 - The key has no passphrase. Whoever takes it from this Mac can read what the script reads, and nothing more.
 
 ### The script
 
-A draft for Linux, not run on a real machine yet. The board AddScript shows this text. The one for a Mac is not written yet.
+The real ones are [look-mac.sh](../../../internal/addmachine/look-mac.sh) and [look-linux.sh](../../../internal/addmachine/look-linux.sh), and `minihost add script --kind mac` or `linux` prints them. Version 1 reads less than the draft: the system, memory, processors, disks, jobs, programs by name (never the words that they were started with) and open ports. Cron lines, log lines and the model of the device are not in it, because no answer of the tool has a place for them yet. The whole answer goes through `mask`, so a long name can become `***` too.
+
+This is the draft for Linux. The board AddScript shows it.
 
 ```sh look.sh
 #!/bin/sh

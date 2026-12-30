@@ -1963,7 +1963,7 @@ transitions:
   - {from: welcome, to: leaving, event: resume}
 ```
 
-How a machine of any kind comes into the app. A design, not in the app yet: [OTHER-MACHINES.md](../app/docs/design/OTHER-MACHINES.md).
+How a machine of any kind comes into the app. `minihost add` has the part over SSH, and the sheet Add Machine of the app shows the command and checks it: [OTHER-MACHINES.md](../app/docs/design/OTHER-MACHINES.md).
 
 ```uml
 id: sm-add

@@ -65,6 +65,16 @@ final class AppsTests: XCTestCase {
         for order in AppsPage.Order.allCases { XCTAssertEqual(AppsPage.sorted(rows, by: order).count, rows.count) }
     }
 
+    /// The Go test of `minihost added` writes this file, so the app reads what the tool really says.
+    func testTheAnswerOfTheToolIsRead() throws {
+        let added: CLIAdded = try read("added-tool.json")
+        XCTAssertEqual(added.machines.map(\.name), ["Noa's MacBook Air", "Osaka"])
+        XCTAssertTrue(added.machines.allSatisfy { (machine: CLIAdded.Machine) in machine.isUp && machine.trouble == nil })
+        XCTAssertEqual(added.machines.map { AddMachine.found($0) }, ["1 app, 1 job, disk 52% full", "1 app, 1 job, disk 38% full"])
+        XCTAssertEqual(added.machines.first?.machine?.cores, 8)
+        XCTAssertEqual(try page(added).machines.count, 3)
+    }
+
     func testAnotherMachineHasItsOwnGroup() throws {
         let page = try page(try read("added.json") as CLIAdded)
         XCTAssertEqual(page.machines.map(\.name), ["Studio mini", "home-hub"])

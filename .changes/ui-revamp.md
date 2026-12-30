@@ -11,3 +11,5 @@
 - app: the click on the menu bar opens a panel with what needs you, your machines and what works the hardest.
 - app: each job shows its own day in its row, under the time chart of all jobs.
 - cli: `minihost apps` tells what runs on this Mac, one row for each app, with its programs, ports, jobs and web addresses. It only looks.
+- cli: `minihost add noa@kitchen-mac` lets this Mac read another Mac or a Linux machine over SSH, with a key that can run one reading script and nothing else. `minihost added` reads them all.
+- app: Add Machine reads another Mac or a Linux machine. You run one command in Terminal, and it shows what that command does before.
