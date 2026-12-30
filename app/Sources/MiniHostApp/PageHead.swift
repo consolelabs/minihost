@@ -19,8 +19,6 @@ struct PageHead<Tools: View>: ViewModifier {
     private func live(_ content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            // The first row does not touch the toolbar, and it still scrolls below it.
-            .safeAreaPadding(.top, 12)
             .toolbar {
                 if let back {
                     ToolbarItem(placement: .navigation) {
@@ -98,19 +96,19 @@ struct TableAndPane<Item, Table: View, Pane: View>: View {
     var body: some View {
         if isSnapshot {
             HStack(alignment: .top, spacing: 0) {
-                table().padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                table().pageWidth().frame(maxHeight: .infinity, alignment: .top)
                 if let picked {
                     Rectangle().fill(MHTheme(scheme).hairline).frame(width: 1)
-                    SnapshotScroll { pane(picked).padding(16) }.frame(width: 270).overlay(alignment: .topTrailing) { PaneClose(close: close).padding(10) }
+                    SnapshotScroll { pane(picked).padding(16) }.frame(width: 252)
                 }
             }
         } else {
             // The space below the toolbar reaches only what stands outside of the inspector.
-            table().padding(.horizontal, 20).padding(.top, 10)
+            table().pageWidth().padding(.top, 8)
                 .inspector(isPresented: Binding<Bool>(get: { picked != nil }, set: { if !$0 { close() } })) {
                     ScrollView { if let picked { pane(picked).padding(16) } }
-                        .overlay(alignment: .topTrailing) { PaneClose(close: close).padding(10) }
-                        .inspectorColumnWidth(min: 240, ideal: 280, max: 420)
+                        .inspectorColumnWidth(min: 240, ideal: 252, max: 420)
+                        .background(PageGround())
                 }
         }
     }

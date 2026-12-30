@@ -90,21 +90,21 @@ struct MachineView: View {
             GroupTitle(title: "Apps", detail: "\(rows.count)")
             InsetGroupCard {
                 ForEach(rows.prefix(5)) { (row: AppRow) in
-                    if row.id != rows.first?.id { RowLine(leading: 48) }
+                    if row.id != rows.first?.id { RowLine(leading: 50) }
                     Button { show(row) } label: {
                         HStack(spacing: 12) {
-                            AppSign(app: row.app, size: 24)
+                            AppSign(app: row.app, size: 26)
                             Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1).lineLimit(1)
                             Spacer(minLength: 8)
                             StatusPill(text: row.word, tone: row.tone.pill)
                         }
-                        .padding(.horizontal, 12).frame(height: 40).contentShape(Rectangle())
+                        .padding(.horizontal, 12).frame(height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).accessibilityLabel(row.spoken)
                 }
                 if rows.count > 5 {
-                    RowLine(leading: 48)
-                    ShowMoreRow(title: "Show all \(rows.count)", inset: 36) { apps.look.byMachine = true; store.selectedSection = .apps }
+                    RowLine(leading: 50)
+                    ShowMoreRow(title: "Show all \(rows.count)", inset: 38) { apps.look.byMachine = true; store.selectedSection = .apps }
                 }
             }
         }

@@ -32,13 +32,13 @@ struct BackupsPart: View {
         InsetGroupCard {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(card.title).font(.system(size: 14.5)).foregroundStyle(t.ink1)
-                    Text(card.words).font(.system(size: 12)).foregroundStyle(t.ink3)
+                    Text(card.title).font(.system(size: 13)).foregroundStyle(t.ink1)
+                    Text(card.words).font(.system(size: 11.5)).foregroundStyle(t.ink3)
                 }
                 .monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SecondaryActionButton(title: card.button, primary: true) { showsSteps = true }
+                SecondaryActionButton(title: card.button) { showsSteps = true }
             }
             .padding(12)
         }
@@ -73,7 +73,7 @@ struct BackupsPart: View {
 
     private func rowView(_ row: CopyRows.Row, _ t: MHTheme) -> some View {
         line(HStack(spacing: 10) {
-            DeviceView(row.machine.sign, fit: 44, 34).opacity(t.strength(row.machine.isPale ? 0.5 : 1)).frame(width: 46, height: 36)
+            DeviceView(row.machine.sign, fit: 30, 24).opacity(t.strength(row.machine.isPale ? 0.5 : 1)).frame(width: 30, height: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.machine.name).font(.system(size: 13)).foregroundStyle(row.machine.isPale ? t.ink3 : t.ink1).lineLimit(2)
                 if let state = row.state {
@@ -85,7 +85,7 @@ struct BackupsPart: View {
             }
         }, row.cells.map { (cell: CopyRows.Cell) in cellView(cell, t) })
             .padding(.vertical, 6)
-            .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 1) }
+            .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 0.5) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(row.spoken)
     }

@@ -13,3 +13,5 @@
 - cli: `minihost apps` tells what runs on this Mac, one row for each app, with its programs, ports, jobs and web addresses. It only looks.
 - cli: `minihost add noa@kitchen-mac` lets this Mac read another Mac or a Linux machine over SSH, with a key that can run one reading script and nothing else. `minihost added` reads them all.
 - app: Add Machine reads another Mac or a Linux machine. You run one command in Terminal, and it shows what that command does before.
+- app: Settings stands at the bottom of the sidebar. The first screen can be seen again from Settings or the menu Help, and nothing is reset.
+- app: buttons, switches and the title bar look like those of the macOS that runs, not like those of macOS 14.

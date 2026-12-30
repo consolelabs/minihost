@@ -96,8 +96,12 @@ public struct UseReport: Equatable, Sendable {
                 page.groups.append(group)
             }
         }
+        // First what has numbers, then what nobody measures, and last why there is a gap.
+        func place(_ group: Group) -> Int { group.title == gap ? 2 : group.chart == nil && !group.rows.isEmpty && group.rows.allSatisfy { $0.bar == .notMeasured } ? 1 : 0 }
+        page.groups = (0 ... 2).flatMap { at in page.groups.filter { place($0) == at } }
         return page
     }
+    private static let gap = "Why there is a gap"
     /// Nil when samples come. A state of the page that has a line of its own is more important.
     private static func measuring(_ sampling: UseSampling) -> Line? {
         if !sampling.isOn { return Line(lead: "Mini Host does not measure now.", text: "Turn on \"\(MeasuredUse.title)\" in Settings.") }
@@ -131,7 +135,7 @@ public struct UseReport: Equatable, Sendable {
             groups = [Group(title: "Through the router", rows: [router]), Group(title: "Who used the most", detail: "\(day.mac), \(Self.together)", rows: rows(day, net, "Network data", most: 4))]
             if isShort {
                 let holes = day.holes
-                if !holes.isEmpty { groups.append(Group(title: "Why there is a gap", detail: holes.count == 1 ? "1 time" : "\(holes.count) times", rows: Array(holes.prefix(5)))) }
+                if !holes.isEmpty { groups.append(Group(title: Self.gap, detail: holes.count == 1 ? "1 time" : "\(holes.count) times", rows: Array(holes.prefix(5)))) }
             }
         case .network:
             let isTooLittle = day.total(net)?.used == 0 && (percent ?? 0) < 1
@@ -314,7 +318,7 @@ struct UseDay {
     /// The proper name when the catalog knows the program, else its own.
     func title(_ program: Thing) -> String { title(program.name) }
     func title(_ name: String) -> String { Self.title(name, catalog) }
-    static func title(_ name: String, _ catalog: SignCatalog) -> String { let own = clean(name); return catalog.title(ofProgram: own) ?? own }
+    static func title(_ name: String, _ catalog: SignCatalog) -> String { let own = clean(name); return catalog.title(ofProgram: own) ?? HumanNaming.programTitle(own) }
     /// The programs that used the least have no box of their own. They stand in one list, each with its name and its number.
     func others(_ counter: String, of span: String) -> [(String, Double)] {
         let all: [JSONValue]

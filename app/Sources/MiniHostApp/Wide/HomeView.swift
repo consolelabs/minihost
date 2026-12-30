@@ -127,7 +127,7 @@ struct HomeView: View {
         content()
             .font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 6).frame(minHeight: 28)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.cardBG))
+            .cardGround(12)
     }
 
     private func progress(_ part: Double, _ t: MHTheme) -> some View {
@@ -271,7 +271,7 @@ struct HomeView: View {
             GroupTitle(title: "Also at home")
             InsetGroupCard {
                 ForEach(page.also) { (row: HomeAlso) in
-                    if row.id != page.also.first?.id { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 68) }
+                    if row.id != page.also.first?.id { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 54) }
                     alsoRow(row, isPicked: things.homeLook.picked.map { (id: String) in row.holds.contains(id) } ?? false, t)
                 }
             }
@@ -283,9 +283,9 @@ struct HomeView: View {
         let open: () -> Void = { things.homeLook = row.look(things.homeLook.mode) }
         let words = HStack(spacing: 0) {
             Group {
-                if let sign = row.sign { DeviceView(sign, fit: 44, 30) } else { Image(systemName: row.hasMachines ? "square.on.square" : "tv.and.hifispeaker.fill").font(.system(size: 15)).foregroundStyle(t.ink3) }
+                if let sign = row.sign { DeviceView(sign, fit: 30, 24) } else { Image(systemName: row.hasMachines ? "square.on.square" : "tv.and.hifispeaker.fill").font(.system(size: 15)).foregroundStyle(t.ink3) }
             }
-            .opacity(MHTheme(scheme).strength(row.isOld ? 0.5 : 1)).frame(width: 44, height: 34).padding(.trailing, 12).accessibilityHidden(true)
+            .opacity(MHTheme(scheme).strength(row.isOld ? 0.5 : 1)).frame(width: 30, height: 34).padding(.trailing, 12).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.title).font(.system(size: 13)).foregroundStyle(t.ink1)
                 if !row.detail.isEmpty { Text(row.detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }
@@ -315,7 +315,7 @@ struct HomeView: View {
                     GroupTitle(title: group.title, detail: group.detail)
                     InsetGroupCard {
                         ForEach(group.items) { (item: HomeItem) in
-                            if item.id != group.items.first?.id { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 68) }
+                            if item.id != group.items.first?.id { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 54) }
                             row(item, link: group.link(item), isNarrow: page.panel != nil, t)
                         }
                     }
@@ -328,7 +328,7 @@ struct HomeView: View {
         let isPicked = things.homeLook.picked == item.id
         return Button { pick(item.id) } label: {
             HStack(spacing: 0) {
-                DeviceView(item.sign, fit: 44, 34).opacity(MHTheme(scheme).strength(item.opacity)).frame(width: 44, height: 34).padding(.trailing, 12)
+                DeviceView(item.sign, fit: 30, 24).opacity(MHTheme(scheme).strength(item.opacity)).frame(width: 30, height: 34).padding(.trailing, 12)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name).font(.system(size: 13)).foregroundStyle(t.ink1)
                     if !item.detail.isEmpty { Text(item.detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }

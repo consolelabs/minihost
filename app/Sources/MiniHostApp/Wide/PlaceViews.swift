@@ -86,11 +86,11 @@ struct PanelAbout: View {
             PanelTitle(title: "About")
             PanelCard {
                 ForEach(lines, id: \.name) { (line: HomePanel.Line) in
-                    if line.name != lines.first?.name { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 12) }
+                    if line.name != lines.first?.name { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 12) }
                     PanelFact(line: line).padding(.horizontal, 12).padding(.vertical, 9)
                 }
                 if let place {
-                    if !lines.isEmpty { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 12) }
+                    if !lines.isEmpty { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 12) }
                     HStack(spacing: 10) {
                         Text("Place").foregroundStyle(t.ink3)
                         Spacer(minLength: 0)

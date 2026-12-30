@@ -161,7 +161,7 @@ struct HomePartView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func line(_ t: MHTheme, _ leading: CGFloat) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, leading) }
+    private func line(_ t: MHTheme, _ leading: CGFloat) -> some View { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, leading) }
 
     private func service(_ app: HomeApp, _ t: MHTheme) -> some View {
         HStack(spacing: 10) {

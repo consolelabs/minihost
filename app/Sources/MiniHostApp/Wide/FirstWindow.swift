@@ -1,9 +1,11 @@
 import MiniHostCore
 import SwiftUI
 
-/// Board WideFirst: the window before Look Around was pressed once. After that it never comes back. One sentence, one button: a copy file opens with a double click.
+/// Board WideFirst: the window before Look Around was pressed once. After that it comes back only when somebody asks for it in Settings or in the menu Help, and then it changes nothing. One sentence, one button: a copy file opens with a double click.
 struct FirstWindow: View {
     let look: () -> Void
+    /// Shown again: the button only closes it.
+    var isAgain = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -21,7 +23,7 @@ struct FirstWindow: View {
                 .font(.system(size: 14)).lineSpacing(4).foregroundStyle(t.ink2)
                 .frame(maxWidth: 430).padding(.top, 2).padding(.bottom, 22)
             button(t)
-            Text(FirstWords.note)
+            Text(isAgain ? FirstWords.again : FirstWords.note)
                 .font(.system(size: 12)).foregroundStyle(t.ink3)
                 .frame(minHeight: 16).padding(.top, 16)
         }
@@ -32,7 +34,7 @@ struct FirstWindow: View {
 
     private func button(_ t: MHTheme) -> some View {
         Button(action: look) {
-            Text(FirstWords.button)
+            Text(isAgain ? FirstWords.done : FirstWords.button)
                 .font(.system(size: 14)).foregroundStyle(Color.white)
                 .padding(.horizontal, 22).frame(height: 36)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.accentFill))
@@ -53,6 +55,7 @@ struct WideWindow: View {
             .background(WindowFinder())
             .onOpenURL { (url: URL) in copy.open(url) }
             // No row of the sidebar opens it, so it goes away when another page is asked for.
+            .onChange(of: store.sidebarRow) { store.showsFirstAgain = false }
             .onChange(of: store.selectedSection) { copy.close() }
     }
 
@@ -61,6 +64,8 @@ struct WideWindow: View {
             NavigationStack { CopyPage(copy: copy, place: place).background(PageGround()) }
         } else if store.isBeforeFirstLook {
             FirstWindow(look: { store.lookAroundFirst() })
+        } else if store.showsFirstAgain {
+            FirstWindow(look: { store.showsFirstAgain = false }, isAgain: true).onExitCommand { store.showsFirstAgain = false }.navigationTitle("")
         } else {
             MainWindowView(store: store, copy: copy)
         }
@@ -78,6 +83,13 @@ extension HostStore {
     /// Who had the app before keeps the reads of before, so that a failed job is still told. The home waits for Look Around there too.
     func startAtLaunch() {
         if isBeforeFirstLook, !wasUsedBefore { things.start() } else { start() }
+    }
+
+    /// The first screen once more. What is set up and what was told stays.
+    func showFirstAgain() {
+        guard !isBeforeFirstLook else { return wantsWindow = true }
+        CopyStore.shared.close()
+        (showsFirstAgain, wantsWindow) = (true, true)
     }
 
     func lookAroundFirst() {

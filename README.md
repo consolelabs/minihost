@@ -52,7 +52,7 @@ When a job fails, the menu bar and its page say three things:
 - **Who is on it:** an agent or a script can write that with `minihost follow`. A good run takes the note away.
 - **How to fix it:** a button to the right place in System Settings, a command to copy, or a ready question for your agent.
 
-![Jobs in Mini Host: a failed build check on top, then jobs with the logos of GitHub, Chatwoot and others](docs/images/jobs.png)
+![Jobs in Mini Host: the runs of the whole day in one chart, then each job with its own day, one of them failed](docs/images/jobs.png)
 
 ### Change this Mac
 

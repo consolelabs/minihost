@@ -94,7 +94,7 @@ struct NetworkWide: View {
     }
 
     /// It starts where the words of a row start.
-    private var line: some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 68) }
+    private var line: some View { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 52) }
 
     private func groupView(_ group: NetGroup) -> some View {
         let isOpen = opened.contains(group.id), rows = isOpen ? group.rows + group.more : group.rows

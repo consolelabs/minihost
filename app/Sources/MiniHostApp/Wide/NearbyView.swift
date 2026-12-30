@@ -111,7 +111,7 @@ struct NearbyView: View {
     private func card<Item: Identifiable>(_ items: [Item], @ViewBuilder row: @escaping (Item) -> some View) -> some View {
         InsetGroupCard {
             ForEach(items) { (item: Item) in
-                if item.id != items.first?.id { RowLine(leading: 68) }
+                if item.id != items.first?.id { RowLine(leading: 54) }
                 row(item)
             }
         }
@@ -119,7 +119,7 @@ struct NearbyView: View {
 
     private func row(_ sign: DeviceShape.Sign, _ name: String, _ detail: String, _ t: MHTheme, @ViewBuilder buttons: () -> some View) -> some View {
         HStack(spacing: 12) {
-            DeviceView(sign, fit: 44, 30).frame(width: 44, height: 34).accessibilityHidden(true)
+            DeviceView(sign, fit: 30, 24).frame(width: 30, height: 34).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(.system(size: 13)).foregroundStyle(t.ink1)
                 if !detail.isEmpty { Text(detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }

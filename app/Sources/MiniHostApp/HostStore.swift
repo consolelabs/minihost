@@ -31,6 +31,8 @@ final class HostStore: ObservableObject {
 
     /// The app was opened, and the window is not there yet.
     @Published var wantsWindow = false
+    /// The first screen, asked for again.
+    @Published var showsFirstAgain = false
     @Published var isRefreshing = false
     @Published var isRunningSpeedTest = false
     @Published var isScanningLoginItems = false

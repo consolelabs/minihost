@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class ReportsPick: ObservableObject {
     static let shared = ReportsPick()
-    @Published var span = UseReport.Span.day
+    @Published var span = UseReport.Span.week
     /// Only for a picture: what was read, and when it is seen.
     var drawn: (home: ThingsHome, now: Date)?
 }
@@ -66,12 +66,12 @@ struct ReportsView: View {
         }
     }
     private func card(_ verdict: UseReport.Line) -> some View {
-        InsetGroupCard {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verdict.lead).font(.system(size: 14.5)).foregroundStyle(MHTheme(scheme).ink1)
-                Text(verdict.text).font(.system(size: 12)).foregroundStyle(MHTheme(scheme).ink3)
+        Group {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verdict.lead).font(.system(size: 15, weight: .semibold)).foregroundStyle(MHTheme(scheme).ink1)
+                Text(verdict.text).font(.system(size: 13)).foregroundStyle(MHTheme(scheme).ink2)
             }
-            .padding(12).frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+            .padding(.horizontal, 4).frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
         }
     }
     @ViewBuilder // The board CliMissing.

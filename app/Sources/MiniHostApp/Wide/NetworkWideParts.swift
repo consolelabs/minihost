@@ -22,7 +22,7 @@ struct NetRowView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            sign.opacity(t.strength(row.isPale ? 0.5 : 1)).frame(width: 46, height: 36).accessibilityHidden(true)
+            sign.opacity(t.strength(row.isPale ? 0.5 : 1)).frame(width: 30, height: 36).accessibilityHidden(true)
             words
             if let button { SecondaryActionButton(title: button.title, disabled: button.isOff, action: button.action).accessibilityLabel("\(button.title), \(row.title)") }
             if let more { SecondaryActionButton(title: more.title, disabled: more.isOff, action: more.action).accessibilityLabel("\(more.title), \(row.title)") }
@@ -58,18 +58,20 @@ struct NetRowView: View {
     @ViewBuilder private var sign: some View {
         switch row.sign {
         case .none: Color.clear // it keeps the words in the column of the other rows
-        case .internet: Image(systemName: "globe").font(.system(size: 20)).foregroundStyle(t.ink3)
-        case .ports: Image(systemName: "list.bullet").font(.system(size: 18)).foregroundStyle(t.ink3)
-        case .routes: Image(systemName: "link").font(.system(size: 18)).foregroundStyle(t.ink3)
-        case .more: Image(systemName: "point.3.connected.trianglepath.dotted").font(.system(size: 18)).foregroundStyle(t.ink3)
-        case .port(let program): SignTile(sign: Signs.catalog.sign(ofProgram: program), size: 28) { SquircleIcon(symbol: "network", colors: t.sectionGradient(.network), size: 28) }
-        case .device(let kind): DeviceView(kind, fit: 44, 34)
+        case .internet: tile("globe", 0x2F7DE1)
+        case .ports: tile("list.bullet", 0x7C828C)
+        case .routes: tile("link", 0x8A63D2)
+        case .more: tile("point.3.connected.trianglepath.dotted", 0x2E9E77)
+        case .port(let program): SignTile(sign: Signs.catalog.sign(ofProgram: program), size: 26) { SquircleIcon(symbol: "network", colors: t.sectionGradient(.network), size: 26) }
+        case .device(let kind): DeviceView(kind, fit: 30, 24)
         case .ring(let days, let part, let isLow): ring(days, part, isLow ? t.warnDot : t.okDot)
         case .unknown:
             Text("?").font(.system(size: 15)).foregroundStyle(t.ink3).frame(width: 24, height: 24)
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(t.ink4, style: StrokeStyle(lineWidth: 1.3, dash: [4, 3])))
         }
     }
+
+    private func tile(_ symbol: String, _ color: UInt32) -> some View { SquircleIcon(symbol: symbol, colors: [MHTheme.hex(color), MHTheme.hex(color)], size: 26) }
 
     private func ring(_ days: Int?, _ part: Double, _ color: Color) -> some View {
         ZStack {

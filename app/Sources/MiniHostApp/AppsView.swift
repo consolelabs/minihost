@@ -9,7 +9,7 @@ struct AppsView: View {
     @ObservedObject var apps: AppsStore
     @Environment(\.colorScheme) private var scheme
 
-    private static let cpu: CGFloat = 54, memory: CGFloat = 66, port: CGFloat = 96, fullStatus: CGFloat = 132
+    private static let cpu: CGFloat = 40, memory: CGFloat = 56, port: CGFloat = 98, status: CGFloat = 112
 
     var body: some View {
         let t = MHTheme(scheme), page = store.appsPage, look = apps.look
@@ -19,7 +19,9 @@ struct AppsView: View {
             TableAndPane(picked: picked, close: { apps.look.picked = nil }) {
                 ScrollViewReader { (scroll: ScrollViewProxy) in
                     VStack(alignment: .leading, spacing: 10) {
-                        trouble
+                        if let error = apps.error {
+                            NoticeLine(tone: .warn, symbol: "exclamationmark.triangle", lead: apps.report == nil ? "Mini Host could not read what runs here." : "Mini Host could not look again.", text: error.message, button: "Try Again", isBusy: apps.isReading) { apps.read() }
+                        }
                         if page.rows.isEmpty { empty(t) } else {
                             HStack {
                                 Tabs(tabs: [(tab: false, title: "All \(page.rows.count)"), (tab: true, title: page.needLook.isEmpty ? "Needs a look" : "Needs a look \(page.needLook.count)")], picked: look.onlyNeedLook) { (only: Bool) in apps.look.onlyNeedLook = only }
@@ -27,7 +29,16 @@ struct AppsView: View {
                                 if page.machines.count > 1 { Tabs(tabs: [(tab: false, title: "By app"), (tab: true, title: "By machine")], picked: look.byMachine) { (by: Bool) in apps.look.byMachine = by } }
                             }
                             heads(t)
-                            SnapshotScroll { list(shown, page, t).padding(.bottom, 20) }
+                            SnapshotScroll {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    list(shown, page, t)
+                                    // Nothing is wrong and nobody can press anything, so it stands below what was seen.
+                                    if apps.error == nil, let gap = apps.report?.gaps?.first {
+                                        Text("Not everything was seen. \(gap.what.prefix(1).uppercased() + gap.what.dropFirst()): \(gap.why)").font(.system(size: 11.5)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+                                    }
+                                }
+                                .padding(.bottom, 20)
+                            }
                                 .arrowKeyList { (direction: MoveCommandDirection) in
                                     guard let step = direction.step, let next = ArrowKeys.next(in: order(shown, page).map(\.id), from: look.picked, by: step) else { return }
                                     apps.look.picked = next
@@ -43,6 +54,7 @@ struct AppsView: View {
         }
         .pageHead(AppSection.apps.title, subtitle(page), search: $store.search) {
             HeadButton(symbol: "arrow.clockwise", label: apps.isReading ? "Refreshing" : "Refresh", isOff: apps.isReading) { store.pageRefresh()?.run() }
+            HeadButton(symbol: "sidebar.right", label: picked == nil ? "Show Details" : "Hide Details", isOff: picked == nil && shown.isEmpty) { apps.look.picked = picked == nil ? order(shown, page).first?.id : nil }
         }
     }
 
@@ -65,14 +77,14 @@ struct AppsView: View {
         if apps.error == nil, apps.report == nil {
             InsetGroupCard {
                 ForEach(0 ..< 6, id: \.self) { (at: Int) in
-                    if at > 0 { RowLine(leading: 48) }
+                    if at > 0 { RowLine(leading: 50) }
                     HStack(spacing: 12) {
-                        RoundedRectangle(cornerRadius: 6).fill(t.subtleBG).frame(width: 24, height: 24)
+                        RoundedRectangle(cornerRadius: 6).fill(t.subtleBG).frame(width: 26, height: 26)
                         RoundedRectangle(cornerRadius: 4).fill(t.subtleBG).frame(width: CGFloat(90 + at * 37 % 90), height: 10)
                         Spacer()
                         RoundedRectangle(cornerRadius: 4).fill(t.subtleBG).frame(width: 150, height: 10)
                     }
-                    .padding(.horizontal, 12).frame(height: 40)
+                    .padding(.horizontal, 12).frame(height: 42)
                 }
             }
             .accessibilityElement(children: .ignore).accessibilityLabel("Reading what runs on this Mac")
@@ -84,31 +96,22 @@ struct AppsView: View {
 
     // MARK: - table
 
-    /// Beside the pane there is room for the lamp alone, and the pane says the word.
-    private var hasPane: Bool { apps.look.picked != nil }
-    private var status: CGFloat { hasPane ? 10 : Self.fullStatus }
-
-    @ViewBuilder
-    private func lamp(_ text: String, _ tone: AppRow.Tone, _ t: MHTheme) -> some View {
-        if hasPane { Circle().fill(t.dot(tone.pill)).frame(width: 7, height: 7) } else { StatusPill(text: text, tone: tone.pill) }
-    }
-
     private func heads(_ t: MHTheme) -> some View {
-        HStack(spacing: 10) {
-            head("Name", .name, t).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 60)
-            head(hasPane ? "" : "Status", .status, t).frame(width: status, alignment: .leading)
+        HStack(spacing: 8) {
+            head("Name", .name, t).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 66)
+            head("Status", .status, t).frame(width: Self.status, alignment: .leading)
             head("CPU", .cpu, t).frame(width: Self.cpu, alignment: .trailing)
             head("Memory", .memory, t).frame(width: Self.memory, alignment: .trailing)
             head("Port", .port, t).frame(width: Self.port, alignment: .leading)
         }
-        .padding(.trailing, 12)
+        .padding(.trailing, 8)
     }
 
     private func head(_ title: String, _ order: AppsPage.Order, _ t: MHTheme) -> some View {
         let isOn = apps.look.order == order
         return Button { apps.look.sort(order) } label: {
             HStack(spacing: 3) {
-                Text(title)
+                Text(title).lineLimit(1).fixedSize()
                 if isOn { Image(systemName: apps.look.isUp ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .bold)) }
             }
             .font(.system(size: 11.5, weight: isOn ? .semibold : .regular)).foregroundStyle(isOn ? t.ink2 : t.ink3).contentShape(Rectangle())
@@ -129,10 +132,9 @@ struct AppsView: View {
             ForEach(groups(rows, page), id: \.id) { (group: (id: String, name: String, rows: [AppRow])) in
                 VStack(alignment: .leading, spacing: 7) {
                     if !group.name.isEmpty { GroupTitle(title: group.name, detail: HomeWords.many(group.rows.count, "app", "apps")) }
-                    InsetGroupCard {
-                        ForEach(group.rows) { (row: AppRow) in
-                            if row.id != group.rows.first?.id { RowLine(leading: 60) }
-                            line(row, showsMachine: group.name.isEmpty && page.machines.count > 1, t).id(row.id)
+                    VStack(spacing: 0) {
+                        ForEach(Array(group.rows.enumerated()), id: \.element.id) { (at: Int, row: AppRow) in
+                            line(row, showsMachine: group.name.isEmpty && row.machine != Thing.thisMac, isEven: at % 2 == 1, t).id(row.id)
                             if apps.look.opened.contains(row.id) { ForEach(row.children) { (child: AppRow.Child) in below(child, row, t) } }
                         }
                     }
@@ -148,52 +150,54 @@ struct AppsView: View {
         }
     }
 
-    private func line(_ row: AppRow, showsMachine: Bool, _ t: MHTheme) -> some View {
+    private func line(_ row: AppRow, showsMachine: Bool, isEven: Bool, _ t: MHTheme) -> some View {
         let isPicked = apps.look.picked == row.id, isOpen = apps.look.opened.contains(row.id), pick = { () -> Void in apps.look.picked = isPicked ? nil : row.id }
-        return HStack(spacing: 10) {
+        // On the colour of the selection every word is white, as in a list of macOS.
+        let ink = isPicked ? Color.white : t.ink1, soft = isPicked ? Color.white.opacity(0.85) : t.ink2, quiet = isPicked ? Color.white.opacity(0.75) : t.ink3
+        return HStack(spacing: 8) {
             Button { apps.look.opened.formSymmetricDifference([row.id]) } label: {
-                Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(t.ink3).frame(width: 16, height: 28).contentShape(Rectangle())
+                Image(systemName: isOpen ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(quiet).frame(width: 16, height: 28).contentShape(Rectangle())
             }
             .buttonStyle(.plain).opacity(row.children.isEmpty ? 0 : 1).disabled(row.children.isEmpty).accessibilityLabel(isOpen ? "Hide the parts of \(row.name)" : "Show the parts of \(row.name)")
-            AppSign(app: row.app, size: 24)
+            AppSign(app: row.app, size: 26)
             VStack(alignment: .leading, spacing: 0) {
-                Text(row.name).foregroundStyle(t.ink1)
-                if showsMachine { Text(row.machineName).font(.system(size: 11)).foregroundStyle(t.ink3) }
+                Text(row.name).font(.system(size: 13)).foregroundStyle(ink)
+                if showsMachine { Text(row.machineName).font(.system(size: 11)).foregroundStyle(quiet) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            lamp(row.word, row.tone, t).frame(width: status, alignment: .leading)
+            StatusPill(text: row.word, tone: row.tone.pill, ink: isPicked ? .white : nil, isTight: true).frame(width: Self.status, alignment: .leading)
             Text(row.cpu).frame(width: Self.cpu, alignment: .trailing)
             Text(row.memory).frame(width: Self.memory, alignment: .trailing)
             HStack(spacing: 5) {
                 if let port = row.port {
                     Text(String(port.port))
-                    Text(port.isAtHome ? "Home" : "Local").font(.system(size: 10.5)).foregroundStyle(t.ink3).padding(.horizontal, 5).padding(.vertical, 1).background(RoundedRectangle(cornerRadius: 4).fill(t.subtleBG))
+                    Text(port.isAtHome ? "Home" : "Local").font(.system(size: 10.5)).foregroundStyle(quiet).padding(.horizontal, 5).padding(.vertical, 1).background(RoundedRectangle(cornerRadius: 4).fill(isPicked ? Color.white.opacity(0.2) : t.subtleBG))
                 }
             }
             .frame(width: Self.port, alignment: .leading)
         }
-        .font(.system(size: 12.5)).monospacedDigit().foregroundStyle(t.ink2).lineLimit(1)
-        .padding(.leading, 8).padding(.trailing, 12).frame(minHeight: 40)
-        .background { if isPicked { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.subtleBG).padding(.horizontal, 4).padding(.vertical, 2) } }
+        .font(.system(size: 12)).monospacedDigit().foregroundStyle(soft).lineLimit(1)
+        .padding(.leading, 8).padding(.trailing, 8).frame(minHeight: 42)
+        .background { if isPicked || isEven { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isPicked ? t.accentFill : t.zebraBG) } }
         .arrowKeyRow(isSelected: isPicked, radius: 8, select: pick)
         .spokenButton(row.spoken, isSelected: isPicked, press: pick)
     }
 
     private func below(_ child: AppRow.Child, _ row: AppRow, _ t: MHTheme) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: child.kind == .program ? "terminal" : child.kind == .site ? "globe" : "clock").font(.system(size: 10)).foregroundStyle(t.ink4).frame(width: 16).accessibilityHidden(true)
             if case .job(let id) = child.kind {
                 Button { store.jumpToJob(id) } label: { Text(child.name).foregroundStyle(t.accentInk) }.buttonStyle(.plain).help("Open the job").frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text(child.name).foregroundStyle(t.ink2).frame(maxWidth: .infinity, alignment: .leading)
             }
-            Group { if let tone = child.tone { lamp(child.word, tone, t) } }.frame(width: status, alignment: .leading)
+            Group { if let tone = child.tone { StatusPill(text: child.word, tone: tone.pill, isTight: true) } }.frame(width: Self.status, alignment: .leading)
             Text(child.cpu ?? "").frame(width: Self.cpu, alignment: .trailing)
             Text(child.memory ?? "").frame(width: Self.memory, alignment: .trailing)
             Color.clear.frame(width: Self.port, height: 1)
         }
         .font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1)
-        .padding(.leading, 44).padding(.trailing, 12).frame(height: 28)
+        .padding(.leading, 40).padding(.trailing, 8).frame(height: 27)
     }
 }
 

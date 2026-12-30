@@ -5,12 +5,14 @@ import SwiftUI
 struct Tabs<Tab: Hashable>: View {
     let tabs: [(tab: Tab, title: String)]
     let picked: Tab
+    /// In the toolbar macOS draws them, as all that stands there.
+    var isInToolbar = false
     let pick: (Tab) -> Void
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
-        if isSnapshot { drawn } else {
+        if isSnapshot || !isInToolbar { drawn } else {
             Picker("View", selection: Binding<Tab>(get: { picked }, set: { pick($0) })) {
                 ForEach(tabs, id: \.tab) { (one: (tab: Tab, title: String)) in Text(one.title).tag(one.tab) }
             }
@@ -24,9 +26,9 @@ struct Tabs<Tab: Hashable>: View {
             ForEach(tabs, id: \.tab) { tab, title in
                 let isOn = tab == picked
                 Button { pick(tab) } label: {
-                    Text(title).font(.system(size: 11.5, weight: .medium)).monospacedDigit()
-                        .foregroundStyle(isOn ? t.ink1 : t.ink2)
-                        .padding(.horizontal, 12).frame(height: 23)
+                    Text(title).font(.system(size: 12, weight: isOn ? .medium : .regular)).monospacedDigit()
+                        .foregroundStyle(t.ink1)
+                        .padding(.horizontal, 11).frame(height: 22)
                         .background {
                             if isOn { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(t.pickedBG).shadow(color: .black.opacity(0.16), radius: 1, y: 0.5) }
                         }
@@ -76,7 +78,7 @@ struct SearchField: View {
     }
 }
 
-/// A row in a card, 36 points high. The picked one is gray, with a small gap to the card and round corners.
+/// A row in a card, 44 points high. The picked one has the colour of a selection, with round corners.
 struct ListRow<Content: View>: View {
     var isPicked = false
     @ViewBuilder let content: () -> Content
@@ -86,9 +88,9 @@ struct ListRow<Content: View>: View {
         HStack(spacing: 10, content: content)
             .font(.system(size: 13)).lineLimit(1)
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background {
-                if isPicked { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(MHTheme(scheme).subtleBG).padding(.horizontal, 4).padding(.vertical, 3) }
+                if isPicked { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(MHTheme(scheme).selectedBG).padding(.horizontal, 3).padding(.vertical, 2) }
             }
             .contentShape(Rectangle())
     }
@@ -118,7 +120,13 @@ struct ShowMoreRow: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Button(action: action) { ListRow { Text(title).foregroundStyle(MHTheme(scheme).accentInk).padding(.leading, inset) } }.buttonStyle(.plain)
+        Button(action: action) {
+            ListRow {
+                Text(title).foregroundStyle(MHTheme(scheme).ink1).padding(.leading, inset)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(MHTheme(scheme).ink3)
+            }
+        }.buttonStyle(.plain)
     }
 }
 
@@ -138,12 +146,10 @@ struct PaneCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 13) {
             VStack(alignment: .leading, spacing: sign == nil ? 2 : 8) {
                 if let sign {
-                    HStack(spacing: 12) {
-                        SignTile(sign: sign, size: 52, isFlat: true) { EmptyView() }
-                        VStack(alignment: .leading, spacing: 2) {
-                            name(t)
-                            StatusPill(text: state, tone: tone)
-                        }
+                    VStack(alignment: .leading, spacing: 4) {
+                        SignTile(sign: sign, size: 44, isFlat: true) { SquircleIcon(symbol: "clock.fill", colors: t.sectionGradient(.setup), size: 44) }.padding(.bottom, 6)
+                        name(t)
+                        StatusPill(text: state, tone: tone)
                     }
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -156,9 +162,7 @@ struct PaneCard<Content: View>: View {
             }
             content()
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(t.cardBG))
     }
 
     private func name(_ t: MHTheme) -> some View {
@@ -219,7 +223,7 @@ struct FactLine<Value: View>: View {
         }
         .font(.system(size: 12))
         .padding(.vertical, 6.5)
-        .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 0.5) }
         .accessibilityElement(children: .combine)
     }
 }

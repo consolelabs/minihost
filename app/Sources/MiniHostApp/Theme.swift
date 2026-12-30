@@ -39,36 +39,42 @@ struct MHTheme {
               opacity: alpha)
     }
 
-    var windowBG: Color { isDark ? Self.hex(0x1B1B1D) : .white }
-    var canvasBG: Color { isDark ? Self.hex(0x1B1B1D) : .white }
+    var windowBG: Color { isDark ? Self.hex(0x1E1E20) : .white }
+    var canvasBG: Color { isDark ? Self.hex(0x1E1E20) : .white }
     /// The style Glass lets the desktop through. `Look` sets it.
     nonisolated(unsafe) static var isGlass = false
-    var surfaceBG: Color { isDark ? Self.hex(0x262628) : Self.hex(0xF7F7F7) }
+    var surfaceBG: Color { isDark ? Self.hex(0x29292B) : Self.hex(0xF6F6F6) }
     var glassCard: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0xFFFFFF, alpha: 0.58) }
     // In a picture nothing stands behind the window, so its glass is a pale colour of a desktop.
     var glassGround: LinearGradient { LinearGradient(colors: isDark ? [Self.hex(0x26303B), Self.hex(0x22322F)] : [Self.hex(0xDCE8F0), Self.hex(0xD9E6DF)], startPoint: .topLeading, endPoint: .bottomTrailing) }
     var glassSidebar: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.05) : Self.hex(0xFFFFFF, alpha: 0.42) }
     var surface2BG: Color { isDark ? Self.hex(0x202022) : Self.hex(0xFBFBFB) }
-    var sidebarBG: Color { isDark ? Self.hex(0x232325) : Self.hex(0xFAFAF9) }
-    var raisedBG: Color { isDark ? Self.hex(0x2C2C2F) : Self.hex(0xFDFDFD) }
-    var subtleBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0x000000, alpha: 0.055) }
+    var sidebarBG: Color { isDark ? Self.hex(0x29292B) : Self.hex(0xF2F2F1) }
+    var raisedBG: Color { isDark ? Self.hex(0x2B2B2E) : .white }
+    var subtleBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0x000000, alpha: 0.05) }
     var hoverBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.05) : Self.hex(0x000000, alpha: 0.03) }
     var selectedBG: Color { isDark ? Self.hex(0x4092FF, alpha: 0.20) : Self.hex(0x0A6CF0, alpha: 0.12) }
-    var hairline: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0x000000, alpha: 0.07) }
+    var hairline: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.10) : Self.hex(0x000000, alpha: 0.09) }
     var cardBorder: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.10) : Self.hex(0x000000, alpha: 0.09) }
 
-    var ink1: Color { isDark ? Self.hex(0xF2F2F4) : Self.hex(0x262626) }
-    var ink2: Color { isDark ? Self.hex(0xD0D0D4) : Self.hex(0x3C3C3E) }
-    var ink3: Color { isDark ? Self.hex(0xA1A1A7) : Self.hex(0x67676C) }
+    var ink1: Color { isDark ? Self.hex(0xF3F3F5) : Self.hex(0x1D1D1F) }
+    var ink2: Color { isDark ? Self.hex(0xC6C6CB) : Self.hex(0x56565B) }
+    var ink3: Color { isDark ? Self.hex(0xA1A1A7) : Self.hex(0x6E6E73) }
     var ink4: Color { isDark ? Self.hex(0x87878D) : Self.hex(0x8A8A8E) }
 
-    var accent: Color { isDark ? Self.hex(0x2F86FF) : Self.hex(0x0A6CF0) }
-    var accentInk: Color { isDark ? Self.hex(0x7DB7FF) : Self.hex(0x0058CC) }
+    var accent: Color { isDark ? Self.hex(0x4A96FF) : Self.hex(0x0A6CF0) }
+    var accentInk: Color { isDark ? Self.hex(0x8EC4FF) : Self.hex(0x0050AD) }
     var accentSoft: Color { isDark ? Self.hex(0x4092FF, alpha: 0.17) : Self.hex(0x0A6CF0, alpha: 0.09) }
 
-    var softBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.07) : Self.hex(0x000000, alpha: 0.045) }
-    var pickedBG: Color { isDark ? Self.hex(0x48484C) : .white }
-    var accentFill: Color { isDark ? Self.hex(0x1C6FE0) : Self.hex(0x0A6CF0) }
+    var softBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.08) : Self.hex(0x000000, alpha: 0.05) }
+    /// The edge of a button.
+    var controlEdge: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.12) : Self.hex(0x000000, alpha: 0.16) }
+    /// The picked row of a side list, and of a list beside its details.
+    var sideBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.13) : Self.hex(0x000000, alpha: 0.085) }
+    /// Every second row of a table without lines.
+    var zebraBG: Color { isDark ? Self.hex(0xFFFFFF, alpha: 0.055) : Self.hex(0x000000, alpha: 0.035) }
+    var pickedBG: Color { isDark ? Self.hex(0x4A4A4E) : .white }
+    var accentFill: Color { isDark ? Self.hex(0x2478EE) : Self.hex(0x0A6CF0) }
 
     var okDot: Color { isDark ? Self.hex(0x3FCB82) : Self.hex(0x2DB56B) }
     var okInk: Color { isDark ? Self.hex(0x5EF2B6) : Self.hex(0x0F6B3A) }
@@ -79,7 +85,7 @@ struct MHTheme {
     var warnSoft: Color { isDark ? Self.hex(0xF59E0B, alpha: 0.15) : Self.hex(0xD97706, alpha: 0.12) }
 
     var errDot: Color { isDark ? Self.hex(0xFF6B6B) : Self.hex(0xD93036) }
-    var errInk: Color { isDark ? Self.hex(0xFF8E8E) : Self.hex(0xA81D22) }
+    var errInk: Color { isDark ? Self.hex(0xFF9498) : Self.hex(0xA81D22) }
     var errSoft: Color { isDark ? Self.hex(0xFF6369, alpha: 0.15) : Self.hex(0xD93036, alpha: 0.12) }
 
     var teal: Color { isDark ? Self.hex(0x2DD4BF) : Self.hex(0x0D9488) }
@@ -150,10 +156,14 @@ extension MHTheme {
     }
 }
 
-/// A state in one word: a dot in its colour and gray text. Only a failure is red text too.
+/// A state in one word: a dot, and the word in its colour when somebody has to look or when it runs now.
 struct StatusPill: View {
     let text: String
     let tone: PillTone
+    /// On the colour of a picked row.
+    var ink: Color?
+    /// In a column of a table a long word ends in dots.
+    var isTight = false
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -162,8 +172,8 @@ struct StatusPill: View {
             Circle().fill(t.dot(tone)).frame(width: 7, height: 7)
             Text(text).font(.system(size: 12, weight: tone == .err ? .medium : .regular)).monospacedDigit().lineLimit(1)
         }
-        .foregroundStyle(tone == .err ? t.errInk : t.ink3)
-        .fixedSize()
+        .foregroundStyle(ink ?? (tone == .ok || tone == .muted ? t.ink2 : t.colors(tone).ink))
+        .fixedSize(horizontal: !isTight, vertical: true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
         .accessibilityAddTraits(.isStaticText)
@@ -236,6 +246,7 @@ struct InsetGroupCard<Content: View>: View {
         }
         .background(shape.fill(t.cardBG))
         .clipShape(shape)
+        .overlay(shape.strokeBorder(t.cardBorder, lineWidth: 0.5).allowsHitTesting(false))
     }
 }
 
@@ -336,45 +347,37 @@ struct SecondaryActionButton: View {
     var minWidth: CGFloat?
     var key: KeyboardShortcut?
     let action: () -> Void
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.isSnapshotMode) private var isSnapshot
 
+    // One button for the window and for a picture. Two of them drifted apart, and only the one of the pictures was looked at.
     var body: some View {
-        if isSnapshot { drawn } else if primary { native.buttonStyle(.borderedProminent) } else { native.buttonStyle(.bordered) }
-    }
-
-    /// In a window macOS draws the button.
-    private var native: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+                if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .medium)).accessibilityHidden(true) }
                 Text(title).lineLimit(1)
             }
-            .frame(minWidth: minWidth.map { max(0, $0 - 22) }, maxWidth: isWide ? .infinity : nil)
         }
+        .buttonStyle(PageButtonStyle(isPrimary: primary, isWide: isWide, isOnColour: isOnColour, minWidth: minWidth))
         .keyboardShortcut(key).disabled(disabled).fixedSize(horizontal: !isWide, vertical: true)
     }
+}
 
-    private var drawn: some View {
-        let t = MHTheme(scheme)
-        return Button(action: action) {
-            HStack(spacing: 5) {
-                if let symbol {
-                    Image(systemName: symbol).font(.system(size: 11, weight: .medium)).accessibilityHidden(true)
-                }
-                Text(title).font(.system(size: 12)).lineLimit(1)
-            }
-            .foregroundStyle(primary ? Color.white : t.ink1)
+/// A button on a page, `.bt` in the design: 24 points high, 28 when it takes its share of a row.
+struct PageButtonStyle: ButtonStyle {
+    var isPrimary = false, isWide = false, isOnColour = false
+    var minWidth: CGFloat?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let t = MHTheme(scheme), shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+        configuration.label
+            .font(.system(size: 13)).foregroundStyle(isPrimary ? Color.white : t.ink1)
             .padding(.horizontal, isWide ? 6 : 11)
-            .frame(minWidth: minWidth, maxWidth: isWide ? .infinity : nil)
-            .frame(height: isWide ? 30 : 28)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(primary ? t.accentFill : (isOnColour ? t.windowBG : t.subtleBG)))
-        }
-        .buttonStyle(.plain)
-        .keyboardShortcut(key)
-        .disabled(disabled)
-        .opacity(disabled ? 0.45 : 1)
-        .fixedSize(horizontal: !isWide, vertical: true)
+            .frame(minWidth: minWidth, maxWidth: isWide ? .infinity : nil).frame(height: isWide ? 28 : 24)
+            .background(shape.fill(isPrimary ? t.accentFill : isOnColour ? t.windowBG : t.pickedBG).shadow(color: .black.opacity(isPrimary || t.isDark ? 0 : 0.08), radius: 0.5, y: 0.5))
+            .overlay { if !isPrimary { shape.strokeBorder(t.controlEdge, lineWidth: 0.5) } }
+            .brightness(configuration.isPressed ? (t.isDark ? 0.08 : -0.07) : 0)
+            .opacity(isEnabled ? 1 : 0.45).contentShape(shape)
     }
 }
 

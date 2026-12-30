@@ -134,7 +134,7 @@ private struct SidebarList: View {
         List(selection: Binding<SidebarRow?>(get: { store.sidebarRow }, set: { store.sidebarRow = $0 })) {
             Section {
                 ForEach(AppSection.pages) { (page: AppSection) in
-                    Label(page.title, systemImage: page.symbolName).badge(page == .overview ? count : 0).tag(SidebarRow.page(page))
+                    Label { Text(page.title).foregroundStyle(t.ink1) } icon: { Image(systemName: page.symbolName).foregroundStyle(t.accent) }.badge(page == .overview ? count : 0).tag(SidebarRow.page(page))
                         .accessibilityLabel(page == .overview && count > 0 ? "\(page.title), \(count) to look at" : page.title)
                 }
             }
@@ -142,28 +142,48 @@ private struct SidebarList: View {
                 ForEach(machines.mine) { (machine: MyMachine) in
                     MachineLabel(machine: machine).tag(SidebarRow.machine(machine.id))
                 }
-                Button { apps.adding = AddMachineFlow() } label: { Label("Add Machine\u{2026}", systemImage: "plus") }.buttonStyle(.plain).foregroundStyle(.secondary)
+                Button { apps.adding = AddMachineFlow() } label: { Label { Text("Add Machine\u{2026}") } icon: { Image(systemName: "plus").foregroundStyle(.secondary) } }.buttonStyle(.plain).foregroundStyle(.secondary)
             }
         }
-        .listStyle(.sidebar)
+        .listStyle(.sidebar).environment(\.defaultMinListRowHeight, 30)
         .scrollContentBackground(look.isGlass ? .automatic : .hidden)
         .background { if !look.isGlass { t.sidebarBG.ignoresSafeArea() } }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            Button { store.sidebarRow = .nearby } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: AppSection.nearby.symbolName).frame(width: 18)
-                    Text(AppSection.nearby.title)
-                    Spacer(minLength: 0)
-                    if !machines.new.isEmpty { Text("\(machines.new.count) new").monospacedDigit().font(.system(size: 11)) }
-                }
-                .foregroundStyle(store.sidebarRow == .nearby ? .primary : .secondary)
-                .padding(.horizontal, 10).frame(height: 28)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(store.sidebarRow == .nearby ? t.subtleBG : .clear))
-                .contentShape(Rectangle())
+            VStack(spacing: 2) {
+                FootRow(symbol: AppSection.nearby.symbolName, title: AppSection.nearby.title, count: machines.new.count, isPicked: store.sidebarRow == .nearby) { store.sidebarRow = .nearby }
+                FootRow(symbol: "gearshape", title: "Settings") { store.wantsSettings = store.settingsPane }
+                    .help("Settings (\u{2318},)")
             }
-            .buttonStyle(.plain).padding(10)
-            .accessibilityAddTraits(store.sidebarRow == .nearby ? .isSelected : [])
+            .padding(10)
         }
+    }
+}
+
+/// A row at the foot of the sidebar: it stays there while the machines above scroll.
+struct FootRow: View {
+    let symbol, title: String
+    var count = 0
+    var isPicked = false
+    let press: () -> Void
+    @State private var isPointed = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let t = MHTheme(scheme)
+        Button(action: press) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.system(size: 14)).frame(width: 20).accessibilityHidden(true)
+                Text(title).font(.system(size: 13))
+                Spacer(minLength: 0)
+                if count > 0 { Text("\(count)").font(.system(size: 11, weight: .semibold)).monospacedDigit() }
+            }
+            .foregroundStyle(isPicked ? t.ink1 : t.ink3)
+            .padding(.horizontal, 8).frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isPicked ? t.sideBG : isPointed ? t.subtleBG : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).onHover { isPointed = $0 }
+        .accessibilityLabel(count > 0 ? "\(title), \(count) new" : title).accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 }
 
@@ -175,7 +195,7 @@ struct MachineLabel: View {
         let t = MHTheme(scheme)
         HStack(spacing: 7) {
             DeviceView(machine.sign, fit: 20, 15).opacity(t.strength(machine.isPale ? 0.5 : 1)).frame(width: 20, height: 16)
-            Text(machine.name).lineLimit(1)
+            Text(machine.name).foregroundStyle(MHTheme(scheme).ink1).lineLimit(1)
             Spacer(minLength: 4)
             Circle().fill(machine.tone.dot(t)).frame(width: 7, height: 7)
         }
@@ -206,20 +226,15 @@ private struct DrawnSidebar: View {
             ForEach(machines.mine.prefix(12)) { (machine: MyMachine) in row(picked == .machine(machine.id), t) { MachineLabel(machine: machine) } }
             row(false, t) { Image(systemName: "plus").font(.system(size: 12)).frame(width: 20); Text("Add Machine\u{2026}") }.foregroundStyle(t.ink3)
             Spacer(minLength: 0)
-            row(picked == .nearby, t) {
-                Image(systemName: AppSection.nearby.symbolName).font(.system(size: 12)).frame(width: 20)
-                Text(AppSection.nearby.title)
-                Spacer(minLength: 0)
-                if !machines.new.isEmpty { Text("\(machines.new.count) new").font(.system(size: 11)) }
-            }
-            .foregroundStyle(t.ink3)
+            FootRow(symbol: AppSection.nearby.symbolName, title: AppSection.nearby.title, count: machines.new.count, isPicked: picked == .nearby) {}
+            FootRow(symbol: "gearshape", title: "Settings") {}
         }
         .font(.system(size: 13)).foregroundStyle(t.ink1)
         .padding(.horizontal, 10).padding(.vertical, 8)
     }
 
     private func row(_ isPicked: Bool, _ t: MHTheme, @ViewBuilder _ content: () -> some View) -> some View {
-        HStack(spacing: 7, content: content).lineLimit(1).padding(.horizontal, 8).frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(isPicked ? t.subtleBG : .clear))
+        HStack(spacing: 7, content: content).lineLimit(1).padding(.horizontal, 8).frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isPicked ? t.sideBG : .clear))
     }
 }

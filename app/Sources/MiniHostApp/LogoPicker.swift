@@ -69,7 +69,7 @@ struct LogoPicker: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(t.cardBG))
+        .cardGround(13)
     }
 
     private func cell(_ picture: String, _ title: String, isPicked: Bool, _ t: MHTheme) -> some View {

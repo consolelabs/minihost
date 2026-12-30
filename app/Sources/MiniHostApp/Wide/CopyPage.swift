@@ -140,7 +140,7 @@ struct CopyPage: View {
         .lineLimit(1)
     }
 
-    private func line(_ t: MHTheme, from inset: CGFloat = 46) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, inset) }
+    private func line(_ t: MHTheme, from inset: CGFloat = 46) -> some View { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, inset) }
 
     /// The coloured tile in front of a part, as on the approved drawing.
     private func sign(_ title: String) -> some View {
@@ -160,7 +160,7 @@ struct CopyPage: View {
     private func facts(_ lines: [HomePanel.Line], _ t: MHTheme) -> some View {
         PanelCard {
             ForEach(lines, id: \.name) { (line: HomePanel.Line) in
-                if line.name != lines.first?.name { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 12) }
+                if line.name != lines.first?.name { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 12) }
                 PanelFact(line: line).padding(.horizontal, 12).padding(.vertical, 9)
             }
         }
@@ -169,7 +169,7 @@ struct CopyPage: View {
     private func picture<Content: View>(_ t: MHTheme, @ViewBuilder _ content: () -> Content) -> some View {
         HStack(spacing: 16, content: content)
             .frame(maxWidth: .infinity).frame(height: 136)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.cardBG))
+            .cardGround(12)
             .padding(.bottom, 14).accessibilityHidden(true)
     }
 

@@ -47,6 +47,8 @@ echo "gh $*" >>"$FAKE/log"
 [ "$2" != view ]'
 tool xcrun <<<'#!/bin/bash
 echo "xcrun $*" >>"$FAKE/log"
+[ "${*: -1}" != --show-sdk-version ] || { echo 27.0; exit; }
+[ "$1" != vtool ] || { printf "    minos 14.0\n      sdk %s\n" "${SDK_MARK:-27.0}"; exit; }
 [ "$2" != submit ] || echo "{\"id\": \"1\", \"status\": \"${APPLE:-Accepted}\"}"'
 tool codesign <<<'#!/bin/bash
 for last; do :; done; at="$last"; [ ! -d "$at" ] || at="$last/Contents/Info.plist.sig"
@@ -139,6 +141,7 @@ g revert --no-edit HEAD >/dev/null && g push -q origin HEAD:main
 
 # --- what stops a release ---
 release MINIHOST_HOST_FILE=/etc/hosts --; stops "the facts of one Mac" "MINIHOST_HOST_FILE is set"
+release SDK_MARK=14.0 -- --out "$T/no"; stops "a program that macOS would draw in an old look" "in an old look"
 release "LEAK=$T/home/code" -- --out "$T/no"; stops "the home folder in a program" "stands in: ./Mini Host.app/Contents/MacOS/Mini Host"
 printf 'Attic  Folder # a comment\nkumo\nNoa Home\nABCDE12345\nLantern\n' >"$T/words"
 WORDS="MINIHOST_PRIVATE_WORDS=$T/words"

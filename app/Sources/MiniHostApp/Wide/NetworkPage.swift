@@ -10,7 +10,10 @@ struct NetworkPage: View {
         if store.selectedSection == .home { HomeView(host: store, things: things) }
         else if store.showsRoutes, store.networkTab == .addresses {
             RoutesView(store: store)
-                .pageHead(RoutesPageWords.title, RoutesPageWords.subtitle(store), back: { store.closeRoutes() }, search: $store.search) { ReadHomeButton(store: store, things: things) }
+                .pageHead(RoutesPageWords.title, RoutesPageWords.subtitle(store), back: { store.closeRoutes() }, search: $store.search) {
+                    ReadHomeButton(store: store, things: things)
+                    if store.selectedRouteID != nil { HeadButton(symbol: "sidebar.right", label: "Hide Details") { store.selectedRouteID = nil } }
+                }
         } else { NetworkWide(store: store, things: things) }
     }
 }
@@ -32,7 +35,7 @@ struct NetworkHead: ViewModifier {
 
     func body(content: Content) -> some View {
         content.pageHead(AppSection.network.title, subtitle, back: back) {
-            Tabs(tabs: HostStore.NetworkTab.allCases.map { (tab: $0, title: $0.rawValue) }, picked: tab) { (next: HostStore.NetworkTab) in host.openNetwork(next) }
+            Tabs(tabs: HostStore.NetworkTab.allCases.map { (tab: $0, title: $0.rawValue) }, picked: tab, isInToolbar: true) { (next: HostStore.NetworkTab) in host.openNetwork(next) }
             ReadHomeButton(store: host, things: things)
         }
     }

@@ -20,15 +20,18 @@ struct MenuPanel: View {
             if !store.panelOff.contains(.needsYou) { needs(t) }
             if !store.panelOff.contains(.machines) { machines(t) }
             if !store.panelOff.contains(.hardest) { hardest(t) }
-            Rectangle().fill(t.hairline).frame(height: 1).padding(.vertical, 6)
-            HStack(spacing: 8) {
-                SecondaryActionButton(title: "Open Mini Host", isWide: true, key: isSnapshot ? nil : KeyboardShortcut("o")) { open(store.selectedSection) }
-                SecondaryActionButton(title: "Settings\u{2026}", isWide: true, key: isSnapshot ? nil : KeyboardShortcut(",")) { store.wantsSettings = store.settingsPane; close() }
+            Rectangle().fill(t.hairline).frame(height: 0.5).padding(.top, 10).padding(.bottom, 9)
+            HStack(spacing: 4) {
+                SecondaryActionButton(title: "Open Mini Host", key: isSnapshot ? nil : KeyboardShortcut("o")) { open(store.selectedSection) }
+                Spacer(minLength: 0)
+                Button { store.wantsSettings = store.settingsPane; close() } label: {
+                    Text("Settings\u{2026}").font(.system(size: 13)).foregroundStyle(t.ink2).padding(.horizontal, 8).frame(height: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).keyboardShortcut(isSnapshot ? nil : KeyboardShortcut(","))
                 more(t)
             }
-            .padding(.horizontal, 6).padding(.top, 2)
         }
-        .padding(8).frame(width: 320)
+        .padding(12).frame(width: 330)
         .environment(\.logos, store.logos)
         .onAppear { if !isSnapshot { store.panelOpens() } }
     }
@@ -45,60 +48,66 @@ struct MenuPanel: View {
         close()
     }
 
-    /// One line that says how it goes.
+    /// The number of things to look at, or one line that says how it goes. When it was read stands there only while nothing else needs the room.
     private func head(_ t: MHTheme) -> some View {
-        let sentence = store.menuSentence(things.home, told: things.told)
+        let sentence = store.menuSentence(things.home, told: things.told), count = store.panelOff.contains(.needsYou) ? 0 : store.attention.count
         return Button { open(.overview) } label: {
-            HStack(spacing: 8) {
-                Circle().fill(sentence.lamp == .fine ? t.okDot : sentence.lamp == .look ? t.warnDot : t.ink4).frame(width: 8, height: 8)
-                Text(sentence.text).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.ink1)
-                Spacer(minLength: 8)
-                if let note = sentence.note { Text(note).font(.system(size: 11)).foregroundStyle(t.ink3) }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(count == 0 ? sentence.text : count == 1 ? "1 thing needs you" : "\(count) things need you").font(.system(size: 13, weight: .bold)).foregroundStyle(t.ink1).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if count == 0, sentence.lamp != .fine, let note = sentence.note { Text(note).font(.system(size: 11)).foregroundStyle(t.ink3).lineLimit(1) }
             }
-            .lineLimit(1).padding(.horizontal, 8).frame(height: 30).contentShape(Rectangle())
+            .padding(.horizontal, 4).padding(.top, 2).padding(.bottom, 4).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel([sentence.text, sentence.detail].compactMap { $0 }.joined(separator: ". "))
+        .buttonStyle(.plain).help(sentence.detail ?? "").accessibilityLabel([sentence.text, sentence.detail].compactMap { $0 }.joined(separator: ". "))
     }
 
     private func title(_ text: String, _ t: MHTheme) -> some View {
-        Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(t.ink3).padding(.leading, 8).padding(.top, 9).padding(.bottom, 2).accessibilityAddTraits(.isHeader)
+        Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(t.ink2).padding(.horizontal, 4).padding(.top, 12).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
     private func needs(_ t: MHTheme) -> some View {
         let rows = store.attention.rows
-        if !rows.isEmpty {
-            title("Needs you", t)
-            ForEach(rows.prefix(Self.most)) { (row: AttentionRow) in
-                PanelRow { store.show(row); store.wantsWindow = true; close() } content: {
-                    MenuSigns.tile(MenuSigns.sign(of: row, store), row.section, scheme)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(row.menuTitle).foregroundStyle(t.ink1)
-                        Text(row.hint).font(.system(size: 11)).foregroundStyle(t.ink3)
-                    }
-                    Spacer(minLength: 6)
-                }
+        ForEach(Array(rows.prefix(Self.most).enumerated()), id: \.element.id) { (at: Int, row: AttentionRow) in
+            if at > 0 { RowLine() }
+            PanelRow { store.show(row); store.wantsWindow = true; close() } content: {
+                Circle().fill(row.section == .jobs && row.story?.waits != true ? t.errDot : t.warnDot).frame(width: 7, height: 7)
+                Text(row.menuTitle).foregroundStyle(t.ink1)
+                Spacer(minLength: 6)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(t.ink3)
             }
-            if rows.count > Self.most { PanelRow { open(.overview) } content: { Text("\(rows.count - Self.most) more").foregroundStyle(t.accentInk).padding(.leading, 26); Spacer(minLength: 0) } }
+            .help(row.hint)
         }
+        if rows.count > Self.most { others(rows.count - Self.most, t) }
+    }
+
+    @ViewBuilder
+    private func others(_ count: Int, _ t: MHTheme) -> some View {
+        RowLine()
+        PanelRow { open(.overview) } content: { Text("\(count) more").foregroundStyle(t.accentInk); Spacer(minLength: 0) }
     }
 
     @ViewBuilder
     private func machines(_ t: MHTheme) -> some View {
         let all = store.machines.mine
         title("My machines", t)
-        ForEach(all.prefix(6)) { (machine: MyMachine) in
+        ForEach(Array(all.prefix(6).enumerated()), id: \.element.id) { (at: Int, machine: MyMachine) in
+            if at > 0 { RowLine() }
             PanelRow { store.openMachine(machine.id); store.wantsWindow = true; close() } content: {
-                DeviceView(machine.sign, fit: 20, 15).opacity(t.strength(machine.isPale ? 0.5 : 1)).frame(width: 18, height: 16).accessibilityHidden(true)
+                DeviceView(machine.sign, fit: 26, 18).opacity(t.strength(machine.isPale ? 0.5 : 1)).frame(width: 26, height: 20).accessibilityHidden(true)
                 Text(machine.name).foregroundStyle(t.ink1)
                 Spacer(minLength: 6)
-                if let cpu = AppWords.percent(machine.load?.cpuPct) { Text(cpu).foregroundStyle(t.ink3).frame(width: 34, alignment: .trailing) }
-                if let part = machine.load?.memoryPart { Text("\(Int(part * 100))% mem").foregroundStyle(t.ink3).frame(width: 62, alignment: .trailing) }
-                if machine.load?.cpuPct == nil { Text(machine.word).foregroundStyle(t.ink3) }
-                Circle().fill(machine.tone.dot(t)).frame(width: 7, height: 7)
+                if !machine.isPale, let cpu = machine.load?.cpuPct {
+                    LevelBar(part: cpu / 100).frame(width: 56)
+                    Text(AppWords.percent(cpu) ?? "").foregroundStyle(t.ink2).frame(width: 34, alignment: .trailing)
+                } else {
+                    Text(machine.word).font(.system(size: 12)).foregroundStyle(t.ink3)
+                    Circle().fill(machine.tone.dot(t)).frame(width: 7, height: 7)
+                }
             }
         }
-        if all.count > 6 { PanelRow { open(.overview) } content: { Text("\(all.count - 6) more").foregroundStyle(t.accentInk).padding(.leading, 26); Spacer(minLength: 0) } }
+        if all.count > 6 { others(all.count - 6, t) }
     }
 
     @ViewBuilder
@@ -106,15 +115,15 @@ struct MenuPanel: View {
         let rows = store.appsPage.hardest
         if !rows.isEmpty {
             title("Working the hardest", t)
-            ForEach(rows) { (row: AppRow) in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { (at: Int, row: AppRow) in
+                if at > 0 { RowLine() }
                 PanelRow { apps.look.picked = row.id; open(.apps) } content: {
-                    AppSign(app: row.app, size: 18)
+                    AppSign(app: row.app, size: 20)
                     Text(row.name).foregroundStyle(t.ink1)
                     Spacer(minLength: 6)
-                    LevelBar(part: (row.app.cpuPct ?? 0) / 100).frame(width: 60)
-                    Text(row.cpu).foregroundStyle(t.ink3).frame(width: 36, alignment: .trailing)
-                    Text(row.memory).foregroundStyle(t.ink3).frame(width: 54, alignment: .trailing)
+                    Text(row.memory).foregroundStyle(t.ink2)
                 }
+                .help("\(row.cpu) of the processor")
             }
         }
     }
@@ -122,14 +131,14 @@ struct MenuPanel: View {
     /// With every window closed the app has no icon in the Dock, so this is the way to end it.
     @ViewBuilder
     private func more(_ t: MHTheme) -> some View {
-        if isSnapshot { Image(systemName: "ellipsis").foregroundStyle(t.ink2).frame(width: 30, height: 30).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.subtleBG)) } else {
+        if isSnapshot { Image(systemName: "ellipsis").foregroundStyle(t.ink2).frame(width: 24, height: 24) } else {
             Menu {
                 Button("Refresh") { store.refreshAll() }.disabled(store.isRefreshing)
                 Button("About Mini Host") { store.wantsAbout = true; close() }
                 Divider()
                 Button("Quit Mini Host") { NSApp.terminate(nil) }.keyboardShortcut("q")
             } label: { Image(systemName: "ellipsis") }
-                .menuIndicator(.hidden).fixedSize().accessibilityLabel("More")
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 24, height: 24).accessibilityLabel("More")
         }
     }
 }
@@ -145,32 +154,13 @@ private struct PanelRow<Content: View>: View {
 
     var body: some View {
         Button(action: press) {
-            HStack(spacing: 8, content: content)
-                .font(.system(size: 12.5)).monospacedDigit().lineLimit(1)
-                .padding(.horizontal, 8).padding(.vertical, 3).frame(minHeight: 28)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(isPointed ? MHTheme(scheme).subtleBG : .clear))
+            HStack(spacing: 11, content: content)
+                .font(.system(size: 13)).monospacedDigit().lineLimit(1)
+                .padding(.horizontal, 8).padding(.vertical, 4).frame(minHeight: 33)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(isPointed ? MHTheme(scheme).subtleBG : .clear))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { isPointed = $0 }.accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
-    }
-}
-
-/// The signs of the panel: the logo of a job in its colours, and a line drawing for a page.
-@MainActor
-enum MenuSigns {
-    static let side: CGFloat = 18
-
-    /// As on Overview. What has no sign gets the one of its page.
-    static func sign(of row: AttentionRow, _ store: HostStore) -> SignCatalog.Sign? {
-        switch row.section {
-        case .jobs: return store.allNodes.rows.first { $0.id == row.id }.flatMap { store.logos.logo(of: .job($0)).sign }
-        case .needsYou: return store.needsYou.items.first { $0.id == row.id }?.signName.flatMap { store.logos.logo(of: .title($0)).sign }
-        default: return nil
-        }
-    }
-
-    static func tile(_ sign: SignCatalog.Sign?, _ section: AppSection, _ scheme: ColorScheme) -> some View {
-        SignTile(sign: sign, size: side, isFlat: true) { SquircleIcon(symbol: section.symbolName, colors: MHTheme(scheme).sectionGradient(section), size: side) }
     }
 }
 
@@ -218,7 +208,7 @@ extension StateFixture {
     /// The first window and the panel, which are no page of the main window. Nil for every other state.
     @MainActor
     func firstOrMenu() throws -> (view: AnyView, size: CGSize)? {
-        if name == "first" { return (AnyView(FirstWindow {}), CGSize(width: 1060, height: 720)) }
+        if name == "first" { return (AnyView(FirstWindow(look: {})), CGSize(width: 1060, height: 720)) }
         guard isMenu else { return nil }
         let store = try store()
         let picture = MenuPanel(store: store, things: store.things, apps: store.apps)
@@ -231,7 +221,7 @@ extension StateFixture {
 private struct PanelGround: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        let t = MHTheme(scheme), shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let t = MHTheme(scheme), shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         shape.fill(t.raisedBG).shadow(color: .black.opacity(0.22), radius: 15, y: 10).overlay(shape.strokeBorder(t.cardBorder, lineWidth: 0.5))
     }
 }

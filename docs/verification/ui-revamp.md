@@ -14,7 +14,7 @@ Verdict: PASS
 Command: TZ=UTC xcrun xctest app/.build/debug/MiniHostCoreTests.xctest
 Exit: 0
 Output:
-Executed 705 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 706 tests, with 1 test skipped and 0 failures (0 unexpected)
 Verdict: PASS
 ```
 
@@ -54,7 +54,7 @@ Verdict: PASS
 Command: bash app/scripts/build.sh --out app/.build/test --bundle-id so.console.minihost.test --identity - --new-starter
 Exit: 0
 Output:
-build.sh: size: 17604942 bytes of 17668000, window program 7180864, helper 10169952
+build.sh: size: 17638158 bytes of 17668000, window program 7214080, helper 10169952
 Verdict: PASS
 ```
 
@@ -66,7 +66,20 @@ Output:
 Verdict: PASS
 ```
 
-The agent that made the change looked at all dark pictures and at each new page in light. The real window was also drawn off screen with `--capture-window`, which only a debug build has: Overview, Apps, a machine, Jobs, Network, Maintenance, Activity, Nearby devices, two parts of Settings and the panel, and four of them in dark.
+The first test on a real Mac showed that those drawn pictures were not enough: each view had one drawing for a picture and another one for the window, and only the first was looked at. So the buttons, tabs, cards, rows and the panes of Settings now have one drawing for both, and the pictures below come from the window that macOS draws, off screen, with `--capture-window`, which only a debug build has.
+
+The agent that made the change laid 24 of these windows beside the pages of the design: Overview, Apps with and without details, Jobs with the day, the map, open ports, web addresses, Activity, Maintenance, a machine, Nearby devices, five parts of Settings, the panel of the menu bar and the first screen, most in light and in dark, two in glass, and four in a window 2304 points wide.
+
+What this found, and what is there now:
+
+| Before | After |
+|---|---|
+| The program named the SDK of macOS 14, so macOS 27 drew old gray controls | It names the SDK that built it, and `build.sh` stops when it does not |
+| Rows went over the full width of a large screen | A page is at most 1120 points wide |
+| A blur of the toolbar lay over the tabs of Jobs | The chart and the tabs stand still, and only the list scrolls |
+| Jobs were folded into groups | One list, with the group in each row |
+| Most apps had the same gray tile | Their own icon, or a colour for their kind |
+| Raw ids such as a reverse address, and "Failed --:--" | Words, and no time when there is none |
 
 ## In the running app
 
@@ -119,7 +132,7 @@ Verdict: PASS
 Command: bash app/scripts/test-release.sh
 Exit: 0
 Output:
-PASS=68 FAIL=0
+PASS=69 FAIL=0
 Verdict: PASS
 ```
 

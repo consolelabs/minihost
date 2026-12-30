@@ -49,11 +49,11 @@ struct DevicesList: View {
                     GroupTitle(title: group.title, detail: group.detail)
                     InsetGroupCard {
                         ForEach(group.rows) { (row: DeviceRow) in
-                            if row.id != group.rows.first?.id { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 60) }
+                            if row.id != group.rows.first?.id { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 60) }
                             line(row, isPale: group.isPale, t)
                         }
                         if group.more > 0 {
-                            Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 60)
+                            Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 60)
                             ShowMoreRow(title: "\(group.more) more without a name", inset: 48) { things.devicesLook.opened.insert(group.id) }
                         }
                     }
@@ -185,7 +185,7 @@ private struct DevicePanelView: View {
             }
             PanelCard {
                 ForEach(panel.lines, id: \.name) { (line: HomePanel.Line) in
-                    if line.name != panel.lines.first?.name { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 12) }
+                    if line.name != panel.lines.first?.name { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 12) }
                     PanelFact(line: line).padding(.horizontal, 12).padding(.vertical, 9)
                 }
             }

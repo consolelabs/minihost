@@ -30,7 +30,7 @@ struct TodayStripView: View {
             }
         }
         .padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 8)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.cardBG))
+        .cardGround(11)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Runs today").accessibilityValue(spoken)
     }

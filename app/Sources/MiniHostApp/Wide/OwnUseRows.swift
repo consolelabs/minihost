@@ -13,7 +13,7 @@ struct OwnUseRows: View {
                 GroupTitle(title: OwnUse.title)
                 InsetGroupCard {
                     ForEach(Array(own.rows.enumerated()), id: \.offset) { (at: Int, row: OwnUse.Row) in
-                        if at > 0 { RowLine().padding(.leading, 14) }
+                        if at > 0 { RowLine() }
                         SettingRow(title: row.title, text: row.text) {
                             Text(row.value).font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink1).fixedSize()
                         }

@@ -34,7 +34,7 @@ struct ClusterPanel: View {
             if !panel.text.isEmpty { words(panel.text, t).padding(.top, 10) }
             PanelCard {
                 ForEach(panel.lines, id: \.name) { (line: HomePanel.Line) in
-                    if line.name != panel.lines.first?.name { Rectangle().fill(t.hairline).frame(height: 1).padding(.horizontal, 12) }
+                    if line.name != panel.lines.first?.name { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.horizontal, 12) }
                     PanelFact(line: line).padding(.horizontal, 12).padding(.vertical, 8)
                 }
             }

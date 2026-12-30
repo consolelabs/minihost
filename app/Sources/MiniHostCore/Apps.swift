@@ -158,18 +158,25 @@ public struct AppsPage: Equatable, Sendable {
 
     private static func row(_ app: CLIApp, _ machine: String, _ machineName: String, _ jobs: [String: CLIJobRow], _ newPorts: Set<Int>, _ now: Date, isOld: Bool = false) -> AppRow {
         let own = (app.jobs ?? []).compactMap { jobs[$0] }, failed = own.filter(\.isProblem)
-        let children = (app.programs ?? []).map { program in
-            AppRow.Child(id: "pid:\(program.pid)", kind: .program, name: program.name, word: "", tone: nil, cpu: AppWords.percent(program.cpuPct), memory: AppWords.memory(program.memory))
-        } + own.map { job in
+        // One list after the other and each with its type: as one expression an older compiler gives up on it.
+        var children: [AppRow.Child] = []
+        for program in app.programs ?? [] {
+            children.append(AppRow.Child(id: "pid:\(program.pid)", kind: .program, name: program.name, word: "", tone: nil, cpu: AppWords.percent(program.cpuPct), memory: AppWords.memory(program.memory)))
+        }
+        for job in own {
             let state = JobTable.state(job, pending: [])
-            return AppRow.Child(id: "job:\(job.id)", kind: .job(job.id), name: HumanNaming.jobTitle(job.name), word: state.label, tone: tone(state), cpu: nil, memory: nil)
-        } + (app.sites ?? []).map { AppRow.Child(id: "site:\($0)", kind: .site, name: $0, word: "", tone: nil, cpu: nil, memory: nil) }
-        let (word, tone): (String, AppRow.Tone) =
-            isOld ? ("Not read lately", .muted)
-            : !failed.isEmpty ? ("\(JobHealth.jobs(failed.count)) failed", .err)
-            : app.ports?.contains { $0.isAtHome && newPorts.contains($0.port) } == true ? ("New open port", .warn)
-            : (app.programs?.isEmpty ?? true) ? ("Not running", .muted)
-            : ("Running", .ok)
+            children.append(AppRow.Child(id: "job:\(job.id)", kind: .job(job.id), name: HumanNaming.jobTitle(job.name), word: state.label, tone: Self.tone(state), cpu: nil, memory: nil))
+        }
+        for site in app.sites ?? [] {
+            children.append(AppRow.Child(id: "site:\(site)", kind: .site, name: site, word: "", tone: nil, cpu: nil, memory: nil))
+        }
+        let hasNewPort = (app.ports ?? []).contains { $0.isAtHome && newPorts.contains($0.port) }
+        let word: String, tone: AppRow.Tone
+        if isOld { (word, tone) = ("Not read lately", .muted) }
+        else if !failed.isEmpty { (word, tone) = ("\(JobHealth.jobs(failed.count)) failed", .err) }
+        else if hasNewPort { (word, tone) = ("New open port", .warn) }
+        else if (app.programs ?? []).isEmpty { (word, tone) = ("Not running", .muted) }
+        else { (word, tone) = ("Running", .ok) }
         return AppRow(id: "\(machine)|\(app.id)", app: app, machine: machine, machineName: machineName, word: word, tone: tone, failedJob: failed.first?.id, children: children)
     }
 

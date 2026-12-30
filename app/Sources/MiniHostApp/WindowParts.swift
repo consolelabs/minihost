@@ -50,7 +50,7 @@ struct GroupTitle: View {
             Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(t.ink2).accessibilityAddTraits(.isHeader)
             if !detail.isEmpty { Text(detail).font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1) }
         }
-        .padding(.leading, 12)
+        .padding(.leading, 4)
     }
 }
 
@@ -58,22 +58,23 @@ struct GroupTitle: View {
 struct RowLine: View {
     var leading: CGFloat = 12
     @Environment(\.colorScheme) private var scheme
-    /// A form of macOS draws its own lines.
-    @Environment(\.isInForm) private var isInForm
-    var body: some View { if !isInForm { line } }
-    private var line: some View { Rectangle().fill(MHTheme(scheme).hairline).frame(height: 1).padding(.leading, leading) }
+    var body: some View { Rectangle().fill(MHTheme(scheme).hairline).frame(height: 0.5).padding(.leading, leading) }
+}
+
+private struct CardGround: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let t = MHTheme(scheme), shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content.background(shape.fill(t.cardBG)).overlay(shape.strokeBorder(t.cardBorder, lineWidth: 0.5).allowsHitTesting(false))
+    }
 }
 
 extension View {
+    /// The ground of a card with its thin line, for what is no list of rows.
+    func cardGround(_ radius: CGFloat = 11) -> some View { modifier(CardGround(radius: radius)) }
     /// The edges of every page under the page head.
-    func pageEdges() -> some View { padding(.horizontal, 20).padding(.top, 1).padding(.bottom, 20) }
-}
-
-private struct InFormKey: EnvironmentKey { static let defaultValue = false }
-extension EnvironmentValues {
-    /// Inside a form of the window Settings, which draws rows and lines itself.
-    var isInForm: Bool {
-        get { self[InFormKey.self] }
-        set { self[InFormKey.self] = newValue }
-    }
+    func pageEdges() -> some View { pageWidth().padding(.top, 8).padding(.bottom, 24) }
+    /// On a large screen a row is still short enough to read from its name to its number.
+    func pageWidth() -> some View { frame(maxWidth: 1120, alignment: .leading).padding(.horizontal, 20).frame(maxWidth: .infinity) }
 }

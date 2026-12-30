@@ -30,7 +30,7 @@ struct StorageCardView: View {
                 .padding(.horizontal, 12).padding(.top, 11).padding(.bottom, 2)
                 if let step = part.step { next(step, t) }
                 ForEach(part.rows) { (row: StorageCard.Row) in
-                    if row.id != part.rows.first?.id { RowLine(leading: 68) }
+                    if row.id != part.rows.first?.id { RowLine(leading: 52) }
                     line(row, t)
                 }
             }
@@ -85,7 +85,7 @@ struct StorageCardView: View {
 
     private func line(_ row: StorageCard.Row, _ t: MHTheme) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            StorageSign(sign: row.sign, logos: logos).padding(.vertical, 3).frame(width: 46) // the columns of the closed rows
+            StorageSign(sign: row.sign, logos: logos).padding(.vertical, 3).frame(width: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1)
                 HStack(spacing: 6) {
@@ -147,7 +147,7 @@ struct StorageSign: View {
         case .rest: kind(#"<path d="M3.5 8h.1M8 8h.1M12.5 8h.1"/>"#)
         case .unread: kind(#"<path d="M8 1.8a6.2 6.2 0 1 0 0 12.4A6.2 6.2 0 0 0 8 1.8M8 4.6V8l2.4 1.6"/>"#)
         case .app(let name):
-            if let logo = logos.sign(of: name), logo.picture != nil { SignTile(sign: logo, size: 28) { EmptyView() } } else { kind(#"<path d="M1.8 3h12.4v10H1.8zM1.8 5.6h12.4"/>"#) }
+            if let logo = logos.sign(of: name), logo.picture != nil { SignTile(sign: logo, size: 26) { EmptyView() } } else { kind(#"<path d="M1.8 3h12.4v10H1.8zM1.8 5.6h12.4"/>"#) }
         }
     }
 

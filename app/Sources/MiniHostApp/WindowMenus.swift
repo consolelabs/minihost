@@ -13,7 +13,7 @@ struct WindowMenus: Commands {
         CommandGroup(replacing: .saveItem) { CloseItem(store: store).keyboardShortcut("w") }
         SidebarCommands()
         CommandGroup(replacing: .toolbar) { PageItems(store: store, things: store.things) }
-        CommandGroup(replacing: .help) {}
+        CommandGroup(replacing: .help) { Button("Show Welcome Screen") { WindowMenus.act { store.showFirstAgain() } } }
     }
 
     /// A sheet keeps the page under it, as it does for a click in the sidebar.
@@ -38,7 +38,7 @@ private struct PageItems: View {
     var body: some View {
         ForEach(Array(AppSection.pages.enumerated()), id: \.element) { (at: Int, section: AppSection) in
             // A toggle is how a menu gets its mark. A press on the open page keeps it.
-            Toggle(section.title, isOn: Binding(get: { store.isOpen(section) }, set: { _ in WindowMenus.act { store.sidebarRow = .page(section) } }))
+            Toggle(section.title, isOn: Binding(get: { store.isOpen(section) }, set: { _ in WindowMenus.act { store.showsFirstAgain = false; store.sidebarRow = .page(section) } }))
                 .keyboardShortcut(KeyEquivalent(Character(String(at + 1))), modifiers: .command)
         }
         .disabled(!store.canTurnPages)
@@ -49,7 +49,7 @@ private struct PageItems: View {
 }
 
 extension HostStore {
-    func isOpen(_ section: AppSection) -> Bool { !isBeforeFirstLook && sidebarRow == .page(section) }
+    func isOpen(_ section: AppSection) -> Bool { !isBeforeFirstLook && !showsFirstAgain && sidebarRow == .page(section) }
     var hasOpenSheet: Bool { applyFlow.isOpen || rollbackFlow.isOpen || cleanUp.isOpen || pendingJobRun != nil || apps.adding != nil }
     /// Before the first look there are no pages.
     var canTurnPages: Bool { !isBeforeFirstLook && !hasOpenSheet }

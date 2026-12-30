@@ -85,7 +85,7 @@ struct IssueCardView: View {
             Text("How to fix").font(.system(size: 12, weight: .semibold)).foregroundStyle(t.ink1)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(card.fixes.enumerated()), id: \.offset) { index, step in
-                    if index > 0 { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 28) }
+                    if index > 0 { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 28) }
                     HStack(alignment: .top, spacing: 8) {
                         Text("\(index + 1)").font(.system(size: 11, weight: .semibold)).foregroundStyle(t.ink2)
                             .frame(width: 20, height: 20).background(Circle().fill(t.hairline))
@@ -129,7 +129,7 @@ struct IssueCardView: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(Array(packet.enumerated()), id: \.offset) { index, line in
-                    if index > 0 { Rectangle().fill(t.hairline).frame(height: 1) }
+                    if index > 0 { Rectangle().fill(t.hairline).frame(height: 0.5) }
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(line.name).foregroundStyle(t.ink3).lineLimit(1).frame(minWidth: isMany ? 60 : nil, alignment: .leading)
                         Spacer(minLength: 0)

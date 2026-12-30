@@ -84,14 +84,33 @@ public enum HumanNaming {
         return HostNames.current.say["system.\(stripped)"] ?? stripped
     }
 
+    /// The words of a reverse address after who made it: `com.noa.photos.import` is "Photos import", `com.example.WebKit.Networking` is "WebKit Networking".
+    /// A word that says nothing alone gets the maker before it: `com.example.service` is "Example service".
+    static func labelTitle(_ label: String) -> String {
+        var words = label.split(separator: ".").map(String.init)
+        // The id of a team can stand first: ten capitals and digits.
+        if words.count > 2, let first = words.first, first.count == 10, first.allSatisfy({ $0.isNumber || ($0.isLetter && $0.isUppercase) }) { words.removeFirst() }
+        guard words.count > 1 else { return label }
+        let own = Array(words.dropFirst(min(2, words.count - 1))), plain: Set<String> = ["agent", "daemon", "helper", "launcher", "remote", "server", "service", "updater"]
+        let all = own.count == 1 && words.count > 2 && plain.contains(own[0].lowercased()) ? [words[1]] + own : own
+        let text = all.joined(separator: " ")
+        return text.first?.isLowercase == true && !text.dropFirst().contains(where: \.isUppercase) ? text.prefix(1).uppercased() + text.dropFirst() : text
+    }
+
+    /// A program that is only known by a reverse address gets words. Every other name stays as it is.
+    public static func programTitle(_ name: String) -> String {
+        let words = name.split(separator: ".", omittingEmptySubsequences: false), makers: Set<Substring> = ["com", "org", "net", "io", "app", "me", "co", "dev", "ai", "so"]
+        guard words.count > 2, words.allSatisfy({ !$0.isEmpty }), makers.contains(words[0]), !name.contains("/"), !name.contains(" ") else { return name }
+        return labelTitle(name)
+    }
+
     public static func jobTitle(_ name: String) -> String {
         let leaf: String, names = HostNames.current
         // A new label can end in a word that says too little, so a job keeps the title of its old one.
         let label = names.oldLabels[name] ?? name
         // `com.noa.photos.import` is `photos.import`: the first two words name who made it.
         if names.showsLabels, !label.contains("/"), label.contains(".") {
-            let words = label.split(separator: ".")
-            return words.dropFirst(min(2, words.count - 1)).joined(separator: ".")
+            return labelTitle(label)
         }
         if let slash = label.lastIndex(of: "/") {
             leaf = String(label[label.index(after: slash)...])

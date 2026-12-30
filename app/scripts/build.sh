@@ -127,9 +127,16 @@ if [ -z "$BINARY" ]; then
   # Same flags on both calls, so --show-bin-path names the directory just built.
   # SHIPPED leaves out the made-up homes and the tool that draws them. Tests and that tool use a build without it.
   SWIFT_SIZE_FLAGS=(-Xswiftc -Osize -Xswiftc -DSHIPPED -Xlinker -dead_strip)
+  # macOS draws the controls and the title bar by the SDK that is named in the program, and SwiftPM names the oldest macOS there. Then every
+  # button and switch looks like the ones of macOS 14. The oldest macOS that can open the app stays 14.
+  SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
+  [ -n "$SDK_VERSION" ] || { echo "build.sh: xcrun names no macOS SDK" >&2; exit 1; }
+  for word in -platform_version macos 14.0 "$SDK_VERSION"; do SWIFT_SIZE_FLAGS+=(-Xlinker "$word"); done
   taskpolicy -d utility -c utility nice -n 10 swift build -c release --package-path "$PKG_DIR" --product MiniHostApp "${SWIFT_SIZE_FLAGS[@]}" >&2
   BIN_DIR="$(swift build -c release --package-path "$PKG_DIR" "${SWIFT_SIZE_FLAGS[@]}" --show-bin-path)"
   BINARY="$BIN_DIR/MiniHostApp"
+  MARKS="$(xcrun vtool -show-build "$BINARY" | awk '$1 == "minos" || $1 == "sdk" {printf "%s %s ", $1, $2}')"
+  [ "$MARKS" = "minos 14.0 sdk $SDK_VERSION " ] || { echo "build.sh: the program names \"$MARKS\" and not macOS 14.0 with SDK $SDK_VERSION, so macOS would draw it in an old look" >&2; exit 1; }
 fi
 [ -x "$BINARY" ] || { echo "build.sh: UI binary not executable: $BINARY" >&2; exit 1; }
 

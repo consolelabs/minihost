@@ -164,7 +164,7 @@ struct AgentPageView: View {
         .frame(width: 16, height: 16).accessibilityHidden(true)
     }
 
-    private func rule(_ t: MHTheme, _ inset: CGFloat) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, inset) }
+    private func rule(_ t: MHTheme, _ inset: CGFloat) -> some View { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, inset) }
 
     private func line<Lead: View, End: View>(_ lead: Lead, _ title: String, _ words: String, _ t: MHTheme, @ViewBuilder end: () -> End) -> some View {
         HStack(spacing: 11) {
@@ -253,7 +253,7 @@ struct AgentPageView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 11).padding(.vertical, 8).frame(maxWidth: 262, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.cardBG))
+        .cardGround(12)
     }
 }
 

@@ -359,11 +359,12 @@ final class NodeTests: XCTestCase {
         let list = try jobs(fleet("air", ["state": "away"]), picked: "air"), shown = JobTable.groups(list.groups, pending: [])
         XCTAssertEqual(shown.map(\.pillText), Array(repeating: "From before", count: 3))
         XCTAssertEqual(shown.map(\.health.state.tone), Array(repeating: .muted, count: 3))
-        let page = JobList(shown) { _ in false }
-        XCTAssertEqual([page.before.count, page.healthy.count, page.attention.count], [3, 0, 0])
-        XCTAssertFalse(JobList.opens(shown[0], in: shown, isFiltered: false, entryJob: nil))
-        let mixed = JobList(JobTable.groups(try jobs(fleet("air", ["state": "away"])).groups, pending: [])) { _ in false }
-        XCTAssertTrue(mixed.healthy.contains { $0.id == "upkeep" }, "the rows of the Mini are from now")
+        func page(_ groups: [JobGroupRow], filtered: Bool = false, entry: String? = nil) -> JobList { JobList(groups) { JobList.opens($0, isFiltered: filtered, entryJob: entry) } }
+        XCTAssertEqual([page(shown).open.count, page(shown).closed.count], [0, 3])
+        XCTAssertEqual(page(shown, filtered: true).open.count, 3)
+        XCTAssertEqual(page(shown, entry: shown[0].rows[0].id).open.map(\.id), [shown[0].id])
+        let mixed = page(JobTable.groups(try jobs(fleet("air", ["state": "away"])).groups, pending: []))
+        XCTAssertTrue(mixed.open.contains { $0.id == "upkeep" }, "the rows of the Mini are from now")
     }
 
     func testAnUnknownStateIsNotKnown() throws {

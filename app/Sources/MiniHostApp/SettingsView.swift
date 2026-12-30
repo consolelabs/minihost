@@ -48,31 +48,23 @@ enum LoginItem {
 struct SettingRow<Value: View>: View {
     let title: String
     var text = ""
+    /// A machine shows what it looks like.
+    var device: DeviceShape.Sign?
     @ViewBuilder let value: () -> Value
     @Environment(\.colorScheme) private var scheme
 
-    @Environment(\.isInForm) private var isInForm
-
     var body: some View {
-        if isInForm {
-            LabeledContent { HStack(spacing: 8, content: value) } label: {
-                Text(title)
-                if !text.isEmpty { Text(text) }
-            }
-        } else { drawn }
-    }
-
-    private var drawn: some View {
         let t = MHTheme(scheme)
         return HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
+            if let device { DeviceView(device, fit: 30, 24).frame(width: 30, height: 26).accessibilityHidden(true) }
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 13)).foregroundStyle(t.ink1)
                 if !text.isEmpty { Text(text).font(.system(size: 11.5)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 0)
             value()
         }
-        .padding(.horizontal, 14).padding(.vertical, 9).frame(minHeight: 44)
+        .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 40)
     }
 }
 
@@ -120,7 +112,7 @@ struct SettingsWindow: View {
                     List(selection: Binding<SettingsPane?>(get: { store.settingsPane }, set: { if let pane = $0 { store.settingsPane = pane } })) {
                         ForEach(SettingsPane.allCases) { (pane: SettingsPane) in label(pane).tag(pane) }
                     }
-                    .frame(minWidth: 210).navigationSplitViewColumnWidth(min: 210, ideal: 215, max: 230).toolbar(removing: .sidebarToggle)
+                    .environment(\.defaultMinListRowHeight, 30).frame(minWidth: 204).navigationSplitViewColumnWidth(min: 204, ideal: 204, max: 230).toolbar(removing: .sidebarToggle)
                 } detail: {
                     SettingsPaneView(store: store, agent: agent, pane: store.settingsPane).navigationTitle(store.settingsPane.title)
                 }
@@ -132,7 +124,7 @@ struct SettingsWindow: View {
     }
 
     private func label(_ pane: SettingsPane) -> some View {
-        HStack(spacing: 8) { SquircleIcon(symbol: pane.symbolName, colors: Self.colors(pane), size: 20); Text(pane.title) }
+        Label { Text(pane.title).foregroundStyle(MHTheme(scheme).ink1) } icon: { SquircleIcon(symbol: pane.symbolName, colors: Self.colors(pane), size: 20) }
     }
 
     private static func colors(_ pane: SettingsPane) -> [Color] {
@@ -175,17 +167,12 @@ struct SettingsGroup<Rows: View>: View {
     var title = "", note = ""
     @ViewBuilder let rows: () -> Rows
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.isInForm) private var isInForm
 
     var body: some View {
-        if isInForm {
-            Section { rows() } header: { if !title.isEmpty { Text(title) } } footer: { if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) } }
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                if !title.isEmpty { GroupTitle(title: title) }
-                InsetGroupCard(content: rows)
-                if !note.isEmpty { Text(note).font(.system(size: 11.5)).foregroundStyle(MHTheme(scheme).ink3).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12) }
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            if !title.isEmpty { GroupTitle(title: title) }
+            InsetGroupCard(content: rows)
+            if !note.isEmpty { Text(note).font(.system(size: 11.5)).foregroundStyle(MHTheme(scheme).ink3).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12) }
         }
     }
 }
@@ -201,8 +188,7 @@ struct SettingsPaneView: View {
 
     var body: some View {
         if pane == .agents { AgentPageView(agent: agent, now: store.now) { store.selectedSection = .needsYou; store.wantsWindow = true } }
-        else if isSnapshot { SnapshotScroll { VStack(alignment: .leading, spacing: 18) { rows }.pageEdges() } }
-        else { Form { rows.environment(\.isInForm, true) }.formStyle(.grouped) }
+        else { SnapshotScroll { VStack(alignment: .leading, spacing: 18) { rows }.padding(.top, 6).pageEdges() }.background(PageGround()) }
     }
 
     @ViewBuilder private var rows: some View {
@@ -224,11 +210,13 @@ struct SettingsPaneView: View {
                 if store.loginState == .needsApproval { SecondaryActionButton(title: "Open Login Items") { SMAppService.openSystemSettingsLoginItems() } }
                 Switch(label: "Open at login", isOn: store.loginState == .on, isOff: store.loginState == .unknown) { setLogin($0) }
             }
-            RowLine(leading: 14)
+            RowLine()
             SettingRow(title: "Show in Dock", text: "Mini Host stays in the menu bar either way.") {
                 choice("Show in Dock", DockWhen.allCases, store.dockWhen, \.title) { store.setDockWhen($0) }
             }
-            RowLine(leading: 14)
+            RowLine()
+            SettingRow(title: "Welcome screen", text: "The first screen of the app. Nothing is reset.") { SecondaryActionButton(title: "Show Again", disabled: store.isBeforeFirstLook) { store.showFirstAgain() } }
+            RowLine()
             SettingRow(title: "Version", text: AboutView.appVersion) { SecondaryActionButton(title: "About\u{2026}") { store.wantsAbout = true } }
         }
         SettingsGroup(title: "Another Mac") {
@@ -284,10 +272,10 @@ struct SettingsPaneView: View {
 
     @ViewBuilder private var machines: some View {
         let all = store.machines.mine
-        SettingsGroup(title: isSnapshot ? "" : "My machines", note: "Mini Host only looks. What a machine is read with stands on its page.") {
+        SettingsGroup(note: "Mini Host only looks. What a machine is read with stands on its page.") {
             ForEach(all) { (machine: MyMachine) in
-                if machine.id != all.first?.id { RowLine(leading: 14) }
-                SettingRow(title: machine.name, text: way(machine)) {
+                if machine.id != all.first?.id { RowLine(leading: 54) }
+                SettingRow(title: machine.name, text: way(machine), device: machine.sign) {
                     SecondaryActionButton(title: machine.canConnect ? "Connect\u{2026}" : "Open") {
                         store.openMachine(machine.id)
                         if machine.canConnect { store.apps.adding = AddMachineFlow(for: machine, home: store.things.home) }
@@ -295,15 +283,12 @@ struct SettingsPaneView: View {
                     }
                 }
             }
-            RowLine(leading: 14)
-            SettingRow(title: "Another machine", text: "At home, on your tailnet, or a server.") {
-                SecondaryActionButton(title: "Add Machine\u{2026}", disabled: store.isBeforeFirstLook) { store.apps.adding = AddMachineFlow(); store.wantsWindow = true }
-            }
         }
+        SecondaryActionButton(title: "Add Machine\u{2026}", disabled: store.isBeforeFirstLook) { store.apps.adding = AddMachineFlow(); store.wantsWindow = true }
         if let nodes = store.status?.tailnet, !nodes.isEmpty {
             SettingsGroup(title: "Ways to reach them") {
                 ForEach(nodes) { (node: CLITailnetNode) in
-                    if node.id != nodes.first?.id { RowLine(leading: 14) }
+                    if node.id != nodes.first?.id { RowLine() }
                     SettingRow(title: "Tailscale", text: node.name) { StatusPill(text: node.running ? "On" : "Off", tone: node.running ? .ok : .warn) }
                 }
             }
@@ -326,14 +311,14 @@ struct SettingsPaneView: View {
             SettingRow(title: "Number of things that need you") {
                 Switch(label: "Number of things that need you", isOn: store.showsProblemCount) { store.setShowsProblemCount($0) }
             }
-            RowLine(leading: 14)
+            RowLine()
             SettingRow(title: "Processor and memory next to the icon", text: "Mini Host then reads them all the time, also with its window closed.") {
                 Switch(label: "Processor and memory next to the icon", isOn: store.showsLoad) { store.setShowsLoad($0) }
             }
         }
         SettingsGroup(title: "In the panel") {
             ForEach(PanelPart.allCases) { (part: PanelPart) in
-                if part != .needsYou { RowLine(leading: 14) }
+                if part != .needsYou { RowLine() }
                 SettingRow(title: part.title) { Switch(label: part.title, isOn: !store.panelOff.contains(part)) { store.setPanel(part, isOn: $0) } }
             }
         }
@@ -345,10 +330,10 @@ struct SettingsPaneView: View {
         SettingsGroup {
             SettingRow(title: "Read this Mac", text: "Apps, jobs, disks and network.") { choice("Read this Mac", ReadEvery.allCases, store.readEvery, \.title) { store.setReadEvery($0) } }
             if let text = store.allNodes.readText {
-                RowLine(leading: 14)
+                RowLine()
                 SettingRow(title: "Read the other machines", text: text) { Text(store.readEvery.others) }
             }
-            RowLine(leading: 14)
+            RowLine()
             MeasureUseRows(things: store.things) { (isOn: Bool) in store.setMeasuresUse(isOn) }
         }
         SettingsGroup(title: "Settings file") { settingsFile }
@@ -497,5 +482,5 @@ struct AboutView: View {
         .buttonStyle(.plain).accessibilityAddTraits(.isLink)
     }
 
-    private func line(_ t: MHTheme) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.horizontal, 14) }
+    private func line(_ t: MHTheme) -> some View { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.horizontal, 14) }
 }

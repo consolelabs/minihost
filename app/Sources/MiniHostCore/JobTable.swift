@@ -97,25 +97,15 @@ public enum JobTable {
     }
 }
 
-/// The groups of the Jobs page in reading order: the open ones, then the closed ones that need a look, then the healthy ones.
+/// The Jobs page in reading order: one list with the jobs of every group, and below it the groups that only have news from before.
 public struct JobList: Equatable, Sendable {
-    public let open, attention, healthy, before: [JobGroupRow]
+    public let open, closed: [JobGroupRow]
 
-    public init(_ groups: [JobGroupRow], isOpen: (JobGroupRow) -> Bool) {
-        open = groups.filter(isOpen)
-        let closed = groups.filter { !isOpen($0) }
-        (attention, healthy) = (closed.filter { !$0.health.isHealthy && !$0.health.isFromBefore }, closed.filter(\.health.isHealthy))
-        before = closed.filter(\.health.isFromBefore)
-    }
+    public init(_ groups: [JobGroupRow], isOpen: (JobGroupRow) -> Bool) { (open, closed) = (groups.filter(isOpen), groups.filter { !isOpen($0) }) }
 
-    /// Which groups stand open. With nothing wrong none does. Otherwise the first one, and all with trouble when the list is short.
-    public static func opens(_ group: JobGroupRow, in shown: [JobGroupRow], isFiltered: Bool, entryJob: String?) -> Bool {
-        if isFiltered || group.rows.contains(where: { $0.id == entryJob }) { return true }
-        return !group.health.isHealthy && !group.health.isFromBefore && (group.id == shown.first?.id || shown.reduce(0) { $0 + $1.rows.count } <= 12)
-    }
-
-    public var attentionTitle: String {
-        attention.allSatisfy { $0.health.open + $0.health.waiting > 0 } ? "Failed or waiting" : "Needs a look"
+    /// Old news stands closed, unless a person looks for it.
+    public static func opens(_ group: JobGroupRow, isFiltered: Bool, entryJob: String?) -> Bool {
+        isFiltered || !group.health.isFromBefore || group.rows.contains { $0.id == entryJob }
     }
 }
 

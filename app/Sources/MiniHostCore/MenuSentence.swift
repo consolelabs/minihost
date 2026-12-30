@@ -5,6 +5,9 @@ public enum FirstWords {
     public static let title = "This is your Mac. Let's look around it."
     public static let text = "Mini Host reads this Mac, measures what its programs use and looks for the devices on your home network. It changes nothing by itself."
     public static let button = "Look Around"
+    /// When it is shown again, nothing starts and nothing is lost.
+    public static let done = "Back to Mini Host"
+    public static let again = "Your settings and machines stay as they are"
     public static let note = "macOS asks once about your local network"
 }
 

@@ -72,23 +72,25 @@ struct OverviewView: View {
     @ViewBuilder
     private func hardest(_ t: MHTheme) -> some View {
         let page = store.appsPage
+        // A few percent is still a bar that can be compared: the scale ends at a fifth of the processor, or at the hardest of them.
+        let scale: Double = page.hardest.reduce(20) { max($0, $1.app.cpuPct ?? 0) }
         if !page.hardest.isEmpty {
             VStack(alignment: .leading, spacing: 7) {
                 GroupTitle(title: "Working the hardest", detail: "\(things.home.macName ?? ThisMac.name), now")
                 InsetGroupCard {
                     ForEach(page.hardest) { (row: AppRow) in
-                        if row.id != page.hardest.first?.id { RowLine(leading: 46) }
+                        if row.id != page.hardest.first?.id { RowLine(leading: 49) }
                         Button { open(row) } label: {
-                            HStack(spacing: 10) {
-                                AppSign(app: row.app, size: 24)
+                            HStack(spacing: 11) {
+                                AppSign(app: row.app, size: 26)
                                 Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1).lineLimit(1)
                                 Spacer(minLength: 8)
-                                LevelBar(part: (row.app.cpuPct ?? 0) / 100).frame(width: 180)
+                                LevelBar(part: (row.app.cpuPct ?? 0) / scale).frame(width: 220)
                                 Text("\(row.cpu) CPU").frame(width: 68, alignment: .trailing)
                                 Text(row.memory).frame(width: 62, alignment: .trailing)
                             }
                             .font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink2)
-                            .padding(.horizontal, 12).frame(height: 40).contentShape(Rectangle())
+                            .padding(.horizontal, 12).frame(height: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).accessibilityLabel(row.spoken)
                     }
@@ -162,13 +164,11 @@ struct OverviewView: View {
     }
 
     private func rows(_ items: [Item], _ t: MHTheme) -> some View {
-        let hasSigns = items.contains { $0.sign != nil }
-        return InsetGroupCard {
+        InsetGroupCard {
             ForEach(items) { (item: Item) in
-                if item.id != items.first?.id { RowLine(leading: hasSigns ? 46 : 12) }
+                if item.id != items.first?.id { RowLine() }
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
-                        if hasSigns { SignTile(sign: item.sign, size: 24, isFlat: true) { Image(systemName: "exclamationmark.circle").font(.system(size: 15)).foregroundStyle(t.ink3).frame(width: 24, height: 24) } }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.title).font(.system(size: 13)).foregroundStyle(t.ink1).lineLimit(2)
                             Text(item.text).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(2)
@@ -201,7 +201,7 @@ struct LevelBar: View {
                 if part > 0 { Capsule().fill(isHigh ? t.warnDot : t.accent).frame(width: max(4, space.size.width * part)) }
             }
         }
-        .frame(height: 5)
+        .frame(height: 6)
     }
 }
 
@@ -215,7 +215,7 @@ struct MachineCards: View {
         let t = MHTheme(scheme)
         VStack(alignment: .leading, spacing: 7) {
             GroupTitle(title: "My machines", detail: "\(machines.count)")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 172, maximum: 280), spacing: 10)], alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 120, maximum: 380), spacing: 10, alignment: .top), count: min(4, max(3, machines.count))), alignment: .leading, spacing: 10) {
                 ForEach(machines) { (machine: MyMachine) in
                     Button { store.openMachine(machine.id) } label: { card(machine, t) }.buttonStyle(.plain).accessibilityLabel(machine.spoken)
                 }
@@ -238,10 +238,10 @@ struct MachineCards: View {
                 }
                 if machine.load == nil || machine.isPale { Text(machine.note.isEmpty ? machine.word : machine.note).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(2) }
             }
-            .frame(maxWidth: .infinity, minHeight: 50, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .topLeading)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.cardBG))
+        .cardGround(11)
         .contentShape(Rectangle())
     }
 
@@ -256,12 +256,19 @@ struct MachineCards: View {
     }
 }
 
-/// The sign of an app: its logo when Mini Host knows one, else what kind of thing it is.
+/// The sign of an app: its logo when Mini Host knows one, else its own icon on this Mac, else a colour for what kind of thing it is.
 struct AppSign: View {
     let app: CLIApp
     var size: CGFloat = 26
     @Environment(\.logos) private var logos
     @Environment(\.colorScheme) private var scheme
+
+    /// The gray lines that stand for a kind of job say nothing about an app, so its icon and its colour go first.
+    private var sign: SignCatalog.Sign? {
+        let found = (logos ?? Signs.catalog).logo(of: .title(app.name)).sign
+        if let found, found.file != nil || found.picture != nil || found.app != nil { return found }
+        return (logos ?? Signs.catalog).sign(ofProgram: app.name)
+    }
 
     var body: some View {
         let t = MHTheme(scheme)
@@ -271,6 +278,6 @@ struct AppSign: View {
         case "app": ("app.fill", t.sectionGradient(.jobs))
         default: ("gearshape.fill", t.sectionGradient(.setup))
         }
-        SignTile(sign: app.kind == "system" ? nil : (logos ?? Signs.catalog).logo(of: .title(app.name)).sign, size: size, isFlat: true) { SquircleIcon(symbol: symbol, colors: colors, size: size) }
+        SignTile(sign: app.kind == "system" ? nil : sign, size: size, isFlat: true) { SquircleIcon(symbol: symbol, colors: colors, size: size) }
     }
 }

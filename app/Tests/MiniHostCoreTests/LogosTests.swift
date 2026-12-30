@@ -397,7 +397,7 @@ final class LogosTests: XCTestCase {
     /// The app does not build here, so this reads its text: no view decides on a logo in its own way.
     func testEveryViewAsksTheOneFunction() throws {
         let app = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../Sources/MiniHostApp").standardizedFileURL
-        for (file, asks) in ["JobsView": [".job(row)", ".system("], "OverviewView": [".title(app.name)"], "MenuPanel": [".job("], "Wide/ThingPanel": [".service(app)"], "LogoPicker": [".job(row)"], "Wide/AgentPage": [".title(\"Claude\")"]] {
+        for (file, asks) in ["JobsView": [".job(row)", ".system("], "OverviewView": [".title(app.name)"], "Wide/ThingPanel": [".service(app)"], "LogoPicker": [".job(row)"], "Wide/AgentPage": [".title(\"Claude\")"]] {
             let text = try String(contentsOf: app.appendingPathComponent("\(file).swift"), encoding: .utf8)
             for ask in asks { XCTAssertTrue(text.contains("logo(of: \(ask)"), "\(file) \(ask)") }
             XCTAssertFalse(text.contains("catalog.sign("), file)
