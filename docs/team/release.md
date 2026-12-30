@@ -50,7 +50,7 @@ Two dry runs before step 2 make two different starters: commit one and forget th
 1. Pick the version (`X.Y.Z`) and write it in `VERSION`. Fold the `*.md` fragments (not `README.md`) from your fragment directory (`.changes/` by default, or `[repo].changelog_dir`) and any tagged lines under `## [Unreleased]` into a new `## [X.Y.Z] - YYYY-MM-DD` section of `CHANGELOG.md`, and delete the folded fragments. `bash scripts/release-notes.sh Unreleased` previews them first. Only this release PR edits `CHANGELOG.md`.
 2. Print the user-facing release notes: `bash scripts/release-notes.sh X.Y.Z` (build-release-notes; omits `dev:` lines).
 3. Open and merge the release PR, then tag the merge commit (`git tag -a vX.Y.Z -m "Release vX.Y.Z"` and `git push origin vX.Y.Z`).
-4. On a Mac, on that commit: `app/scripts/release.sh`. It publishes nothing. Open the app from the dmg on another Mac or user, and look at the sums, the notes and the cask in the folder it names. Before the merge, `--not-main` tries a branch.
+4. On a Mac, on that commit: `app/scripts/release.sh`. It publishes nothing. Open the app from the dmg on another Mac or user, and look at the sums, the notes and the cask in the folder it names. Before the merge, `--not-main` tries a branch. The window of the dmg comes from `app/scripts/dmg`: `draw.swift` draws the picture and says how, `layout.py` places the icons. Look at it once in light and once in dark.
 5. `app/scripts/release.sh --publish` builds again and makes the GitHub release.
 6. Put the `mini-host.rb` of that second folder into the tap by a pull request there.
 

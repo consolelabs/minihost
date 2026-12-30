@@ -1,0 +1,1 @@
+- app: the dmg opens a window that shows what to do: drag Mini Host to Applications.

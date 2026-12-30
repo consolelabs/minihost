@@ -48,5 +48,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - run: bash app/scripts/test-dmg.sh
       - run: swift build --package-path app
       - run: swift test --package-path app
