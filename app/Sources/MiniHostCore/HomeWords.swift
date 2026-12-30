@@ -243,8 +243,6 @@ public struct HomePage: Sendable {
         public func link(_ item: HomeItem) -> String { isGuessSaid && item.hangsOn == HomeItem.guess ? "Router" : item.hangsOn }
     }
 
-    /// Four questions leave room for half of the line. So it breaks between its two sentences.
-    public var headLine: String { modes.count > 3 ? subtitle.replacingOccurrences(of: ". ", with: ".\n") : subtitle }
     public let state: PageState, rows: HomeRows, subtitle: String, foot: HomeFoot?, panel: HomePanel?, layout: HomeLayout
     /// Only this Mac: the card of WideMapOne stands under it.
     public let isOne: Bool

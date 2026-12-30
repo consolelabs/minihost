@@ -33,7 +33,7 @@ struct HomeView: View {
                     }
                 }
         }
-        .modifier(NetworkHead(host: host, things: things, tab: .map, subtitle: page.headLine, back: page.showsList ? { things.homeLook.goBack() } : nil, modes: page.state != .noHelper && page.hasModes && !page.showsList ? (page.modes, page.mode) : nil))
+        .modifier(NetworkHead(host: host, things: things, tab: .map, subtitle: page.subtitle, back: page.showsList ? { things.homeLook.goBack() } : nil, modes: page.state != .noHelper && page.hasModes && !page.showsList ? (page.modes, page.mode) : nil))
     }
 
     @ViewBuilder
