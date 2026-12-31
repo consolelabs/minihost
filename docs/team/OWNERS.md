@@ -48,4 +48,5 @@
 |---|---|---|---|
 | `.github/workflows/repokit.yml` | Checks every PR in one job on a runner of GitHub: the checks of Repokit, then private-facts. Writes the release receipt on a release PR | @tieubao | |
 | `.github/workflows/repokit-docs.yml` | Reconciles roadmap rows with issue state and, when the doc precheck wakes, runs the doc-sync skill and opens the one chore/doc-sync PR, on a runner of GitHub | @tieubao | |
-| `.github/workflows/test.yml` | Build and test the Go and Swift parts that a ready PR can change, and on the default branch every part that did not pass there for the same files | @tieubao | |
+| `.github/workflows/test.yml` | Build and test the Go and Swift parts that a ready PR can change, and on the default branch every part that did not pass there for the same files. The job `go` tests the website too | @tieubao | |
+| `.github/workflows/site-deploy.yml` | Uploads the website to Cloudflare Pages and checks it, started by hand from `main` | @tieubao | |

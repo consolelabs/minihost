@@ -36,6 +36,8 @@ jobs:
           python3 scripts/tests/test_private_facts.py
           python3 -I scripts/private-facts --shapes-only
           bash app/scripts/test-release.sh
+      - name: the website, with the node of the runner
+        run: node site/test/build-test.js
       - run: go vet ./...
       - run: go test -race ./...
 
