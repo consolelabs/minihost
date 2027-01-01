@@ -528,6 +528,7 @@ final class ViewModelsTests: XCTestCase {
         let job = #""so.console.runnerpool.tunnel"[^}]*"state"\s*:\s*"running""#
         XCTAssertEqual(try hub(#""id"\s*:\s*"build-mini"[^}]*"reachable"\s*:\s*true"#, "true>false"), .up)
         XCTAssertEqual(try hub(#""runnerpool-hub"\s*,\s*"bind"[^}]*"healthy"\s*:\s*true"#, "true>false"), .down)
+        XCTAssertEqual(try hub(#""runnerpool-hub"\s*,\s*"bind"[^}]*"healthy"\s*:\s*true"#, "true>false, \"not_read\": true"), .unknown)
         XCTAssertEqual(try hub(job, "running>unloaded"), .down)
         XCTAssertEqual(try hub(job, "running>unknown"), .unknown)
         XCTAssertEqual(try hub(job, "so.console.runnerpool.tunnel>com.noa.other"), .unknown)

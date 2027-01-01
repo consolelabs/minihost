@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,7 +40,9 @@ func isTailscaleRevoked(ctx context.Context, r probe.CmdRunner, tsAdminBin, pTai
 
 // lookInTailnet asks the two Tailscale clients about a device of a tailnet that is not ours. isGone needs a client that saw it: one that runs,
 // is in that tailnet, and does not list the device. A client that was not read, or that is in another tailnet, proves nothing.
+// A device with share_mode was only shared with this Mac, which is never in that tailnet: then each client that is installed has to run and not list it.
 func lookInTailnet(ctx context.Context, r probe.CmdRunner, dev config.DeviceSpec) (isListed, isGone bool) {
+	running, silent := 0, 0
 	for _, res := range []probe.CmdResult{
 		r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json"),
 		r.Run(ctx, appTailscaleBin, "status", "--json"),
@@ -51,9 +54,15 @@ func lookInTailnet(ctx context.Context, r probe.CmdRunner, dev config.DeviceSpec
 		}
 		_, own, _ := strings.Cut(strings.TrimSuffix(st.Self.DNSName, "."), ".")
 		own = cmp.Or(strings.TrimSuffix(st.CurrentTailnet.MagicDNSSuffix, "."), own)
-		isGone = isGone || err == nil && st.BackendState == "Running" && strings.EqualFold(own, strings.TrimSuffix(dev.Tailnet, "."))
+		if err == nil && st.BackendState == "Running" && own != "" {
+			running++
+			isGone = isGone || strings.EqualFold(own, strings.TrimSuffix(dev.Tailnet, "."))
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			silent++
+		}
 	}
-	return isListed, isGone && !isListed
+	isShareOver := dev.ShareMode != "" && running > 0 && silent == 0
+	return isListed, (isGone || isShareOver) && !isListed
 }
 
 func RemoveDevice(ctx context.Context, cfg *config.Config, opts RemoveOptions) (*OpResult, int) {
@@ -355,6 +364,9 @@ func RemoveDevice(ctx context.Context, cfg *config.Config, opts RemoveOptions) (
 		isListed, isGone := lookInTailnet(ctx, r, dev)
 		if isListed {
 			return pauseGate("tailscale_revoke", "external org tailnet node must be removed in the Tailscale admin console", "Remove "+dev.TailscaleName+" in "+dev.Tailnet+" then re-run minihost device remove "+dev.ID+" --apply", tailscaleMachinesURL)
+		}
+		if !isGone && dev.ShareMode != "" {
+			return pauseGate("tailscale_revoke", "nobody saw that the Tailscale node is gone: a Tailscale client of this Mac is off or gave no answer", "End the share of "+dev.TailscaleName+", turn on each Tailscale client of this Mac, then re-run minihost device remove "+dev.ID+" --apply", tailscaleMachinesURL)
 		}
 		if !isGone {
 			return pauseGate("tailscale_revoke", "nobody saw that the Tailscale node is gone: no Tailscale client of this Mac that is in "+dev.Tailnet+" gave an answer", "Remove "+dev.TailscaleName+" in "+dev.Tailnet+", turn on a Tailscale client of this Mac in that tailnet, then re-run minihost device remove "+dev.ID+" --apply", tailscaleMachinesURL)

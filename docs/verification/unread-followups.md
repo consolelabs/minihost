@@ -78,6 +78,44 @@ unread_test.go:54: the rule is ok (), want not_read
 Verdict: RED, as expected
 ```
 
+## After the first review: a shared machine, and the port of a service
+
+The review found that the removal of a machine that is only shared with this Mac never ended, and that a service on another machine was still asked. The tests were red on the commit that was reviewed:
+
+```
+Command: go test -count=1 -run 'NoService|OwnTailscale|SharedNode' ./internal/topology ./internal/device
+Exit: 1
+Output:
+service_test.go:62: asked [198.51.100.77:8443 127.0.0.1:81 ...], want [127.0.0.1:81 ...]
+service_test.go:80: the own address counts as one that nobody knows, or a strange one as known
+shared_test.go:33: the share ended: exit 5, draining, "nobody saw that the Tailscale node is gone: ...", want removed
+Verdict: RED, as expected
+```
+
+With the repair, the whole of both suites, one after the other:
+
+```
+Command: go vet ./... && go test -race -count=1 ./... ; swift test --package-path app
+Exit: 0
+Output:
+ok for all 32 packages with tests
+Executed 738 tests, with 1 test skipped and 0 failures (0 unexpected)
+Executed 221 tests, with 0 failures (0 unexpected)
+Verdict: PASS
+```
+
+Each new guard broken alone, as above:
+
+| Broken guard | Test that went red |
+|---|---|
+| the services get only the peers of whole answers | `TestTheMapAsksNoServiceThatOnlyTailscaleCouldBar`, barred by half an answer, and free |
+| a service is asked anyway, or its `not_read` is not told | the same |
+| the addresses of this Mac count as strange | the same, and `TestTheMapAsksItsOwnTailscaleAddress` |
+| the old list of a stopped client counts | `TestTheMapAsksItsOwnTailscaleAddress` |
+| a share ends with a silent client, or never | `TestRemoveOfASharedNodeEnds` |
+| each device counts as a shared one | `TestRemoveEndsOnlyWhenSomebodySawThatTheNodeIsGone` |
+| the app takes a service that was not asked as broken | `testAServiceThatNobodyAskedIsNeitherRunningNorBroken`, `testRoutesGroupEveryAddressOnce` |
+
 ## On a real Mac
 
 One command that only reads, with the environment that Mini Host gives it. Only the one field was printed, because the answer holds keys too.
@@ -93,4 +131,5 @@ Verdict: PASS, the app says the setting that apply reads back
 ## What it cannot know
 
 - That the real app obeys `set --accept-routes=false` was not tried. If it does not, `apply` now says so.
-- A service of the host map on another machine is still asked on its own port when Tailscale was not read.
+- That a node that was only shared goes out of `tailscale status` when its share ends was not tried on a real tailnet.
+- A device in a tailnet that no client of this Mac is in, and that has no `share_mode`, stays `draining` until a client is turned on there.

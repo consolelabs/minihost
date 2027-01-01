@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -95,7 +96,8 @@ type Service struct {
 	Port     int    `json:"port"`
 	OwnerJob string `json:"owner_job"`
 	Healthy  bool   `json:"healthy"`
-	Title    string `json:"title,omitempty"` // this and the next two are the words of the settings
+	NotRead  bool   `json:"not_read,omitempty"` // nobody asked it, so healthy is false and says nothing
+	Title    string `json:"title,omitempty"`    // this and the next two are the words of the settings
 	Line     string `json:"line,omitempty"`
 	Sign     string `json:"sign,omitempty"`
 	// Evidence is what holds the port. Nil when nothing is known, and for a service of another machine.
@@ -359,7 +361,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	goFn(func() { disks = collectDisks(ctx, r, cfg, now, addErr) })
 	goFn(func() {
 		tailscale.Wait()
-		services = collectServices(ctx, r, hosts.Services, neverAsk(cfg, brewNamed, appNamed), addErr)
+		services = collectServices(ctx, r, hosts.Services, neverAsk(cfg, brewNamed, appNamed), cannotTell(brewSaid, appSaid), ownAddresses(cfg), addErr)
 	})
 	goFn(func() {
 		systems = collectSystems(ctx, r, cfg, opts.Home, userDir, rootDir, opts.SystemFilter, addErr)
@@ -640,17 +642,34 @@ func collectDisks(ctx context.Context, r probe.CmdRunner, cfg *config.Config, no
 	return out
 }
 
-func collectServices(ctx context.Context, r probe.CmdRunner, known []Service, isBarred func(string) bool, addErr func(string)) []Service {
+func collectServices(ctx context.Context, r probe.CmdRunner, known []Service, isBarred, mayBeBarred func(string) bool, own []string, addErr func(string)) []Service {
 	defs := orEmpty(known)
 	np, hasNP := r.(probe.NetProber)
 	for i := range defs {
 		if isBarred(defs[i].Bind) {
 			addErr("host map: service " + defs[i].Name + " is on a machine of never_connect, so it was not asked")
+		} else if !isOwn(own, defs[i].Bind) && mayBeBarred(defs[i].Bind) {
+			defs[i].NotRead = true
+			addErr("host map: service " + defs[i].Name + " was not asked, because only Tailscale can say whose address it has, and a Tailscale client was not read")
 		} else if hasNP {
 			defs[i].Healthy = np.TCPCheck(ctx, net.JoinHostPort(defs[i].Bind, strconv.Itoa(defs[i].Port)))
 		}
 	}
 	return defs
+}
+
+// ownAddresses are the ones of this Mac, as the settings say them.
+func ownAddresses(cfg *config.Config) []string {
+	own := []string{"127.0.0.1", "::1", "localhost", "0.0.0.0", "*", cfg.Host.LANIP}
+	for _, n := range cfg.Network.Tailscale.Nodes {
+		own = append(own, n.ExpectedIP)
+	}
+	return own
+}
+
+func isOwn(own []string, at string) bool {
+	ip, err := netip.ParseAddr(plain(at))
+	return err == nil && (ip.IsLoopback() || ip.IsUnspecified()) || slices.ContainsFunc(own, func(one string) bool { return plain(one) == plain(at) })
 }
 
 // addEvidence says what holds the port of each service of this Mac. lsof names only the processes of this user, so for a service
@@ -665,10 +684,7 @@ func addEvidence(ctx context.Context, r probe.CmdRunner, cfg *config.Config, hom
 	defer cancel()
 	holders := parsePortHolders(r.Run(ctx, "/usr/sbin/lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn").Stdout)
 	plists := []map[string]string{probe.PlistSet(r, userDir), probe.PlistSet(r, rootDir)}
-	mine := []string{"127.0.0.1", "::1", "localhost", "0.0.0.0", "*", cfg.Host.LANIP}
-	for _, n := range cfg.Network.Tailscale.Nodes {
-		mine = append(mine, n.ExpectedIP)
-	}
+	mine := ownAddresses(cfg)
 	ofRoot := map[string]int{} // the process of each job that launchd was asked for
 	for i, s := range all {
 		if s.Bind == "" || !slices.Contains(mine, s.Bind) {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -140,9 +141,12 @@ func cannotTell(clients ...tsAnswer) func(ip string) bool {
 	isSilent, areGone, listed := false, true, map[string]bool{}
 	for _, c := range clients {
 		isSilent, areGone = isSilent || !c.isGone && !c.knowsPeers(), areGone && c.isGone
-		for _, p := range c.status.Peer {
+		if !c.knowsPeers() {
+			continue
+		}
+		for _, p := range append(slices.Collect(maps.Values(c.status.Peer)), c.status.Self) {
 			for _, ip := range p.TailscaleIPs {
-				listed[plain(ip)] = c.knowsPeers() || listed[plain(ip)]
+				listed[plain(ip)] = true
 			}
 		}
 	}

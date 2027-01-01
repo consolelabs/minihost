@@ -349,6 +349,15 @@ final class HomeGroupsTests: XCTestCase {
         XCTAssertEqual(try row(page, .web).step?.goal, .panel("app:Caddy@\(Thing.thisMac)"))
     }
 
+    func testAServiceThatNobodyAskedIsNeitherRunningNorBroken() throws {
+        let far = service("wiki", false).merging(["bind": "198.51.100.77", "not_read": true]) { _, new in new }
+        let error = "host map: service wiki was not asked, because only Tailscale can say whose address it has, and a Tailscale client was not read"
+        let apps = try row(calm(["topology": ["services": [service("photos"), far], "errors": [error]]]), .apps)
+        XCTAssertEqual(apps.part, .notRead)
+        XCTAssertFalse(apps.hasFailed || apps.words.contains("Wiki") || apps.words.contains("2 run"), apps.words)
+        XCTAssertTrue(apps.words.contains("one service"), apps.words)
+    }
+
     func testAServiceThatDoesNotAnswerIsNotCountedAsRunning() throws {
         let page = try calm(["topology": ["services": [service("photos"), service("wiki", false), service("1password-connect", false)]]])
         XCTAssertEqual(try row(page, .apps).words, "1 runs on Studio mini. Wiki does not answer")
