@@ -3,8 +3,10 @@ package devices
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -13,6 +15,7 @@ import (
 	"time"
 
 	"github.com/consolelabs/minihost/internal/config"
+	"github.com/consolelabs/minihost/internal/gate"
 	"github.com/consolelabs/minihost/internal/probe"
 )
 
@@ -37,6 +40,7 @@ type DeviceListReport struct {
 	IsolationRules []IsolationStatus `json:"isolation_rules"`
 	Errors         []string          `json:"errors"`
 	NoSettings     bool              `json:"no_settings,omitempty"`
+	isLive         bool
 }
 
 type DeviceView struct {
@@ -52,7 +56,7 @@ type DeviceView struct {
 	SSHResolvedHost  string   `json:"ssh_resolved_host,omitempty"`
 	SSHPort          int      `json:"ssh_port,omitempty"`
 	RunnerpoolState  string   `json:"runnerpool_state,omitempty"`
-	Online           *bool    `json:"online,omitempty"`
+	Online           *bool    `json:"online,omitempty"` // left out when it was not read
 	PrimaryHost      bool     `json:"primary_host"`
 	ArchivedAt       string   `json:"archived_at,omitempty"`
 	ExpectedServices []string `json:"expected_services"`
@@ -62,7 +66,7 @@ type IsolationStatus struct {
 	From     string `json:"from"`
 	To       string `json:"to"`
 	Expected string `json:"expected"`
-	Status   string `json:"status"`
+	Status   string `json:"status"` // ok, violated, or not_read
 	Reason   string `json:"reason,omitempty"`
 }
 
@@ -71,12 +75,37 @@ type tsPeerRaw struct {
 	DNSName      string   `json:"DNSName"`
 	TailscaleIPs []string `json:"TailscaleIPs"`
 	Online       bool     `json:"Online"`
+	Expired      bool     `json:"Expired"` // its key ended, and nothing reaches it by this entry
 	Tags         []string `json:"Tags"`
 }
 
 type tsStatusRaw struct {
-	Self tsPeerRaw            `json:"Self"`
-	Peer map[string]tsPeerRaw `json:"Peer"`
+	BackendState string               `json:"BackendState"`
+	Self         tsPeerRaw            `json:"Self"`
+	Peer         map[string]tsPeerRaw `json:"Peer"`
+}
+
+// tsClient is what one Tailscale client of this Mac said. Nobody installed one that is gone.
+type tsClient struct {
+	tsStatusRaw
+	isGone, isRead bool
+}
+
+func readClient(res probe.CmdResult) (c tsClient, err error) {
+	err = gate.ReadJSON(res, &c.tsStatusRaw)
+	if err == nil && c.BackendState == "" && c.Self.DNSName == "" {
+		err = errors.New("no status in its answer")
+	}
+	if err != nil { // half an answer is none
+		c.tsStatusRaw = tsStatusRaw{}
+	}
+	c.isGone, c.isRead = errors.Is(err, fs.ErrNotExist), err == nil
+	return c, err
+}
+
+// knowsPeers is false for a client that is stopped or signed out: it is in no network, so it cannot say who else is.
+func (c tsClient) knowsPeers() bool {
+	return c.isRead && (c.BackendState == "" || c.BackendState == "Running")
 }
 
 var (
@@ -108,7 +137,7 @@ func ListDevices(ctx context.Context, cfg *config.Config, opts ListOptions) (*De
 		}
 		selected = append(selected, d)
 	}
-	var brewTS, appTS tsStatusRaw
+	var brewTS, appTS tsClient
 	var netstatOut string
 	rpStates, errs := map[string]string{}, []string{}
 	var mu sync.Mutex
@@ -117,24 +146,21 @@ func ListDevices(ctx context.Context, cfg *config.Config, opts ListOptions) (*De
 		var wg sync.WaitGroup
 		goFn := func(fn func()) { wg.Add(1); go func() { defer wg.Done(); fn() }() }
 		goFn(func() {
-			if res := r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json"); res.Err != nil {
-				addErr("tailscale brew status failed: " + res.Err.Error())
-			} else if res.Stdout != "" {
-				_ = json.Unmarshal([]byte(res.Stdout), &brewTS)
+			var err error
+			if brewTS, err = readClient(r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json")); err != nil {
+				addErr("tailscale brew status failed: " + err.Error())
 			}
 		})
 		goFn(func() {
-			if res := r.Run(ctx, appTailscaleBin, "status", "--json"); res.Err != nil {
-				addErr("tailscale app status failed: " + res.Err.Error())
-			} else if res.Stdout != "" {
-				_ = json.Unmarshal([]byte(res.Stdout), &appTS)
+			var err error
+			if appTS, err = readClient(r.Run(ctx, appTailscaleBin, "status", "--json")); err != nil {
+				addErr("tailscale app status failed: " + err.Error())
 			}
 		})
 		goFn(func() {
-			if res := r.Run(ctx, "/usr/sbin/netstat", "-rn", "-f", "inet"); res.Err != nil {
-				addErr("netstat probe failed: " + res.Err.Error())
-			} else {
-				netstatOut = res.Stdout
+			var err error
+			if netstatOut, err = ReadRoutes(ctx, r); err != nil {
+				addErr(err.Error())
 			}
 		})
 		goFn(func() {
@@ -169,8 +195,7 @@ func ListDevices(ctx context.Context, cfg *config.Config, opts ListOptions) (*De
 			ArchivedAt: d.ArchivedAt, ExpectedServices: svcs,
 		}
 		if opts.Live {
-			online := matchOnline(d, brewTS, appTS)
-			v.Online = &online
+			v.Online = matchOnline(d, brewTS, appTS)
 			if d.SSHAlias != "" {
 				if sr := r.Run(ctx, "/usr/bin/ssh", "-G", d.SSHAlias); sr.Err == nil && sr.ExitCode == 0 {
 					v.SSHResolvedHost, v.SSHPort = parseSSHG(sr.Stdout)
@@ -180,13 +205,13 @@ func ListDevices(ctx context.Context, cfg *config.Config, opts ListOptions) (*De
 		}
 		views = append(views, v)
 	}
-	iso := CheckIsolation(r, repo, cfg, peerTags(brewTS), netstatOut)
-	rep := &DeviceListReport{NoSettings: cfg.NoSettings, SchemaVersion: 2, CheckedAt: now.UTC().Format(time.RFC3339), Devices: views, IsolationRules: iso, Errors: errs}
+	iso := CheckIsolation(r, repo, cfg, peerTags(brewTS.tsStatusRaw), brewTS.knowsPeers(), netstatOut)
+	rep := &DeviceListReport{isLive: opts.Live, NoSettings: cfg.NoSettings, SchemaVersion: 2, CheckedAt: now.UTC().Format(time.RFC3339), Devices: views, IsolationRules: iso, Errors: errs}
 	if len(rep.Errors) > 0 {
 		return rep, 2, nil
 	}
 	for _, rule := range rep.IsolationRules {
-		if rule.Status != "ok" {
+		if rule.Status != "ok" && (opts.Live || rule.Status != "not_read") {
 			return rep, 1, nil
 		}
 	}
@@ -219,38 +244,50 @@ func tsShortName(p tsPeerRaw) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(p.HostName), " ", "-"))
 }
 
-func matchOnline(d config.DeviceSpec, brewTS, appTS tsStatusRaw) bool {
-	if d.PrimaryHost {
-		return brewTS.Self.Online || appTS.Self.Online
-	}
+// matchOnline is nil when nobody can say it: the clients that answered do not know the machine, and another one did not answer. The address counts
+// first, then the full name, then the short one. An entry with a key that ended never counts: a machine that joined again leaves it behind.
+func matchOnline(d config.DeviceSpec, clients ...tsClient) *bool {
+	online, isSilent, areGone := false, false, true
 	var peers []tsPeerRaw
-	for _, ts := range []tsStatusRaw{brewTS, appTS} {
-		for _, p := range ts.Peer {
-			peers = append(peers, p)
+	for _, c := range clients {
+		areGone = areGone && c.isGone
+		if d.PrimaryHost {
+			online, isSilent = online || c.Self.Online, isSilent || !c.isRead && !c.isGone
+			continue
 		}
-	}
-	for _, p := range peers {
-		for _, ip := range p.TailscaleIPs {
-			if d.TailscaleIP != "" && ip == d.TailscaleIP {
-				return p.Online
+		if !c.knowsPeers() {
+			isSilent = isSilent || !c.isGone
+			continue
+		}
+		for _, p := range c.Peer {
+			if !p.Expired {
+				peers = append(peers, p)
 			}
 		}
 	}
-	if d.TailscaleName != "" && d.Tailnet != "" {
-		wantFQDN := strings.ToLower(strings.TrimSuffix(d.TailscaleName+"."+d.Tailnet, "."))
+	short := strings.ToLower(d.TailscaleName)
+	full := strings.ToLower(strings.TrimSuffix(d.TailscaleName+"."+d.Tailnet, "."))
+	isFound := online
+	for _, is := range []func(tsPeerRaw) bool{
+		func(p tsPeerRaw) bool { return d.TailscaleIP != "" && slices.Contains(p.TailscaleIPs, d.TailscaleIP) },
+		func(p tsPeerRaw) bool {
+			return short != "" && d.Tailnet != "" && strings.ToLower(strings.TrimSuffix(p.DNSName, ".")) == full
+		},
+		func(p tsPeerRaw) bool { return short != "" && tsShortName(p) == short },
+	} {
+		if isFound {
+			break
+		}
 		for _, p := range peers {
-			if strings.ToLower(strings.TrimSuffix(p.DNSName, ".")) == wantFQDN {
-				return p.Online
+			if is(p) {
+				isFound, online = true, online || p.Online
 			}
 		}
 	}
-	wantShort := strings.ToLower(d.TailscaleName)
-	for _, p := range peers {
-		if tsShortName(p) == wantShort {
-			return p.Online
-		}
+	if !isFound && (isSilent || areGone) {
+		return nil
 	}
-	return false
+	return &online
 }
 
 func parseSSHG(raw string) (string, int) {
@@ -276,15 +313,40 @@ func peerTags(ts tsStatusRaw) map[string][]string {
 	return peers
 }
 
+// ReadRoutes gives the routing table of this Mac. It always has a line, so an empty one was not read.
+func ReadRoutes(ctx context.Context, r probe.CmdRunner) (string, error) {
+	res := r.Run(ctx, "/usr/sbin/netstat", "-rn", "-f", "inet")
+	switch {
+	case res.Err != nil:
+		return "", fmt.Errorf("netstat probe failed: %w", res.Err)
+	case res.ExitCode != 0:
+		return "", fmt.Errorf("netstat probe failed: exit code %d", res.ExitCode)
+	case strings.TrimSpace(res.Stdout) == "":
+		return "", errors.New("netstat probe failed: no table in its answer")
+	}
+	return res.Stdout, nil
+}
+
 // CheckIsolation says for each rule if something connects the two machines. peers are the tags that the service client of Tailscale lists for each name.
-func CheckIsolation(r probe.CmdRunner, repo string, cfg *config.Config, peers map[string][]string, netstatOut string) []IsolationStatus {
+// What was not read can hide a connection, so then a rule is not_read, and ok only when all was read. An empty netstatOut was not read.
+func CheckIsolation(r probe.CmdRunner, repo string, cfg *config.Config, peers map[string][]string, arePeersRead bool, netstatOut string) []IsolationStatus {
 	rules := cfg.IsolationRules()
+	var unread []string
+	if !arePeersRead {
+		unread = append(unread, "the Tailscale service was not read")
+	}
+	if strings.TrimSpace(netstatOut) == "" {
+		unread = append(unread, "the routing table was not read")
+	}
 	var fleetLinks [][]string
 	if b, err := r.ReadFile(filepath.Join(repo, "docs", "infra", "fleet.json")); err == nil {
 		var doc struct{ Links [][]string }
-		if json.Unmarshal(b, &doc) == nil {
-			fleetLinks = doc.Links
+		if json.Unmarshal(b, &doc) != nil {
+			unread = append(unread, "fleet.json was not read")
 		}
+		fleetLinks = doc.Links
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		unread = append(unread, "fleet.json was not read")
 	}
 	out := make([]IsolationStatus, 0, len(rules))
 	for _, rule := range rules {
@@ -314,6 +376,8 @@ func CheckIsolation(r probe.CmdRunner, repo string, cfg *config.Config, peers ma
 		st := "ok"
 		if len(reasons) > 0 {
 			st = "violated"
+		} else if len(unread) > 0 {
+			st, reasons = "not_read", unread
 		}
 		out = append(out, IsolationStatus{From: rule.From, To: rule.To, Expected: rule.Expected, Status: st, Reason: strings.Join(reasons, "; ")})
 	}
@@ -327,12 +391,14 @@ func RenderTable(w io.Writer, rep *DeviceListReport, quiet bool) {
 			on := "-"
 			if d.Online != nil {
 				on = map[bool]string{true: "online", false: "offline"}[*d.Online]
+			} else if rep.isLive {
+				on = "not read"
 			}
 			fmt.Fprintf(w, "%-12s %-16s %-9s %-18s %-16s %-13s %s\n", d.ID, d.Role, d.State, d.Tailnet, d.TailscaleName, d.SSHAlias, on)
 		}
 	}
 	for _, iso := range rep.IsolationRules {
-		fmt.Fprintf(w, "kept apart: %s -/- %s: %s", iso.From, iso.To, iso.Status)
+		fmt.Fprintf(w, "kept apart: %s -/- %s: %s", iso.From, iso.To, strings.ReplaceAll(iso.Status, "_", " "))
 		if iso.Reason != "" {
 			fmt.Fprintf(w, " (%s)", iso.Reason)
 		}

@@ -222,6 +222,7 @@ func RunWithProcessGroup(ctx context.Context, name string, args ...string) probe
 		return probe.CmdResult{ExitCode: 3, Err: err}
 	}
 	cmd := exec.Command(name, args...)
+	cmd.Env = gate.Environ(name)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb

@@ -60,6 +60,8 @@ func (s *stubRunner) Run(_ context.Context, name string, args ...string) probe.C
 		return probe.CmdResult{Stdout: "hostname " + args[len(args)-1] + "\n"}
 	case j == "/sbin/route -n get default":
 		return probe.CmdResult{Stdout: "  interface: en0\n"}
+	case j == "/usr/sbin/netstat -rn -f inet": // the same for an empty table
+		return probe.CmdResult{Stdout: "127 127.0.0.1 UCS lo0\n"}
 	case j == "/bin/launchctl list": // an empty answer counts as not read
 		return probe.CmdResult{Stdout: "PID\tStatus\tLabel\n4101\t0\tcom.noa.solar\n-\t0\tcom.noa.house.notes\n"}
 	case strings.Contains(j, "mini-jobs --json"):

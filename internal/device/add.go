@@ -37,6 +37,7 @@ type tsPeer struct {
 	DNSName      string   `json:"DNSName"`
 	TailscaleIPs []string `json:"TailscaleIPs"`
 	Online       bool     `json:"Online"`
+	Expired      bool     `json:"Expired"` // its key ended
 	Tags         []string `json:"Tags"`
 }
 
@@ -112,11 +113,13 @@ func peerShortName(p tsPeer) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(p.HostName), " ", "-"))
 }
 
+// probeTailscalePeer takes an entry whose key ended only when there is no other: a machine that joined again leaves it behind.
 func probeTailscalePeer(ctx context.Context, r probe.CmdRunner, tailnet, tsName, tsIP string) (found, online bool, foundIP string) {
 	wantName := strings.ToLower(tsName)
 	wantFQDN := strings.ToLower(strings.TrimSuffix(tsName+"."+tailnet, "."))
+	isLive := false
 	check := func(raw string) {
-		if raw == "" || found {
+		if raw == "" {
 			return
 		}
 		var st tsStatus
@@ -132,18 +135,20 @@ func probeTailscalePeer(ctx context.Context, r probe.CmdRunner, tailnet, tsName,
 			}
 			fqdnMatch := tailnet != "" && strings.ToLower(strings.TrimSuffix(p.DNSName, ".")) == wantFQDN
 			if ipMatch || fqdnMatch || peerShortName(p) == wantName {
-				found, online = true, p.Online
+				found, online, isLive = true, p.Online, !p.Expired
 				if len(p.TailscaleIPs) > 0 {
 					foundIP = p.TailscaleIPs[0]
 				}
-				return
+				if isLive {
+					return
+				}
 			}
 		}
 	}
 	if res := r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json"); res.Err == nil && res.ExitCode == 0 {
 		check(res.Stdout)
 	}
-	if !found {
+	if !isLive {
 		if res := r.Run(ctx, appTailscaleBin, "status", "--json"); res.Err == nil && res.ExitCode == 0 {
 			check(res.Stdout)
 		}

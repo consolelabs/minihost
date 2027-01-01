@@ -11,7 +11,7 @@ import (
 func RenderASCII(w io.Writer, rep *TopologyReport, quiet bool) {
 	fmt.Fprintf(w, "minihost topology (%s)\n", rep.Host)
 	for _, iso := range rep.IsolationRules {
-		fmt.Fprintf(w, "  kept apart: %s -/- %s: %s", iso.From, iso.To, iso.Status)
+		fmt.Fprintf(w, "  kept apart: %s -/- %s: %s", iso.From, iso.To, strings.ReplaceAll(iso.Status, "_", " "))
 		if iso.Reason != "" {
 			fmt.Fprintf(w, " (%s)", iso.Reason)
 		}
@@ -88,7 +88,7 @@ func RenderDOT(w io.Writer, rep *TopologyReport) {
 		fmt.Fprintf(w, "  %q -> %q [label=%q];\n", l.From, l.To, l.Kind+" "+l.Status)
 	}
 	for _, iso := range rep.IsolationRules {
-		fmt.Fprintf(w, "  // kept apart: %s -/- %s (%s)\n", iso.From, iso.To, iso.Status)
+		fmt.Fprintf(w, "  // kept apart: %s -/- %s (%s)\n", iso.From, iso.To, strings.ReplaceAll(iso.Status, "_", " "))
 	}
 	fmt.Fprintln(w, "}")
 }

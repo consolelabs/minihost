@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -18,6 +20,28 @@ var tailscaleClients = []struct {
 }{
 	{"Tailscale service", []string{"/opt/homebrew/opt/tailscale/bin/tailscale", "--socket", "/var/run/tailscaled.socket", "status", "--json"}},
 	{"Tailscale app", []string{"/Applications/Tailscale.app/Contents/MacOS/Tailscale", "status", "--json"}},
+}
+
+// Environ is the environment for a program that Mini Host starts. The binary of the Tailscale app is the app and its command line in one:
+// without the variable it can start as the app, and then it prints a line for people and ends with 0.
+func Environ(name string) []string {
+	if filepath.Base(name) == "Tailscale" {
+		return append(os.Environ(), "TAILSCALE_BE_CLI=1")
+	}
+	return os.Environ()
+}
+
+// ReadJSON puts the answer of a program into v. The error says why there is none.
+func ReadJSON(res CmdResult, v any) error {
+	switch {
+	case res.Err != nil:
+		return res.Err
+	case res.ExitCode != 0:
+		return fmt.Errorf("exit code %d", res.ExitCode)
+	case json.Unmarshal([]byte(res.Stdout), v) != nil:
+		return errors.New("no JSON in its answer")
+	}
+	return nil
 }
 
 type tailscalePeer struct {
@@ -41,13 +65,11 @@ type tailscaleStatus struct {
 func askTailscale(ctx context.Context, r Runner, cmd []string) (tailscaleStatus, error) {
 	var st tailscaleStatus
 	res := r.Run(ctx, cmd[0], cmd[1:]...)
-	switch {
+	switch err := ReadJSON(res, &st); {
 	case res.Err != nil:
-		return st, fmt.Errorf("did not run: %w", res.Err)
-	case res.ExitCode != 0:
-		return st, fmt.Errorf("exit code %d", res.ExitCode)
-	case json.Unmarshal([]byte(res.Stdout), &st) != nil:
-		return st, errors.New("no JSON in its answer")
+		return st, fmt.Errorf("did not run: %w", err)
+	case err != nil:
+		return st, err
 	case st.BackendState != "Running":
 		return st, fmt.Errorf("state is %q", st.BackendState)
 	case st.Self.tailscaleName() == "":

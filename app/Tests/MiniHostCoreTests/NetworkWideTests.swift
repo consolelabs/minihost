@@ -245,6 +245,26 @@ final class NetworkWideTests: UTCTestCase {
         for error in [nil, "tailscale app status failed: x"] { XCTAssertEqual(line(try closed(error), "Isolation of the machines"), "Isolation of the machines |  | Kept apart") }
     }
 
+    /// Nobody read it: no alarm, no "Kept apart" and no "Joined". The menu names it among what was not read.
+    func testAMachineAndARuleThatWereNotReadSayNotRead() throws {
+        func report(_ online: String, _ rule: String) throws -> CLIDeviceListReport {
+            func read<T: Decodable>(_ text: String) throws -> T { try JSONDecoder().decode(T.self, from: Data(text.utf8)) }
+            let device = #"{"id":"far-box","role":"client","roles":[],"state":"joined","tailnet":"","tailscale_name":"","tailscale_ip":"","ssh_alias":"","ssh_user":"","primary_host":false,"expected_services":[]\#(online)}"#
+            return try read(#"{"schema_version":2,"checked_at":"2026-12-23T07:50:00Z","errors":[],"devices":[\#(device)],"isolation_rules":[{"from":"a","to":"b","expected":"absent","status":"\#(rule)"}]}"#)
+        }
+        for (online, rule, word, apart, title) in [
+            ("", "not_read", "Not read", "Not read", nil), (#","online":false"#, "ok", "Joined", "Kept apart", "far-box is offline"),
+            (#","online":true"#, "violated", "Online", "Isolation violation", "Two machines can reach each other"), (#","online":true"#, "ok", "Online", "Kept apart", nil),
+        ] as [(String, String, String, String, String?)] {
+            let devices = try report(online, rule), map = try map(), reads = HostReads(status: nil, topology: map, devices: devices)
+            let group = MoreRows.group(try home(map: map), map.network, devices, [], NodeJobs(nil, nil, now: now), reads: reads, now: now)
+            XCTAssertEqual(group.more.first { $0.title == "far-box" }?.state?.word, word)
+            XCTAssertEqual(group.more.first { $0.title == "Isolation of the machines" }?.state?.word, apart)
+            XCTAssertEqual(NetworkAttentionSummary.evaluate(topology: nil, devices: devices, status: nil, now: now).issues.first?.title, title)
+            XCTAssertEqual(devices.isPartUnread, word == "Not read")
+        }
+    }
+
     func testOnlyTunnelsThatWereSeenCount() throws {
         func tunnels(_ list: String) throws -> [String] {
             let group = try closed(nil) { $0.replacingOccurrences(of: #""tunnels":[]"#, with: "\"tunnels\":[\(list)]") }

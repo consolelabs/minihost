@@ -1,0 +1,4 @@
+- app: a machine is no longer shown as offline when Mini Host could not read the Tailscale app. It says "Not read" then.
+- cli: the Tailscale app is always asked as a command line, so it answers also when Mini Host starts it without a terminal.
+- cli: `device list --live` leaves `online` out and gives an error when Tailscale gave no answer. An old entry with an expired key no longer hides the live one.
+- security: an isolation rule is `not_read`, not `ok`, when Tailscale, the routing table or `fleet.json` was not read.

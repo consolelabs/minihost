@@ -167,12 +167,14 @@ func RunImport(ctx context.Context, opts Options) (*Result, int, error) {
 	var brewTS, appTS tsStatus
 	if sel["host"] || sel["devices"] || sel["tailscale"] || sel["dns"] {
 		if res := r.Run(ctx, brewTSBin, "--socket", brewTSSock, "status", "--json"); res.Err == nil && res.Stdout != "" {
-			_ = json.Unmarshal([]byte(res.Stdout), &brewTS)
+			if json.Unmarshal([]byte(res.Stdout), &brewTS) != nil {
+				d.warn("tailscale brew status failed: no JSON in its answer")
+			}
 		} else if res.Err != nil {
 			d.warn("tailscale brew status failed: " + res.Err.Error())
 		}
-		if out := r.Run(ctx, appTSBin, "status", "--json").Stdout; out != "" {
-			_ = json.Unmarshal([]byte(out), &appTS)
+		if out := r.Run(ctx, appTSBin, "status", "--json").Stdout; out != "" && json.Unmarshal([]byte(out), &appTS) != nil {
+			d.warn("tailscale app status failed: no JSON in its answer")
 		}
 	}
 	steps := []struct {
