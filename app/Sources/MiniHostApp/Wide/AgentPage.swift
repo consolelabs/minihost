@@ -20,9 +20,8 @@ final class AgentStore: ObservableObject {
     /// For a picture: what was read, and nothing is read again.
     func draw(_ read: AgentPage.Read, showsCommand: Bool) { (isOpen, self.read, self.showsCommand) = (true, read, showsCommand) }
 
-    /// For Home: "Let an AI agent know this home" and "Connect an agent".
+    /// The pane AI Agents of Settings is open.
     func open() {
-        CopyStore.shared.close()
         isOpen = true
         readAgain()
     }
@@ -92,186 +91,128 @@ final class AgentStore: ObservableObject {
     }
 }
 
-/// AgentPage decides every word.
+/// The pane AI Agents of Settings. AgentPage decides every word.
 struct AgentPageView: View {
     @ObservedObject var agent: AgentStore
+    @Environment(\.colorScheme) private var scheme
     var now = Date()
     var openNeedsYou: () -> Void = {}
     @Environment(\.logos) private var logos
+    @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
-        let t = MHTheme(.light), page = AgentPage(agent.read, now: now) // the pages about the home are drawn in light only
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Button { agent.close() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink2).frame(width: 22, height: 28).contentShape(Rectangle())
+        let t = MHTheme(scheme), page = AgentPage(agent.read, now: now)
+        SnapshotScroll {
+            VStack(alignment: .leading, spacing: 18) {
+                SettingsGroup {
+                    SettingRow(title: page.isNew ? AgentPage.nothingYet : page.asked, text: AgentPage.subtitle) {
+                        SecondaryActionButton(title: agent.isReading ? "Reading" : "Read Again", disabled: agent.isReading) { agent.readAgain() }
+                    }
                 }
-                .buttonStyle(.plain).keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(AgentPage.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
-                    Text(AgentPage.subtitle).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                HeadButton(symbol: "arrow.clockwise", label: agent.isReading ? "Reading" : "Read Again", isOff: agent.isReading, key: KeyboardShortcut("r")) { agent.readAgain() }
+                if let warning = page.warning { said(warning, t) }
+                left(page, t)
+                right(page, t)
             }
-            .padding(.leading, 16).padding(.trailing, 20).frame(height: 65)
-            SnapshotScroll {
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 14) { left(page, t) }.frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 14) { right(page, t) }.frame(width: 293)
-                }
-                .pageEdges()
-            }
+            .pageEdges()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(t.windowBG)
-        .environment(\.colorScheme, .light)
+        .background(PageGround())
+        .onAppear { if !isSnapshot { agent.open() } }
+        .onDisappear { if !isSnapshot { agent.close() } }
         .sheet(isPresented: $agent.showsCommand) { AgentCommandSheet(agent: agent) }
+    }
+
+    private func said(_ words: String, _ t: MHTheme) -> some View {
+        Text(words).font(.system(size: 11.5)).foregroundStyle(t.warnInk).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
     }
 
     // MARK: What it may read and do
 
     @ViewBuilder
     private func left(_ page: AgentPage, _ t: MHTheme) -> some View {
-        if let warning = page.warning { Text(warning).font(.system(size: 12)).foregroundStyle(t.warnInk).fixedSize(horizontal: false, vertical: true).padding(.leading, 12) }
-        if page.isNew { Text(AgentPage.nothingYet).font(.system(size: 12)).foregroundStyle(t.ink2).padding(.leading, 12) }
-        VStack(alignment: .leading, spacing: 7) {
-            GroupTitle(title: "It may read")
-            InsetGroupCard {
-                ForEach(page.rows) { (row: AgentPage.Row) in
-                    line(sign(row.part), row.part.title, row.words, t) {
-                        Switch(label: row.part.title, isOn: row.isOn, isOff: !row.canPress, isWaiting: page.isNew) { (isOn: Bool) in
-                            agent.set { (settings: inout AgentSettings) in if isOn { settings.read.insert(row.part) } else { settings.read.remove(row.part) } }
-                        }
+        SettingsGroup(title: "It may read") {
+            ForEach(page.rows) { (row: AgentPage.Row) in
+                SettingRow(title: row.part.title, text: row.words) {
+                    Switch(label: row.part.title, isOn: row.isOn, isOff: !row.canPress, isWaiting: page.isNew) { (isOn: Bool) in
+                        agent.set { (settings: inout AgentSettings) in if isOn { settings.read.insert(row.part) } else { settings.read.remove(row.part) } }
                     }
-                    rule(t, 48)
                 }
-                line(tile("lock.fill", 0x777C86), AgentPage.never.title, AgentPage.never.words, t) {
-                    Image(systemName: "lock.fill").font(.system(size: 12)).foregroundStyle(t.ink4).frame(width: 18).accessibilityHidden(true)
-                }
+                RowLine()
+            }
+            SettingRow(title: AgentPage.never.title, text: AgentPage.never.words) {
+                Image(systemName: "lock.fill").font(.system(size: 12)).foregroundStyle(t.ink4).frame(width: 36).accessibilityHidden(true)
             }
         }
-        VStack(alignment: .leading, spacing: 7) {
-            GroupTitle(title: "It may do")
-            InsetGroupCard {
-                ForEach(page.choices) { (choice: AgentPage.Choice) in
-                    if choice.prepares { rule(t, 42) }
-                    Button { agent.set { (settings: inout AgentSettings) in settings.prepares = choice.prepares } } label: {
-                        line(radio(choice.isOn, t), choice.title, choice.words, t) { EmptyView() }.contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(choice.isOn ? [.isSelected] : [])
+        SettingsGroup(title: "It may do") {
+            ForEach(page.choices) { (choice: AgentPage.Choice) in
+                if choice.prepares { RowLine() }
+                Button { agent.set { (settings: inout AgentSettings) in settings.prepares = choice.prepares } } label: {
+                    SettingRow(title: choice.title, text: choice.words) { radio(choice.isOn, t).frame(width: 36) }.contentShape(Rectangle())
                 }
+                .buttonStyle(.plain).accessibilityAddTraits(choice.isOn ? [.isSelected] : [])
             }
         }
     }
 
     private func radio(_ isOn: Bool, _ t: MHTheme) -> some View {
         ZStack {
-            Circle().fill(isOn ? t.accentFill : Color.white)
+            Circle().fill(isOn ? t.accentFill : t.isDark ? .clear : .white)
             if isOn { Circle().fill(Color.white).frame(width: 6, height: 6) } else { Circle().strokeBorder(t.ink4.opacity(0.6), lineWidth: 1.2) }
         }
         .frame(width: 16, height: 16).accessibilityHidden(true)
     }
 
-    private func rule(_ t: MHTheme, _ inset: CGFloat) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, inset) }
-
-    private func line<Lead: View, End: View>(_ lead: Lead, _ title: String, _ words: String, _ t: MHTheme, @ViewBuilder end: () -> End) -> some View {
-        HStack(spacing: 11) {
-            lead
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13)).foregroundStyle(t.ink1)
-                Text(words).font(.system(size: 11.5)).foregroundStyle(t.ink3).help(words)
-            }
-            .lineLimit(1)
-            Spacer(minLength: 8)
-            end()
-        }
-        .padding(.horizontal, 13).frame(height: 50)
-    }
-
-    private func tile(_ symbol: String, _ color: UInt32, _ size: CGFloat = 24) -> SquircleIcon { SquircleIcon(symbol: symbol, colors: [MHTheme.hex(color), MHTheme.hex(color)], size: size) }
-
-    private func sign(_ part: AgentPart) -> SquircleIcon {
-        switch part {
-        case .machines: tile("desktopcomputer", 0x5F6672)
-        case .jobs: tile("list.bullet", 0x1184FE)
-        case .logs: tile("doc.text", 0x1184FE)
-        case .services: tile("square.grid.2x2.fill", 0x2E9E77)
-        case .backups: tile("clock.arrow.circlepath", 0x0C9A66)
-        case .devices: tile("wifi", 0x6A75EA)
-        }
-    }
-
     // MARK: Connect, and an example
 
     @ViewBuilder
-    private func right(_ page: AgentPage, _ t: MHTheme) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            GroupTitle(title: "Connect")
-            PanelCard {
-                ForEach(page.ways) { (row: AgentPage.WayRow) in
-                    if row.way != .claude { rule(t, 45) }
-                    way(row, t)
-                }
-            }
-            if let error = page.error { Text(error).font(.system(size: 11.5)).foregroundStyle(t.warnInk).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).padding(.leading, 12) }
-            Text(page.asked).font(.system(size: 11.5)).foregroundStyle(t.ink3).padding(.leading, 12)
-        }
-        VStack(alignment: .leading, spacing: 8) {
-            GroupTitle(title: "Then you can ask", detail: "Example")
-            ForEach(AgentPage.example, id: \.ask) { (one: AgentPage.Line) in example(one, t) }
+    private func sign(_ way: AgentPage.Way) -> some View {
+        switch way {
+        case .claude: SignTile(sign: (logos ?? Signs.catalog).logo(of: .title("Claude")).sign, size: 24) { tile("sparkle", 0xD97757) }
+        case .other: tile("sparkle", 0x8A63D2)
+        case .text: tile("doc.text", 0x777C86)
         }
     }
 
-    private func way(_ row: AgentPage.WayRow, _ t: MHTheme) -> some View {
-        HStack(spacing: 10) {
-            switch row.way {
-            case .claude: SignTile(sign: (logos ?? Signs.catalog).logo(of: .title("Claude")).sign, size: 26) { tile("sparkle", 0xD97757, 26) }
-            case .other: tile("sparkle", 0x8A63D2, 26)
-            case .text: tile("doc.text", 0x777C86, 26)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(row.way.rawValue).font(.system(size: 12.5)).foregroundStyle(t.ink1)
-                Text(row.words).font(.system(size: 11.5)).foregroundStyle(t.ink3).help(row.words)
-            }
-            .lineLimit(1)
-            Spacer(minLength: 4)
-            if let button = row.button {
-                SecondaryActionButton(title: button, disabled: !row.canPress) {
-                    switch row.way {
-                    case .claude: agent.showsCommand = true
-                    case .other: agent.copySettings()
-                    case .text: agent.copyText()
-                    }
-                }
-                .fixedSize().accessibilityLabel("\(button), \(row.way.rawValue)")
-            }
-        }
-        .padding(.horizontal, 9).frame(height: 44)
-    }
+    private func tile(_ symbol: String, _ color: UInt32) -> SquircleIcon { SquircleIcon(symbol: symbol, colors: [MHTheme.hex(color), MHTheme.hex(color)], size: 24) }
 
     @ViewBuilder
-    private func example(_ one: AgentPage.Line, _ t: MHTheme) -> some View {
-        Text(one.ask).font(.system(size: 12)).foregroundStyle(t.ink1)
-            .padding(.horizontal, 11).padding(.vertical, 8).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.accentSoft))
-            .frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 60)
-        VStack(alignment: .leading, spacing: 4) {
-            Text(one.answer).font(.system(size: 12)).foregroundStyle(t.ink1)
-            Text(one.small).font(.system(size: 11)).foregroundStyle(t.ink3)
-            if let button = one.button { SecondaryActionButton(title: button) { openNeedsYou() }.fixedSize().padding(.top, 3) }
+    private func right(_ page: AgentPage, _ t: MHTheme) -> some View {
+        SettingsGroup(title: "Connect") {
+            ForEach(page.ways) { (row: AgentPage.WayRow) in
+                if row.way != .claude { RowLine(leading: 48) }
+                SettingRow(title: row.way.rawValue, text: row.words, sign: AnyView(sign(row.way))) {
+                    if let button = row.button {
+                        SecondaryActionButton(title: button, disabled: !row.canPress) {
+                            switch row.way {
+                            case .claude: agent.showsCommand = true
+                            case .other: agent.copySettings()
+                            case .text: agent.copyText()
+                            }
+                        }
+                        .fixedSize().accessibilityLabel("\(button), \(row.way.rawValue)")
+                    }
+                }
+            }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 11).padding(.vertical, 8).frame(maxWidth: 262, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.surfaceBG))
+        if let error = page.error { said(error, t) }
+        SettingsGroup(title: "Then you can ask", note: "An example.") {
+            ForEach(Array(AgentPage.example.enumerated()), id: \.offset) { (at: Int, one: AgentPage.Line) in
+                if at > 0 { RowLine() }
+                SettingRow(title: "\u{201C}\(one.ask)\u{201D}", text: "\(one.answer)\n\(one.small)") {
+                    if let button = one.button { SecondaryActionButton(title: button) { openNeedsYou() }.fixedSize() }
+                }
+            }
+        }
     }
 }
 
 /// The exact command, before it runs.
 struct AgentCommandSheet: View {
     @ObservedObject var agent: AgentStore
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(.light)
+        let t = MHTheme(scheme)
         VStack(alignment: .leading, spacing: 14) {
             Text(AgentPage.sheetTitle).font(.system(size: 16, weight: .bold)).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
             Text(AgentPage.sheetWords).font(.system(size: 12)).foregroundStyle(t.ink2).fixedSize(horizontal: false, vertical: true)
@@ -283,6 +224,6 @@ struct AgentCommandSheet: View {
                 SecondaryActionButton(title: "Run the Command", primary: true) { agent.connect() }
             }
         }
-        .padding(20).frame(width: 460).background(t.windowBG).environment(\.colorScheme, .light)
+        .padding(20).frame(width: 460).background(t.windowBG)
     }
 }

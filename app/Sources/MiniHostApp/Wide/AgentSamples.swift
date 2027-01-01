@@ -13,8 +13,8 @@ extension StateFixture {
         let agent = AgentStore(client: MinihostCLIClient(binaryPath: "/usr/bin/false", configPath: nil, home: "/var/empty")), showsCommand = raw["showsCommand"] != nil
         agent.draw(try AgentPage.Read(drawn: raw), showsCommand: false)
         let store = try store()
-        store.selectedSection = .home
-        let window = WideWindow(store: store, things: store.things, agent: agent)
+        store.settingsPane = .agents
+        let window = SettingsWindow(store: store, agent: agent)
         guard showsCommand else { return AnyView(window) }
         // A sheet of macOS cannot be drawn off screen.
         return AnyView(ZStack {

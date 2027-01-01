@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mini Host reads the Mac when it starts in the background, without a window.
+# Mini Host reads the Mac when it starts in the background, without a window and without an icon in the Dock.
 # Usage: test-mini-host-start.sh <MiniHostApp binary>
 # It runs a copy with its own bundle id, its own home and a fake helper that writes down each call. The installed app is not touched.
 set -euo pipefail
@@ -42,9 +42,13 @@ PID="$(app_pid)"
 [ -n "$PID" ] || { echo "FAIL the app does not run"; exit 1; }
 WINDOWS="$(osascript -l JavaScript -e "ObjC.import('CoreGraphics'); ObjC.deepUnwrap(ObjC.castRefToObject(\$.CGWindowListCopyWindowInfo(0, 0))).filter(w => w.kCGWindowOwnerPID == $PID && w.kCGWindowLayer == 0).length")"
 echo "windows: $WINDOWS"
+# "Foreground" is in the Dock, "UIElement" is not.
+KIND="$(lsappinfo info "$PID" | sed -n 's/.* type="\([^"]*\)".*/\1/p')"
+echo "kind: $KIND"
 REAL="$(lsof -p "$PID" 2>/dev/null | grep -c "$HOME/.local/state" || true)"
 echo "real state files open: $REAL"
 echo "state in its own home: $(cd "$TMP/home" && find . -type f -path '*state*' | tr '\n' ' ')"
 [ "$WINDOWS" = 0 ] || { echo "FAIL it opened $WINDOWS windows, so this proves nothing"; exit 1; }
+[ "$KIND" = UIElement ] || { echo "FAIL a start in the background is in the Dock: $KIND"; exit 1; }
 [ "$REAL" = 0 ] || { echo "FAIL it has $REAL real state files open"; exit 1; }
 if [ -s "$CALLS" ]; then sed 's/^/call: /' "$CALLS"; echo "PASS it reads without a window"; else echo "FAIL no read in 15 s"; exit 1; fi

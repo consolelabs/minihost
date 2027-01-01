@@ -12,6 +12,7 @@ bash scripts/doctor.sh --fix            # turns the git hooks on, once
 go vet ./... && go test ./...
 swift test --package-path app
 bash app/scripts/test-release.sh        # the release, with stand-ins for the tools of Apple
+bash app/scripts/test-dmg.sh            # on a Mac: the disk image, a real one
 app/scripts/build.sh --identity - --new-starter --out /tmp/mini-host   # on a Mac: the app, signed for this Mac only
 ```
 

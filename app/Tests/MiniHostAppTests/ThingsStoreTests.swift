@@ -36,19 +36,6 @@ final class ThingsStoreTests: XCTestCase {
         XCTAssertLessThanOrEqual(NSHostingController(rootView: MainWindowView(store: store)).sizeThatFits(in: NSSize(width: 920, height: 620)).width, 920, "All addresses")
     }
 
-    /// HomeGroupsTests holds that there is no goal without a press on Linux too.
-    func testTheCardsOfHomeOpenTheirPages() {
-        let things = store(), host = HostStore(client: MinihostCLIClient(home: home, runner: cli), things: things)
-        let client = MinihostCLIClient(configPath: nil, home: home, runner: cli), copy = CopyStore(client: client), agent = AgentStore(client: client)
-        let view = HomeView(host: host, things: things, copy: copy, agent: agent)
-        view.go(.copy)
-        XCTAssertEqual(copy.place, .make)
-        copy.close()
-        view.go(.agent)
-        XCTAssertTrue(agent.isOpen)
-        XCTAssertNil(copy.place)
-    }
-
     func testALinkOpensItsCardOnSetup() {
         let things = store(), wide = HostStore(client: MinihostCLIClient(home: home, runner: cli), things: things)
         XCTAssertTrue(things.openedCards.isEmpty, "closed at first")
@@ -75,7 +62,7 @@ final class ThingsStoreTests: XCTestCase {
         // Back to Network, Open Network in the pane, and Network in the side.
         wide.selectedSection = .network
         XCTAssertFalse(wide.showsRoutes)
-        XCTAssertNil(wide.cover(wide.nodeJobs), "a page of another node is not covered")
+        XCTAssertNil(wide.nodeJobs.other, "Network is about this Mac, not about a picked node")
         XCTAssertEqual(wide.search, "")
         wide.openRoutes()
         wide.selectedSection = .home
@@ -129,7 +116,6 @@ final class ThingsStoreTests: XCTestCase {
         try await wait("asks the router") { cli.count("home-devices") == 1 }
         cli.answer("home-devices", nth: 0, try String(contentsOf: Samples.folder.appendingPathComponent("home-devices.json"), encoding: .utf8))
         try await wait("has the answer") { store.devices.answer != nil }
-        store.devicesLook = nil
         store.openDevices(DevicesLook())
         XCTAssertFalse(store.devices.isReading, "one answer is good for a minute")
         XCTAssertEqual(cli.count("home-devices"), 1)

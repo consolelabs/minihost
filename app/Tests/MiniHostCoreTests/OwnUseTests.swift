@@ -77,4 +77,11 @@ final class OwnUseTests: XCTestCase {
         XCTAssertEqual(space, OwnSpace(app: 700, measured: 100, other: 23 + 4), "a link counts as itself, 4 bytes for its text")
         XCTAssertNil(OwnSpace.read(app: "/usr/local/bin", home: home.path).app, "a build that is no app")
     }
+
+    func testOneLineSaysOnlyWhatWasMeasured() {
+        let space = OwnSpace(app: 14_000_000, measured: 6_000_000, other: 1_000_000)
+        XCTAssertEqual(OwnUse(work: OwnWork(memory: 38 << 20, seconds: 864, running: 86400), space: space).line, "Mini Host uses 38 MB of memory, 1.0% of one core and 21 MB of disk.")
+        XCTAssertEqual(OwnUse(work: OwnWork(memory: 38 << 20, seconds: 5, running: 60), space: nil).line, "Mini Host uses 38 MB of memory.")
+        XCTAssertEqual(OwnUse(work: nil, space: nil).line, "")
+    }
 }

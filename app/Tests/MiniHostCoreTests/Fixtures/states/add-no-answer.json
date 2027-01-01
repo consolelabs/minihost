@@ -1,0 +1,13 @@
+{
+  "board": "Revamp",
+  "things": "seen",
+  "apps": {},
+  "added": {},
+  "section": "overview",
+  "add": {
+    "step": "no_answer",
+    "asked": "yes",
+    "host": "home-hub.local",
+    "name": "home-hub"
+  }
+}

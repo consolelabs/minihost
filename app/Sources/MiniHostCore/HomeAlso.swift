@@ -26,7 +26,7 @@ public struct HomeAlso: Equatable, Sendable, Identifiable {
         var out: [HomeAlso] = []
         if !known.isEmpty || !kinds.isEmpty {
             let count = known.count + kinds.count, words = HomeWords.kinds(kinds)
-            var row = HomeAlso(id: Self.known, title: HomeWords.many(count, "other device", "other devices"), detail: (known.map(\.name) + (words.isEmpty ? [] : [words])).joined(separator: ", "), isOld: isOld)
+            var row = HomeAlso(id: Self.known, title: HomeWords.many(count, "other device", "other devices"), detail: (known.map(\.name).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } } + (words.isEmpty ? [] : [words])).joined(separator: ", "), isOld: isOld)
             let bad = known.first { $0.light == .warn }
             if let bad { (row.word, row.light) = ("\(bad.name): \(bad.word)", .warn) }
             (row.sign, row.holds) = ((bad ?? known.first)?.sign, known.map(\.id))

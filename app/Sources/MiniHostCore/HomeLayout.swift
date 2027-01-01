@@ -113,7 +113,7 @@ public struct HomeLayout: Equatable, Sendable {
             cables.append(HomeCable(to: to, look: look, isPale: isPale, points: Self.soft(way, 14)))
         }
         if let router {
-            internet = HomePlace(foot: HomeSpot(x, Self.sky), words: HomeBox(x: x + 13, y: 74, width: 120, height: 34), side: .right)
+            internet = Self.internet(x)
             places[router.id] = HomePlace(foot: foot, words: HomeBox(x: x - rw / 2 - (isNear ? 82 : 112), y: line - (router.word.isEmpty ? 8 : 16), width: isNear ? 74 : 104, height: 34), side: .left)
             run("internet", .line, [HomeSpot(x, Self.sky), HomeSpot(x, foot.y - rh + 2)], isPale: isOld)
         }
@@ -136,6 +136,11 @@ public struct HomeLayout: Equatable, Sendable {
 
     /// How much smaller the map is drawn, so that all of it stands in a page of this width, and beside an open panel.
     public static func fit(_ width: Double, hasPanel: Bool) -> Double { max(0.5, min(1, hasPanel ? (width - panel - 28) / near : width / Self.width)) }
+
+    /// The words of the internet stand above the line that comes from it.
+    static func internet(_ x: Double) -> HomePlace { HomePlace(foot: HomeSpot(x, sky), words: HomeBox(x: x - 60, y: sky - 38, width: 120, height: 34), side: .under) }
+    /// What the page leaves out above the map: with the internet only the room for the title.
+    public var head: Double { (internet?.words.y).map { $0 - 14 } ?? Self.sky - 1 }
 
     private mutating func put(_ item: HomeItem, _ x: Double, _ y: Double, _ width: Double) {
         let hasRoom = item.part == .home && item.apps.isEmpty

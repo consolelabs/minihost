@@ -8,18 +8,83 @@ import Foundation
 import IOKit
 #endif
 
-/// The two pages at the foot of the sidebar. They are about the app, not about the Mac.
-public enum FootPage: String, CaseIterable, Identifiable, Sendable {
-    case settings, about
+/// The panes of the window Settings.
+public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
+    case thisMac, general, appearance, menuBar, machines, reading, agents, about
     public var id: String { rawValue }
-    public var title: String { self == .settings ? "Settings" : "About" }
-    public var symbolName: String { self == .settings ? "gearshape.fill" : "info.circle.fill" }
+    /// The rows of the sidebar, with a space between two groups. This Mac stands above them and About at the foot.
+    public static let groups: [[SettingsPane]] = [[.general, .appearance, .menuBar], [.machines, .reading], [.agents]]
+
+    public var title: String {
+        switch self {
+        case .thisMac: "This Mac"
+        case .general: "General"
+        case .appearance: "Appearance"
+        case .machines: "Machines"
+        case .menuBar: "Menu Bar"
+        case .reading: "Reading & Privacy"
+        case .agents: "AI Agents"
+        case .about: "About"
+        }
+    }
+    public var symbolName: String {
+        switch self {
+        case .thisMac: "macmini"
+        case .general: "gearshape"
+        case .appearance: "circle.lefthalf.filled"
+        case .machines: "macmini"
+        case .menuBar: "menubar.rectangle"
+        case .reading: "hand.raised"
+        case .agents: "sparkles"
+        case .about: "info"
+        }
+    }
+
+    /// The names of the rows on it, for the search.
+    public var rows: [String] {
+        switch self {
+        case .thisMac: ["State of this Mac", "Command line tool", "Settings file", "What Mini Host uses"]
+        case .general: ["Open at login", "Show in Dock", "Welcome screen", "Set up another Mac like this", "Clean Up, Trash"]
+        case .appearance: ["Colours, light and dark", "Style, Classic and Glass"]
+        case .machines: ["My machines", "Add Machine", "Ways to reach them, Tailscale"]
+        case .menuBar: ["Number of things that need you", "Processor and memory next to the icon", "Parts of the panel"]
+        case .reading: ["Read this Mac, how often", "Measure use for Activity"]
+        case .agents: ["What an agent may read", "What an agent may do", "Connect Claude Code"]
+        case .about: ["Version", "Source code and help", "Report a problem"]
+        }
+    }
+
+    /// The rows that hold every typed word, below the pane where they are.
+    public static func found(_ text: String) -> [(pane: SettingsPane, rows: [String])] {
+        let words = text.lowercased().split(separator: " ")
+        guard !words.isEmpty else { return [] }
+        return allCases.compactMap { pane in
+            let rows = pane.rows.filter { row in words.allSatisfy { "\(pane.title) \(row)".lowercased().contains($0) } }
+            return rows.isEmpty ? nil : (pane, rows)
+        }
+    }
 }
 
-/// The sidebar from top to bottom: the pages about the Mac, then the two about the app.
-public enum SidebarPage: Equatable, Sendable {
-    case mac(AppSection), app(FootPage)
-    public static let all: [SidebarPage] = AppSection.pages.map(SidebarPage.mac) + FootPage.allCases.map(SidebarPage.app)
+/// The panes that were open before and after the one that is open.
+public struct SettingsTrail: Equatable, Sendable {
+    public private(set) var back: [SettingsPane] = [], forward: [SettingsPane] = []
+    private var isWalking = false
+    public init() {}
+
+    public mutating func went(from old: SettingsPane, to new: SettingsPane) {
+        defer { isWalking = false }
+        guard !isWalking, old != new else { return }
+        back.append(old)
+        forward = []
+    }
+
+    /// The pane to open now. `went` comes after it and then keeps the trail.
+    public mutating func walk(isBack: Bool, from pane: SettingsPane) -> SettingsPane? {
+        guard let next = isBack ? back.popLast() : forward.popLast() else { return nil }
+        if isBack { forward.append(pane) } else { back.append(pane) }
+        isWalking = next != pane
+        return next
+    }
 }
 
 /// `minihost version --json`: its build, and where it finds the settings of this host.
@@ -102,6 +167,34 @@ public enum ReadEvery: Int, CaseIterable, Identifiable, Sendable {
     public var others: String { max(self.rawValue, Self.fiveMinutes.rawValue) == rawValue ? title : Self.fiveMinutes.title }
 }
 
+/// Auto follows macOS.
+public enum Brightness: String, CaseIterable, Identifiable, Sendable {
+    case auto, light, dark
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+}
+
+/// Classic has solid grounds. Glass lets the desktop through.
+public enum PageStyle: String, CaseIterable, Identifiable, Sendable {
+    case classic, glass
+    public var id: String { rawValue }
+    public var title: String { rawValue.capitalized }
+}
+
+/// When the app has an icon in the Dock. Its icon in the menu bar is always there.
+public enum DockWhen: String, CaseIterable, Identifiable, Sendable {
+    case window, always, never
+    public var id: String { rawValue }
+    public var title: String { [.window: "While a window is open", .always: "Always", .never: "Never"][self] ?? "" }
+}
+
+/// The three parts of the panel in the menu bar.
+public enum PanelPart: String, CaseIterable, Identifiable, Sendable {
+    case needsYou, machines, hardest
+    public var id: String { rawValue }
+    public var title: String { [.needsYou: "Needs you", .machines: "My machines", .hardest: "Working the hardest"][self] ?? "" }
+}
+
 /// What a person sets in the app. It lives in the preferences of this user.
 public struct AppPreferences {
     private let store: UserDefaults
@@ -112,7 +205,32 @@ public struct AppPreferences {
         nonmutating set { store.set(newValue, forKey: "showsProblemCount") }
     }
 
-    /// Samples of the use for Reports.
+    /// Light or dark, and how the window looks.
+    public var brightness: Brightness {
+        get { store.string(forKey: "brightness").flatMap(Brightness.init) ?? .auto }
+        nonmutating set { store.set(newValue.rawValue, forKey: "brightness") }
+    }
+    public var style: PageStyle {
+        get { store.string(forKey: "windowStyle").flatMap(PageStyle.init) ?? .classic }
+        nonmutating set { store.set(newValue.rawValue, forKey: "windowStyle") }
+    }
+
+    public var dockWhen: DockWhen {
+        get { store.string(forKey: "dockWhen").flatMap(DockWhen.init) ?? .window }
+        nonmutating set { store.set(newValue.rawValue, forKey: "dockWhen") }
+    }
+    /// The processor and the memory of this Mac beside the icon in the menu bar.
+    public var showsLoad: Bool {
+        get { store.bool(forKey: "showsLoad") }
+        nonmutating set { store.set(newValue, forKey: "showsLoad") }
+    }
+    /// What the person turned off in the panel, so that a new part is there at first.
+    public var panelOff: Set<PanelPart> {
+        get { Set((store.stringArray(forKey: "panelOff") ?? []).compactMap(PanelPart.init)) }
+        nonmutating set { store.set(newValue.map(\.rawValue).sorted(), forKey: "panelOff") }
+    }
+
+    /// Samples of the use for Activity.
     public var measuresUse: Bool {
         get { store.object(forKey: "measuresUse") as? Bool ?? true }
         nonmutating set { store.set(newValue, forKey: "measuresUse") }
@@ -142,7 +260,7 @@ public struct AppPreferences {
     }
 
     /// What a person sets, and where the windows stand.
-    static let known = ["showsProblemCount", "cleanUpWay", "hasNodes", "readEverySeconds", "logos", "NSWindow Frame main", "NSWindow Frame details"]
+    static let known = ["showsProblemCount", "cleanUpWay", "hasNodes", "readEverySeconds", "logos", "brightness", "windowStyle", "dockWhen", "showsLoad", "panelOff", "NSWindow Frame main", "NSWindow Frame details"]
 
     /// macOS keeps preferences for each app id. After a change of the id this copies them once. The old ones stay, for the way back.
     @discardableResult
@@ -224,6 +342,8 @@ public enum ThisMac {
         return shortName(nil)
         #endif
     }()
+
+    public static var sign: DeviceShape.Sign { name.hasPrefix("MacBook") ? .book : .mini }
 
     /// The top of the sidebar: the name that a reader told, as on the pages, with the model below it. `name` is the word of today.
     public static func head(_ name: String, _ text: String, told: String?, model: String = ThisMac.name) -> (name: String, text: String) {

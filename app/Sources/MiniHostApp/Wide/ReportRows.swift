@@ -16,7 +16,7 @@ struct ReportGroupView: View {
             InsetGroupCard {
                 if let chart = group.chart { ReportChart(chart: chart, isOld: isOld) }
                 ForEach(Array(group.rows.enumerated()), id: \.offset) { (index: Int, row: UseReport.Row) in
-                    if index > 0 { RowLine().padding(.leading, row.sign == .none && group.rows[0].sign == .none ? 0 : 56) }
+                    if index > 0 { RowLine().padding(.leading, row.sign == .none && group.rows[0].sign == .none ? 0 : 41) }
                     ReportRowView(row: row, hasSign: group.rows[0].sign != .none, isOld: isOld, press: press)
                 }
             }
@@ -42,7 +42,7 @@ private struct ReportRowView: View {
     private var words: some View {
         let t = MHTheme(scheme)
         return HStack(spacing: 10) {
-            if hasSign { sign.frame(width: 46, height: 36).opacity(isOld ? 0.45 : 1) }
+            if hasSign { sign.frame(width: 30, height: 36).opacity(isOld ? 0.45 : 1) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1).lineLimit(1)
                 if !row.under.isEmpty { Text(row.under).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(2) }
@@ -57,9 +57,9 @@ private struct ReportRowView: View {
     private var sign: some View {
         let t = MHTheme(scheme)
         switch row.sign {
-        case .program: SignTile(sign: Signs.catalog.sign(ofProgram: row.name), size: 28) { SquircleIcon(symbol: "app.fill", colors: t.sectionGradient(.setup), size: 28) }
-        case .thisMac: DeviceView(.mini, fit: 44, 34)
-        case .device(let sign): DeviceView(sign, fit: 44, 34)
+        case .program: SignTile(sign: Signs.catalog.sign(ofProgram: row.name), size: 26) { SquircleIcon(symbol: "app.fill", colors: t.sectionGradient(.setup), size: 26) }
+        case .thisMac: DeviceView(ThisMac.sign, fit: 30, 24)
+        case .device(let sign): DeviceView(sign, fit: 30, 24)
         case .unknown:
             Text("?").font(.system(size: 14, weight: .medium)).foregroundStyle(t.ink3).frame(width: 25, height: 25)
                 .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(t.ink4, style: StrokeStyle(lineWidth: 1.3, dash: [4, 3])) }

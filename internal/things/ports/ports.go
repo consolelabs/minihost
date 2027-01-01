@@ -57,20 +57,13 @@ func (r Reader) Read(ctx context.Context, env things.Env) (things.Result, error)
 	ctx, cancel := context.WithTimeout(ctx, 14*time.Second)
 	defer cancel()
 	now, g, s := env.Now(), &gaps{}, sites{}
-	lsof := start(ctx, 5*time.Second, func(c context.Context) probe.CmdResult {
-		return env.Run(c, "/usr/sbin/lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-FpcLnT")
-	})
+	lsof := listen(ctx, env)
 	wall := start(ctx, smallMax, func(c context.Context) probe.CmdResult {
 		return env.Run(c, "/usr/libexec/ApplicationFirewall/socketfilterfw", "--getglobalstate")
 	})
 	jobs := start(ctx, smallMax, func(c context.Context) probe.CmdResult { return env.Run(c, "/bin/launchctl", "list") })
 	res := things.Result{Reader: r.Name(), At: now}
-	g.add("ports of other users and of macOS", "", "macOS shows them only to an administrator, so they have no name here.", admin)
-	l := lsof()
-	list, broken := parseLsof(l.Stdout[:min(len(l.Stdout), maxText)])
-	if broken = broken || len(l.Stdout) > maxText || l.Err != nil || l.ExitCode != 0 && l != (probe.CmdResult{ExitCode: 1}); broken { // 1 with no text: nothing listens
-		g.fail("some ports of this user", l.Err)
-	}
+	list, broken := lsof(g)
 	labels := parseJobs(jobs())
 	places := placesOf(ctx, env, list, labels)
 	for _, p := range list {
@@ -101,6 +94,31 @@ func (r Reader) Read(ctx context.Context, env things.Env) (things.Result, error)
 	} else {
 		g.fail("the macOS firewall", w.Err)
 	}
+	r.settings(ctx, env, list, labels, s, g)
+	res.Things = append(res.Things, s.things(ctx, now, list, !broken, g)...)
+	res.Gaps = *g
+	res.Sort()
+	return res, nil
+}
+
+// listen asks which programs of this user wait for a connection. The answer is not whole when broken is true.
+func listen(ctx context.Context, env things.Env) func(*gaps) (list []*port, broken bool) {
+	lsof := start(ctx, 5*time.Second, func(c context.Context) probe.CmdResult {
+		return env.Run(c, "/usr/sbin/lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-FpcLnT")
+	})
+	return func(g *gaps) ([]*port, bool) {
+		g.add("ports of other users and of macOS", "", "macOS shows them only to an administrator, so they have no name here.", admin)
+		l := lsof()
+		list, broken := parseLsof(l.Stdout[:min(len(l.Stdout), maxText)])
+		if broken = broken || len(l.Stdout) > maxText || l.Err != nil || l.ExitCode != 0 && l != (probe.CmdResult{ExitCode: 1}); broken { // 1 with no text: nothing listens
+			g.fail("some ports of this user", l.Err)
+		}
+		return list, broken
+	}
+}
+
+// settings reads the sites of the web server and of the tunnel.
+func (r Reader) settings(ctx context.Context, env things.Env, list []*port, labels map[string]string, s sites, g *gaps) {
 	for i, path := range []string{r.Caddyfile, r.Cloudflared} {
 		if path == "" || path == Unset {
 			what := []string{"sites of a web server", "names of a tunnel"}[i]
@@ -133,10 +151,6 @@ func (r Reader) Read(ctx context.Context, env things.Env) (things.Result, error)
 			w.tell(what, g)
 		}
 	}
-	res.Things = append(res.Things, s.things(ctx, now, list, !broken, g)...)
-	res.Gaps = *g
-	res.Sort()
-	return res, nil
 }
 
 // seen says which web server (0) or tunnel (1) runs on a Mac without settings, empty for none.

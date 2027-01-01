@@ -8,32 +8,16 @@ final class JobListTests: XCTestCase {
         CLIJobRow(id: name, name: name, domain: "gui/501", isStage: false, isRoot: false, running: false, lastExitCode: state == "failed" ? 1 : 0, lastExitText: "0", logPath: nil, canKickstart: true, packaging: "direct", state: state)
     }
 
-    func testClosedGroupsStandInTwoCards() {
-        func group(_ id: String, _ state: String, unreadable: Int = 0) -> JobGroupRow {
-            let rows = [job("\(id).a", state)]
-            return JobGroupRow(id: id, title: id, rows: rows, allRows: rows, health: JobHealth(rows, unreadable: unreadable))
-        }
-        let groups = [group("bad", "failed"), group("worse", "failed"), group("fine", "ok"), group("good", "ok")]
-        let list = JobList(groups) { $0.id == "bad" || $0.id == "good" }
-        XCTAssertEqual([list.open, list.attention, list.healthy].map { $0.map(\.id) }, [["bad", "good"], ["worse"], ["fine"]])
-        XCTAssertEqual(list.attentionTitle, "Failed or waiting")
-        let unclear = JobList(groups + [group("part", "ok", unreadable: 1)]) { _ in false }
-        XCTAssertEqual(unclear.attention.map(\.id), ["bad", "worse", "part"], "a group with an unreadable job is not under All healthy")
-        XCTAssertEqual(unclear.attentionTitle, "Needs a look")
-    }
-
-    func testWithNothingWrongEveryGroupIsClosed() {
+    func testEveryGroupStandsInTheOneList() {
         func group(_ id: String, _ state: String, _ count: Int = 1) -> JobGroupRow {
             let rows = (0 ..< count).map { job("\(id).\($0)", state) }
             return JobGroupRow(id: id, title: id, rows: rows, allRows: rows, health: JobHealth(rows))
         }
-        func open(_ groups: [JobGroupRow], filtered: Bool = false, entry: String? = nil) -> [String] { groups.filter { JobList.opens($0, in: groups, isFiltered: filtered, entryJob: entry) }.map(\.id) }
-        let fine = [group("a", "ok"), group("b", "ok")]
-        XCTAssertEqual(open(fine), [])
-        XCTAssertEqual(open(fine, filtered: true), ["a", "b"])
-        XCTAssertEqual(open(fine, entry: "b.0"), ["b"])
-        XCTAssertEqual(open([group("bad", "failed"), group("worse", "failed"), group("a", "ok")]), ["bad", "worse"])
-        XCTAssertEqual(open([group("bad", "failed", 10), group("worse", "failed"), group("a", "ok", 5)]), ["bad"], "a long list opens one")
+        let groups = [group("bad", "failed", 10), group("worse", "failed"), group("fine", "ok", 5), group("good", "ok")]
+        let list = JobList(groups) { JobList.opens($0, isFiltered: false, entryJob: nil) }
+        XCTAssertEqual(list.open.map(\.id), ["bad", "worse", "fine", "good"], "a healthy group is not hidden, and a long list is not cut")
+        XCTAssertEqual(list.closed, [])
+        XCTAssertEqual(JobList(groups) { $0.id == "bad" }.closed.map(\.id), ["worse", "fine", "good"])
     }
 
     // MARK: - no run since the Mac started
@@ -72,7 +56,7 @@ final class JobListTests: XCTestCase {
             XCTAssertEqual(row.lastRunState, .failedBefore, what)
             XCTAssertEqual(row.lastRunState.tone, .warn, what)
             XCTAssertEqual([health.failed, health.notKnown, health.ok], [0, 1, 0], "\(what): not a new failure, and not healthy")
-            XCTAssertEqual(JobList([group]) { _ in false }.attention.map(\.id), ["g"], what)
+            XCTAssertFalse(group.health.isHealthy, what)
         }
         XCTAssertEqual(fresh("on_demand", last: last("ok")).lastRunState, .idle)
         XCTAssertEqual(fresh("scheduled", missed: "2026-12-22T03:30:00Z", last: last("failed")).lastRunState, .neverRun, "a missed run says more")

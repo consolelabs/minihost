@@ -1,349 +1,286 @@
 import MiniHostCore
 import SwiftUI
 
+/// The first page: what needs the person, with the next step on each row, then the machines, then what works the hardest.
 struct OverviewView: View {
     @ObservedObject var store: HostStore
+    @ObservedObject var things: ThingsStore
+    @ObservedObject var apps: AppsStore
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(scheme)
-        let nodes = store.nodeJobs, menu = store.overviewMenu(nodes)
-        let st = nodes.showsMini ? store.status : nil
-        let failingJobs = nodes.rows.filter(\.isProblem)
-        let needsYou = store.needsYou(nodes), health = nodes.hasOthers ? nodes.health : menu.health
-        let highDisk = needsYou.steps.compactMap(\.disk).first
-        let badDiskStatus = st?.disks.first { !$0.ok }
-        let failed = FailedJobList(nodes.groups, namesNodes: nodes.hasOthers, book: store.issues, stories: store.stories, now: store.now)
-        let network = nodes.showsMini ? store.networkSummary.issues : []
-        let first = OverviewVerdict.of(menu, nodes: nodes, needsYou: needsYou, network: network, badDisk: badDiskStatus), lead = first.lead, isHanded = first.look == .handed
-        let items = buildActionItems(failed: failed, needsYou: needsYou, network: network, onMini: nodes.hasOthers ? "Mini. " : "")
-        let own = !store.onlyLooks || nodes.other != nil ? nil : st.map { OnlyLooks.verdict($0, isWrong: badDiskStatus != nil || !network.isEmpty || needsYou.count > 0, now: store.now) }
-        let verdict = t.colors(first.look == .attention ? .warn : first.look == .healthy ? .ok : .muted)
+        let nodes = store.allNodes, items = items(nodes)
+        Group {
+            if let cover = store.cover(nodes) { PageCoverView(store: store, cover: cover) } else { page(nodes, items) }
+        }
+        .pageHead(AppSection.overview.title, subtitle(number(items))) {
+            HeadButton(symbol: "arrow.clockwise", label: store.isRefreshing ? "Refreshing" : "Refresh", isOff: store.isRefreshing) { store.refreshAll() }
+        }
+    }
 
-        SnapshotScroll {
-            VStack(alignment: .leading, spacing: 16) {
+    /// The number of the sidebar and the menu bar. One row can stand for many failed jobs.
+    private func number(_ items: [Item]) -> Int { items.isEmpty ? 0 : max(items.count, store.attention.count) }
+
+    private func subtitle(_ count: Int) -> String {
+        guard let at = store.reads.checkedAt(for: .overview) else { return "" }
+        let head = count == 0 ? "Nothing needs you" : count == 1 ? "1 thing needs you" : "\(count) things need you"
+        return head + (HumanNaming.checkedText(at) ?? "")
+    }
+
+    private func page(_ nodes: NodeJobs, _ items: [Item]) -> some View {
+        let t = MHTheme(scheme), failed = failedJobs(nodes)
+        return SnapshotScroll {
+            VStack(alignment: .leading, spacing: 18) {
                 PageLineView(store: store)
-                // A node has its own row here, so only what is wrong with the whole answer stands above.
                 ForEach(nodes.answerLines) { NodeLineView(store: store, line: $0) }
-                InsetGroupCard {
-                    HStack(spacing: 12) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(verdict.soft)
-                            Image(systemName: isHanded ? "paperplane" : first.look == .attention ? "exclamationmark.triangle" : first.look == .gap ? "questionmark.circle" : "checkmark.circle")
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(verdict.ink)
-                        }
-                        .frame(width: 34, height: 34)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(own?.title ?? first.title)
-                                .font(.system(size: 14.5, weight: .semibold))
-                                .foregroundStyle(t.ink1)
-                            Text(own?.text ?? nodes.other.map { nodes.overviewText($0, now: store.now) } ?? (nodes.hasColumn && st != nil ? "On the Mini: " : "") + verdictDetail(st: st, failingCount: menu.health.failed, withAgent: menu.health.withAgent, highDisk: highDisk))
-                                .font(.system(size: 12))
-                                .foregroundStyle(t.ink2)
-                                .lineLimit(2)
-                        }
-                        Spacer(minLength: 10)
-                        if failed.moreTitle != nil {
-                            SecondaryActionButton(title: "Open Jobs", primary: true) { store.showFailedJobs() }
-                        } else if let first = failingJobs.first {
-                            SecondaryActionButton(title: "Inspect Failure", primary: true) {
-                                store.jumpToJob(first.id)
-                            }
-                        } else if let lead {
-                            SecondaryActionButton(title: lead.button, primary: true) { open(lead.section) }
-                        } else if isHanded {
-                            SecondaryActionButton(title: "Open Jobs", primary: true) { store.selectedSection = .jobs }
-                        } else if !needsYou.scripts.isEmpty {
-                            SecondaryActionButton(title: "Review Script", primary: true) {
-                                store.selectedSection = .needsYou
-                            }
-                        } else if !needsYou.refused.isEmpty {
-                            SecondaryActionButton(title: "Review") { store.selectedSection = .needsYou }
-                        } else if let other = nodes.other {
-                            if other.access != .liveness { SecondaryActionButton(title: "Open Jobs") { store.selectedSection = .jobs } }
-                        } else if !store.onlyLooks {
-                            SecondaryActionButton(title: "View Setup", primary: false) {
-                                store.selectedSection = .setup
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 14)
-                }
-
-                if !items.isEmpty {
+                if let line = store.resultLine { SheetNoticeLine(notice: line, button: "Dismiss") { store.resultLine = nil } }
+                if items.isEmpty { nothing(nodes, t) } else {
                     VStack(alignment: .leading, spacing: 7) {
-                        GroupTitle(title: "Needs your action")
-                        InsetGroupCard {
-                            let hasSigns = items.contains { $0.sign != nil }
-                            ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
-                                if idx > 0 { RowLine(leading: hasSigns ? 44 : 12) }
-                                actionRow(item, hasSigns: hasSigns, t: t)
-                            }
+                        HStack {
+                            GroupTitle(title: "Needs you", detail: "\(number(items))")
+                            Spacer()
+                            if store.needsYou.count > 0 { NetLink(title: "Show details") { store.selectedSection = .needsYou } }
                         }
+                        rows(items, t)
                     }
                 }
-
-                issueGroup("With the agent", failed.handed, t)
-                issueGroup("Fixed, for one day", failed.fixed, t)
-
-                if nodes.hasColumn { NodeRowsCard(store: store, nodes: nodes) }
-
-                // It is no part of the number, so it stands apart from the list.
-                if let plan = planItem(nodes.showsMini ? store.plan?.steps ?? [] : [], onMini: nodes.hasOthers ? "Mini, " : "") {
-                    VStack(alignment: .leading, spacing: 7) {
-                        GroupTitle(title: "Setup")
-                        InsetGroupCard { actionRow(plan, hasSigns: false, t: t) }
-                    }
-                }
-
-                if nodes.other?.access != .liveness { VStack(alignment: .leading, spacing: 7) {
-                    GroupTitle(title: nodes.hasColumn ? "Health, all machines" : "Health")
-                    InsetGroupCard { if own != nil { ownHealth(t) } else {
-                        healthRow(
-                            title: "Systems and jobs",
-                            detail: systemsLine(nodes, health),
-                            pillText: nodes.okText,
-                            tone: nodes.isNotSetUp ? .muted : !health.isHealthy && !health.isFromBefore ? .warn : health.isAllOK ? .ok : .muted,
-                            t: t, first: true, sign: .jobs
-                        )
-                        if nodes.showsMini { healthRow(
-                            title: "Host checks and app signatures",
-                            detail: nodes.hasColumn && st?.checks.isRead == true && st?.checks.failures.isEmpty == true ? "Mini only" : checkSummaryLine(st),
-                            pillText: st?.checksText ?? "Not read",
-                            tone: st?.checks.isRead != true ? .muted : (st?.checks.failures.isEmpty ?? true) ? .ok : .warn,
-                            t: t, first: false, sign: .checks
-                        ) }
-                        // With all nodes the row of the Mini has its load.
-                        if nodes.showsMini, !nodes.hasColumn {
-                        healthRow(
-                            title: "Load and memory",
-                            detail: metricsLine(st?.metrics),
-                            chipText: "\(st?.coreCount ?? 14) cores",
-                            t: t
-                        )
-                        let names = TailnetRow(st)
-                        healthRow(
-                            title: names.title,
-                            detail: names.detail,
-                            pillText: names.word,
-                            tone: names.isUp ? .ok : names.needsLook ? .warn : .muted,
-                            t: t, first: false, sign: .network, logo: store.logos.logo(of: .title("Tailscale")).sign
-                        )
-                        }
-                    } }
-                } }
+                MachineCards(store: store, machines: store.machines.mine)
+                hardest(t)
+                group("With the agent", failed.handed.map(job), t)
+                group("Fixed, for one day", failed.fixed.map(job), t)
             }
             .pageEdges()
         }
     }
 
-    /// The signs of Health, in the colours that the groups of Home have.
-    private enum HealthSign {
-        case jobs, checks, disk, network, load
-        var symbol: String {
-            switch self {
-            case .jobs: return AppSection.jobs.symbolName
-            case .checks: return "checkmark.shield.fill"
-            case .disk: return "internaldrive.fill"
-            case .network: return AppSection.network.symbolName
-            case .load: return "gauge.with.dots.needle.50percent"
-            }
-        }
-        var hue: AppSection {
-            switch self {
-            case .jobs: return .jobs
-            case .checks, .disk: return .overview
-            case .network: return .network
-            case .load: return .setup
-            }
-        }
-        static func of(_ row: OnlyLooks.Row) -> HealthSign { row.title == "Jobs" ? .jobs : row.title == "Disk" ? .disk : .network }
-    }
-
-    /// Jobs, disk and network of a Mac without settings, as on board FirstOverview.
+    /// Only when every part was read. Else the line above says what is missing.
     @ViewBuilder
-    private func ownHealth(_ t: MHTheme) -> some View {
-        let rows = OnlyLooks.health(store.reads)
-        ForEach(rows) { row in
-            healthRow(title: row.title, detail: row.detail, pillText: row.word, tone: row.tone == .ok ? .ok : row.tone == .warn ? .warn : .muted, t: t, first: row.id == rows.first?.id, sign: .of(row))
+    private func nothing(_ nodes: NodeJobs, _ t: MHTheme) -> some View {
+        let menu = store.overviewMenu(nodes), verdict = OverviewVerdict.of(menu, nodes: nodes, needsYou: store.needsYou, network: store.networkSummary.issues, badDisk: store.status?.disks.first { !$0.ok })
+        let isFine = verdict.look == .healthy, isHanded = verdict.look == .handed, colors = t.colors(isFine ? .ok : isHanded ? .info : .muted)
+        InsetGroupCard {
+            HStack(spacing: 12) {
+                Image(systemName: isFine ? "checkmark" : isHanded ? "paperplane" : "questionmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(colors.ink)
+                    .frame(width: 34, height: 34).background(Circle().fill(colors.soft)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isFine ? "Nothing needs you" : verdict.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink1)
+                    Text(isFine ? "Jobs, disks, network and checks were read, and all is well." : "Mini Host says it when something needs you.").font(.system(size: 12)).foregroundStyle(t.ink3)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
         }
-        healthRow(title: "Load and memory", detail: metricsLine(store.status?.metrics), chipText: "\(store.status?.coreCount ?? 0) cores", t: t)
-    }
-
-    /// Of what is on Setup, only a disk stands in a list here. The plan has its own row.
-    private func open(_ section: AppSection) { if section == .setup { store.openSetup(.storage) } else { store.selectedSection = section } }
-
-    private struct ActionItem {
-        let title: String
-        let subtitle: String
-        let pill: String?
-        let tone: PillTone
-        let button: String
-        var sign: SignCatalog.Sign?
-        let action: () -> Void
     }
 
     @ViewBuilder
-    private func issueGroup(_ title: String, _ lines: [IssueLine], _ t: MHTheme) -> some View {
-        if !lines.isEmpty {
+    private func hardest(_ t: MHTheme) -> some View {
+        let page = store.appsPage
+        // A few percent is still a bar that can be compared: the scale ends at a fifth of the processor, or at the hardest of them.
+        let scale: Double = page.hardest.reduce(20) { max($0, $1.app.cpuPct ?? 0) }
+        if !page.hardest.isEmpty {
             VStack(alignment: .leading, spacing: 7) {
-                GroupTitle(title: title)
+                GroupTitle(title: "Working the hardest", detail: "\(things.home.macName ?? ThisMac.name), now")
                 InsetGroupCard {
-                    ForEach(Array(lines.enumerated()), id: \.element.id) { idx, line in
-                        if idx > 0 { RowLine(leading: 44) }
-                        actionRow(issueItem(line), hasSigns: true, t: t)
+                    ForEach(page.hardest) { (row: AppRow) in
+                        if row.id != page.hardest.first?.id { RowLine(leading: 49) }
+                        Button { open(row) } label: {
+                            HStack(spacing: 11) {
+                                AppSign(app: row.app, size: 26)
+                                Text(row.name).font(.system(size: 13)).foregroundStyle(t.ink1).lineLimit(1)
+                                Spacer(minLength: 8)
+                                LevelBar(part: (row.app.cpuPct ?? 0) / scale).frame(width: 220)
+                                Text("\(row.cpu) CPU").frame(width: 68, alignment: .trailing)
+                                Text(row.memory).frame(width: 62, alignment: .trailing)
+                            }
+                            .font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink2)
+                            .padding(.horizontal, 12).frame(height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).accessibilityLabel(row.spoken)
                     }
                 }
             }
         }
     }
 
-    private func issueItem(_ line: IssueLine) -> ActionItem {
-        ActionItem(title: line.title, subtitle: line.subtitle, pill: line.word, tone: line.state.tone, button: "Inspect", sign: sign(ofJob: line.id, line.name)) { store.jumpToJob(line.id) }
+    private func open(_ row: AppRow) {
+        apps.look.picked = row.id
+        store.selectedSection = .apps
     }
 
-    /// As on the page Jobs.
-    private func sign(ofJob id: String, _ name: String) -> SignCatalog.Sign? {
-        guard let row = store.nodeJobs.rows.first(where: { $0.id == id }) else { return store.logos.logo(of: .title(name)).sign }
-        return store.logos.logo(of: .job(row)).sign
+    // MARK: - what needs the person
+
+    private struct Item: Identifiable {
+        struct Step { let title: String, act: () -> Void }
+        let id: String, title, text, word: String, tone: PillTone, sign: SignCatalog.Sign?
+        var steps: [Step] = []
+        /// What Terminal or macOS said to the last press.
+        var notice: TerminalNotice?
     }
 
-    private func buildActionItems(
-        failed: FailedJobList,
-        needsYou: NeedsYouList,
-        network: [NetworkIssue],
-        onMini: String
-    ) -> [ActionItem] {
-        var out: [ActionItem] = []
-        for f in failed.shown {
-            out.append(issueItem(f))
-        }
+    private func failedJobs(_ nodes: NodeJobs) -> FailedJobList { FailedJobList(nodes.groups, namesNodes: nodes.hasOthers, book: store.issues, stories: store.stories, now: store.now) }
+
+    private func job(_ line: IssueLine) -> Item {
+        let row = store.allNodes.rows.first { $0.id == line.id }
+        return Item(id: line.id, title: line.title, text: line.subtitle, word: line.word, tone: line.state.tone, sign: store.logos.logo(of: row.map { .job($0) } ?? .title(line.name)).sign,
+                    steps: [.init(title: line.state == .failed ? "See What Failed" : "Show Job") { store.jumpToJob(line.id) }])
+    }
+
+    /// Each thing once, the failed jobs first.
+    private func items(_ nodes: NodeJobs) -> [Item] {
+        let failed = failedJobs(nodes), ports = PortRows.newIDs(things.home, things.ports)
+        var out = failed.shown.map(job)
         if let title = failed.moreTitle {
-            out.append(ActionItem(title: title, subtitle: failed.moreDetail ?? "", pill: nil, tone: .err, button: "Show in Jobs") { store.showFailedJobs() })
+            out.append(Item(id: "more", title: title, text: failed.moreDetail ?? "", word: "Failed", tone: .err, sign: nil, steps: [.init(title: "Show All") { store.showFailedJobs() }]))
         }
-        for issue in network {
-            out.append(ActionItem(title: issue.title, subtitle: onMini + issue.text, pill: nil, tone: .warn, button: "Show") { show(issue.id, .network) })
+        out += store.networkSummary.issues.map { (issue: NetworkIssue) -> Item in
+            var steps = [Item.Step(title: ports[issue.id] == nil ? "Show" : "How to Close It\u{2026}") { store.showNetwork(issue.id) }]
+            if let port = ports[issue.id] { steps.insert(.init(title: "It Is Fine") { things.changePorts { $0.say(isFine: true, port) } }, at: 0) }
+            return Item(id: issue.id, title: issue.title, text: issue.text, word: ports[issue.id] == nil ? "Network" : "New port", tone: .warn, sign: nil, steps: steps)
         }
-        for item in needsYou.items {
-            let (title, subtitle, pill, button, section): (String, String, String, String, AppSection)
-            if case .refused = item.kind {
-                (title, subtitle, pill, button, section) = (item.title, item.subtitle, "Refused", "Review", .needsYou)
-            } else if case .script = item.kind {
-                (title, subtitle, pill, button, section) = (item.title, onMini + item.subtitle, "Password", "Review", .needsYou)
-            } else if let disk = item.disk {
-                (title, subtitle, pill, button, section) = (item.title, onMini + item.subtitle, disk.levelText, store.onlyLooks ? "Show" : "Storage", .setup)
-            } else if item.kind == .prepared {
-                (title, subtitle, pill, button, section) = (item.title, onMini + item.subtitle, "Needs you", "Review", .needsYou)
-            } else {
-                (title, subtitle, pill, button, section) = (item.title, onMini + item.subtitle, "Manual", "Review", .needsYou)
+        return out + store.needsYou.items.map(needs)
+    }
+
+    private func needs(_ item: NeedsYouItem) -> Item {
+        let sign = item.signName.flatMap { store.logos.logo(of: .title($0)).sign }
+        let show = Item.Step(title: "Show") { (store.selectedSection, store.chosenRow) = (.needsYou, item.id) }
+        if case .script(let script) = item.kind {
+            return Item(id: item.id, title: item.title, text: item.subtitle, word: "Password", tone: .warn, sign: sign, steps: [.init(title: "Open in Terminal\u{2026}") { store.openPasswordScript(script.path) }], notice: store.terminalNotices[script.path])
+        }
+        if let disk = item.disk {
+            return Item(id: item.id, title: item.title, text: item.subtitle, word: disk.levelText, tone: .warn, sign: sign, steps: [.init(title: "Show Storage") { store.openSetup(.storage) }])
+        }
+        if item.kind == .prepared { return Item(id: item.id, title: item.title, text: item.subtitle, word: "From an agent", tone: .warn, sign: sign, steps: [.init(title: "Look at It") { store.openSetup(.plan) }]) }
+        let isRefused = if case .refused = item.kind { true } else { false }
+        var steps = [show]
+        if let command = item.commandToCopy ?? nil { steps.insert(.init(title: "Copy Command") { store.copyCommand(command) }, at: 0) }
+        return Item(id: item.id, title: item.title, text: item.subtitle, word: isRefused ? "Refused" : "By hand", tone: .warn, sign: sign, steps: steps)
+    }
+
+    @ViewBuilder
+    private func group(_ title: String, _ items: [Item], _ t: MHTheme) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 7) {
+                GroupTitle(title: title)
+                rows(items, t)
             }
-            out.append(ActionItem(title: title, subtitle: subtitle, pill: pill, tone: .warn, button: button, sign: item.signName.flatMap { store.logos.logo(of: .title($0)).sign }) { section == .needsYou ? show(item.id, section) : open(section) })
-        }
-        return out
-    }
-
-    /// Opens the page with the row chosen.
-    private func show(_ id: String, _ section: AppSection) { (store.selectedSection, store.chosenRow) = (section, id) }
-
-    private func planItem(_ steps: [CLIPlanStep], onMini: String) -> ActionItem? {
-        let runnable = steps.filter { $0.privilege != "human_gate" }
-        return runnable.first.map { first in
-            ActionItem(
-                title: "\(runnable.count) plan step\(runnable.count == 1 ? "" : "s") pending",
-                subtitle: onMini + first.summary,
-                pill: "Plan", tone: .info, button: "Review",
-                action: { store.openSetup(.plan) }
-            )
         }
     }
 
-    /// `hasSigns`: a row of the group has a sign, so the text of each row starts at one edge.
-    private func actionRow(_ item: ActionItem, hasSigns: Bool, t: MHTheme) -> some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 10) {
-                if hasSigns { SignTile(sign: item.sign, size: 22, isFlat: true) { Color.clear.frame(width: 22, height: 22) } }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title).font(.system(size: 13)).foregroundStyle(t.ink1)
-                    Text(item.subtitle).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
+    private func rows(_ items: [Item], _ t: MHTheme) -> some View {
+        InsetGroupCard {
+            ForEach(items) { (item: Item) in
+                if item.id != items.first?.id { RowLine() }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title).font(.system(size: 13)).foregroundStyle(t.ink1).lineLimit(2)
+                            Text(item.text).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(2)
+                        }
+                        Spacer(minLength: 10)
+                        StatusPill(text: item.word, tone: item.tone)
+                        ForEach(Array(item.steps.enumerated()), id: \.offset) { (_: Int, step: Item.Step) in SecondaryActionButton(title: step.title, action: step.act) }
+                    }
+                    if let notice = item.notice {
+                        NoticeLine(tone: .warn, symbol: "exclamationmark.triangle", lead: notice.lead, text: notice.text, button: notice.needsPermission ? "Open Settings" : nil) { store.openPrivacySettings() }
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+            }
+        }
+    }
+}
+
+/// A level from 0 to 1. Amber when it is high.
+struct LevelBar: View {
+    let part: Double
+    var isHigh = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let t = MHTheme(scheme), part = min(max(part, 0), 1)
+        GeometryReader { (space: GeometryProxy) in
+            ZStack(alignment: .leading) {
+                Capsule().fill(t.subtleBG)
+                if part > 0 { Capsule().fill(isHigh ? t.warnDot : t.accent).frame(width: max(4, space.size.width * part)) }
+            }
+        }
+        .frame(height: 6)
+    }
+}
+
+/// A card for each machine of the person: processor, memory and disk, or why there are no numbers.
+struct MachineCards: View {
+    @ObservedObject var store: HostStore
+    let machines: [MyMachine]
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let t = MHTheme(scheme)
+        VStack(alignment: .leading, spacing: 7) {
+            GroupTitle(title: "My machines", detail: "\(machines.count)")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 120, maximum: 380), spacing: 10, alignment: .top), count: min(4, max(3, machines.count))), alignment: .leading, spacing: 10) {
+                ForEach(machines) { (machine: MyMachine) in
+                    Button { store.openMachine(machine.id) } label: { card(machine, t) }.buttonStyle(.plain).accessibilityLabel(machine.spoken)
                 }
             }
-            Spacer(minLength: 10)
-            if let pill = item.pill { StatusPill(text: pill, tone: item.tone) }
-            SecondaryActionButton(title: item.button, minWidth: 68, action: item.action)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
     }
 
-    private func healthRow(title: String, detail: String, pillText: String, tone: PillTone, t: MHTheme, first: Bool, sign: HealthSign, logo: SignCatalog.Sign? = nil) -> some View {
-        VStack(spacing: 0) {
-            if !first { RowLine(leading: 44) }
-            HStack(spacing: 10) {
-                SignTile(sign: logo, size: 22, isFlat: true) { SquircleIcon(symbol: sign.symbol, colors: t.sectionGradient(sign.hue)) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 13)).foregroundStyle(t.ink1)
-                    Text(detail).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
-                }
-                Spacer(minLength: 10)
-                StatusPill(text: pillText, tone: tone)
+    private func card(_ machine: MyMachine, _ t: MHTheme) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            DeviceView(machine.sign, fit: 76, 44).opacity(t.strength(machine.isPale ? 0.5 : 1)).frame(maxWidth: .infinity).frame(height: 48)
+            HStack(spacing: 6) {
+                Circle().fill(machine.tone.dot(t)).frame(width: 7, height: 7)
+                Text(machine.name).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(t.ink1).lineLimit(1)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-        }
-    }
-
-    private func healthRow(title: String, detail: String, chipText: String, t: MHTheme) -> some View {
-        VStack(spacing: 0) {
-            RowLine(leading: 44)
-            HStack(spacing: 10) {
-                SquircleIcon(symbol: HealthSign.load.symbol, colors: t.sectionGradient(HealthSign.load.hue))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 13)).foregroundStyle(t.ink1)
-                    Text(detail).font(.system(size: 11.5).monospacedDigit()).foregroundStyle(t.ink3).lineLimit(1)
+            VStack(alignment: .leading, spacing: 6) {
+                if let load = machine.load {
+                    level("CPU", load.cpuPct.map { $0 / 100 }, false, t)
+                    level("Memory", load.memoryPart, (load.memoryPart ?? 0) >= 0.9, t)
+                    level("Disk", load.diskUsedPct.map { $0 / 100 }, load.isDiskFull, t)
                 }
-                Spacer(minLength: 10)
-                CountChip(text: chipText)
+                if machine.load == nil || machine.isPale { Text(machine.note.isEmpty ? machine.word : machine.note).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(2) }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .topLeading)
+        }
+        .padding(12)
+        .cardGround(11)
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private func level(_ name: String, _ part: Double?, _ isHigh: Bool, _ t: MHTheme) -> some View {
+        if let part {
+            HStack(spacing: 8) {
+                Text(name).font(.system(size: 11)).foregroundStyle(t.ink3).frame(width: 46, alignment: .leading)
+                LevelBar(part: part, isHigh: isHigh)
+            }
         }
     }
+}
 
-    private func verdictDetail(st: CLIStatusSnapshot?, failingCount: Int, withAgent: Int, highDisk: CLITopologyDisk?) -> String {
-        guard let st else { return store.tracks[.status]?.error == nil ? "Reading the Mini..." : "The Mini was not read." }
-        var parts: [String] = []
-        let pass = st.checks.passes.count
-        let fail = st.checks.failures.count
-        parts.append(!st.hasChecks ? "The host checks are not set up." : !st.checks.isRead ? "The host checks were not read." : fail == 0 ? "All \(pass) host checks pass." : "\(fail) check\(fail == 1 ? "" : "s") failed (\(pass) pass).")
-        // The title counts more than one already.
-        if failingCount == 1 { parts.append("1 job exited non-zero.") }
-        if withAgent > 0 { parts.append("\(JobHealth.jobs(withAgent)) \(withAgent == 1 ? "is" : "are") with the agent.") }
-        if let d = highDisk { parts.append(d.levelSentence) }
-        return parts.joined(separator: " ")
+/// The sign of an app: its logo when Mini Host knows one, else its own icon on this Mac, else a colour for what kind of thing it is.
+struct AppSign: View {
+    let app: CLIApp
+    var size: CGFloat = 26
+    @Environment(\.logos) private var logos
+    @Environment(\.colorScheme) private var scheme
+
+    /// The gray lines that stand for a kind of job say nothing about an app, so its icon and its colour go first.
+    private var sign: SignCatalog.Sign? {
+        let found = (logos ?? Signs.catalog).logo(of: .title(app.name)).sign
+        if let found, found.file != nil || found.picture != nil || found.app != nil { return found }
+        return (logos ?? Signs.catalog).sign(ofProgram: app.name)
     }
 
-    private func systemsLine(_ nodes: NodeJobs, _ health: JobHealth) -> String {
-        if nodes.isNotSetUp { return "No system is named for this Mac" }
-        return "\(nodes.groups.filter { JobHealth($0).isHealthy && JobHealth($0).old == 0 }.count) of \(nodes.groups.count) systems healthy\(health.old > 0 ? ", \(nodes.groups.filter { JobHealth($0).old > 0 }.count) with old rows" : "")\(health.withAgent > 0 ? ", \(health.withAgent) with the agent" : "")"
-    }
-
-    private func checkSummaryLine(_ status: CLIStatusSnapshot?) -> String {
-        guard let status else { return "Waiting for checks" }
-        if !status.hasChecks { return "Services, endpoints, and app signatures" }
-        let checks = status.checks
-        if !checks.isRead { return "The host checks did not answer" }
-        if let first = checks.failures.first {
-            return "First failure: \(first)"
+    var body: some View {
+        let t = MHTheme(scheme)
+        let (symbol, colors): (String, [Color]) = switch app.kind {
+        case "dev": ("chevron.left.forwardslash.chevron.right", t.sectionGradient(.network))
+        case "system": ("apple.logo", t.sectionGradient(.setup))
+        case "app": ("app.fill", t.sectionGradient(.jobs))
+        default: ("gearshape.fill", t.sectionGradient(.setup))
         }
-        return "Services, endpoints, and app signatures passing"
-    }
-
-    private func metricsLine(_ m: CLISystemMetrics?) -> String {
-        guard let m else { return "--" }
-        return String(format: "Load %.2f / %.2f / %.2f, swap %.1f of %.1f GB",
-                      m.load1, m.load5, m.load15, m.swapUsedMB / 1024.0, m.swapTotalMB / 1024.0)
+        SignTile(sign: app.kind == "system" ? nil : sign, size: size, isFlat: true) { SquircleIcon(symbol: symbol, colors: colors, size: size) }
     }
 }

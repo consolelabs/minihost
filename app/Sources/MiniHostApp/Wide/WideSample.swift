@@ -9,7 +9,7 @@ import MiniHostCore
 enum WideSample {
     static func store(_ scene: (now: String, answers: [String: ThingsReport])?, changes: Any?) throws -> ThingsStore? {
         let changes = changes as? [String: Any] ?? [:]
-        (NetworkWide.opensPorts, NetworkWide.opensMore) = (changes["opensPorts"] != nil, changes["opensMore"] != nil)
+        NetworkWide.opensMore = changes["opensMore"] != nil
         guard let scene, let now = JobRunFormatting.parseDate(scene.now) else { return nil }
         var answers = scene.answers, home = ThingsHome()
         if let ports = changes["ports"] { answers["ports"] = try JSONDecoder().decode(ThingsReport.self, from: JSONSerialization.data(withJSONObject: ports)) }

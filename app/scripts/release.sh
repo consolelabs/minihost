@@ -202,11 +202,9 @@ has "$(spctl -a -vv -t exec "$APP" 2>&1 || true)" "source=Notarized Developer ID
 
 step "zip and dmg"
 FILES="$WORK/files" ZIP="Mini-Host-$VERSION-macos.zip" DMG="Mini-Host-$VERSION.dmg"
-mkdir "$FILES" "$WORK/dmg"
+mkdir "$FILES"
 ditto -c -k --keepParent "$APP" "$FILES/$ZIP"
-ditto "$APP" "$WORK/dmg/Mini Host.app"
-ln -s /Applications "$WORK/dmg/Applications"
-hdiutil create -volname "Mini Host" -srcfolder "$WORK/dmg" -fs HFS+ -format ULMO "$FILES/$DMG" >/dev/null
+"$WORK/src/app/scripts/dmg/make.sh" "$APP" "$FILES/$DMG"
 codesign --force --sign "$SIGN_ID" --timestamp "$FILES/$DMG"
 notarize "$FILES/$DMG"
 xcrun stapler staple -q "$FILES/$DMG"

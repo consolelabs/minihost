@@ -89,16 +89,7 @@ extension View {
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(t.windowBG).shadow(color: .black.opacity(0.10), radius: 14, y: 6))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(t.cardBorder, lineWidth: 0.5).allowsHitTesting(false))
             .overlay(alignment: .topTrailing) {
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 8.5, weight: .medium)).foregroundStyle(t.ink2)
-                        .frame(width: 20, height: 20)
-                        .background(Circle().fill(t.subtleBG))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel("Close")
-                .padding(10)
+                PaneClose(close: close).padding(10)
             }
     }
 }
@@ -173,7 +164,26 @@ struct HomeAppIcon: View {
             AnyView(SquircleIcon(symbol: app.symbol, colors: t.sectionGradient(app.hue), size: size))
         }
             .overlay(alignment: .topTrailing) {
-                if app.isSick { Circle().fill(t.warnDot).frame(width: 9, height: 9).overlay(Circle().strokeBorder(t.surfaceBG, lineWidth: 1.5).padding(-1.5)).offset(x: 3, y: -3) }
+                if app.isSick { Circle().fill(t.warnDot).frame(width: 9, height: 9).overlay(Circle().strokeBorder(t.cardBG, lineWidth: 1.5).padding(-1.5)).offset(x: 3, y: -3) }
             }
+    }
+}
+
+/// The button that closes what stands beside a page. Escape does the same.
+struct PaneClose: View {
+    let close: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let t = MHTheme(scheme)
+        Button(action: close) {
+            Image(systemName: "xmark").font(.system(size: 8.5, weight: .medium)).foregroundStyle(t.ink2)
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(t.subtleBG))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityLabel("Close")
     }
 }

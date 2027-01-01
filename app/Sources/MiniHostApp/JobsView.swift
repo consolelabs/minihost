@@ -17,12 +17,13 @@ enum JobFilter: String, CaseIterable, Identifiable {
 struct JobsView: View {
     @ObservedObject var store: HostStore
     @State private(set) var filter: JobFilter
-    /// Groups the user opened or closed. The rest follow `JobList.opens`.
+    /// Groups from before that the user opened. Every other group stands in the one list.
     @State private var opened: [String: Bool] = [:]
     @State private var showAll: Set<String> = []
     @State private var explained: Set<String> = []
     private let entryJobID: String?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isSnapshotMode) private var isSnapshot
 
     /// A card looks at every row, so the page asks for one card only: the one of the picked row.
     private let cardOf: (CLIJobRow) -> IssueCard?
@@ -42,36 +43,41 @@ struct JobsView: View {
         let selectedRow = allRows.first { $0.id == store.selectedJobID }, card = selectedRow.flatMap(cardOf)
         let picked = Set(card?.group?.jobs ?? selectedRow.map { [$0.id] } ?? [])
         let note = nodes.showsMini || !groups.isEmpty ? JobsTableNote.of(store.status, groups: groups, shown: shown.reduce(0) { $0 + $1.rows.count }, query: store.search, filter: filter == .all ? nil : filter.label) : nil
-        let list = JobList(note == nil ? shown : []) { opened[$0.id] ?? (nodes.opensAll || JobList.opens($0, in: shown, isFiltered: isFiltered, entryJob: entryJobID)) }
+        let list = JobList(note == nil ? shown : []) { opened[$0.id] ?? (nodes.opensAll || JobList.opens($0, isFiltered: isFiltered, entryJob: entryJobID)) }
 
-        TableAndPane(picked: selectedRow) {
+        VStack(spacing: 0) {
+        if nodes.showsMini || !groups.isEmpty { tabs(allRows, nodes) }
+        TableAndPane(picked: selectedRow, close: { store.selectedJobID = nil }) {
+            // The chart stays while the list scrolls. Outside of the table macOS would lay the blur of its toolbar over the first rows.
+            VStack(alignment: .leading, spacing: 10) {
+            day(nodes, groups)
             ScrollViewReader { scroll in SnapshotScroll {
                 VStack(alignment: .leading, spacing: 16) {
                     PageLineView(store: store)
                     ForEach(nodes.lines) { NodeLineView(store: store, line: $0) }
-                    if let other = nodes.other {
-                        // Only the runs of the picked node. With all nodes the line is about the Mini alone.
-                        if let strip = DayStrip(groups.flatMap(\.rows), readAt: other.asOf, now: store.now, isOld: !other.isCurrent) { TodayStripView(strip: strip) }
-                    } else if let status = store.status {
-                        // An older CLI has no runs of the day, so the page has no strip.
-                        if let strip = DayStrip(status, now: store.now, isOld: store.reads.isOld(.status, now: store.now)) { TodayStripView(strip: strip) }
-                    } else if store.tracks[.status]?.error == nil {
-                        TodayStripView(strip: nil)
-                    }
-                    if nodes.showsMini || !groups.isEmpty { tabs(allRows).padding(.bottom, -4) }
                     if note != nil, note != .notRead { InsetGroupCard { emptyNote(note) } }
-                    ForEach(list.open) { openGroup($0, in: allRows, nodes: nodes, picked: picked, t: t) }
-                    foldedGroups(list.attentionTitle, list.attention, t: t)
-                    foldedGroups("All healthy", list.healthy, t: t)
-                    foldedGroups("From before", list.before, t: t)
+                    if !list.open.isEmpty {
+                        InsetGroupCard {
+                            ForEach(list.open) { (group: JobGroupRow) in
+                                if group.id != list.open.first?.id { RowLine(leading: 48) }
+                                groupRows(group, isAlone: groups.count == 1, in: allRows, nodes: nodes, picked: picked, t: t)
+                            }
+                        }
+                    }
+                    foldedGroups("From before", list.closed, t: t)
                     if let other = nodes.other { nodeNote(other) }
                 }
                 .padding(.bottom, 20)
             }
             .arrowKeyList { move($0, from: selectedRow?.id, in: list.open, scroll: scroll) }
             }
+            }
         } pane: { row in
             if store.logoSearch != nil { LogoPicker(store: store, row: row) } else { detailPane(row, card, nodes: nodes, t: t) }
+        }
+        }
+        .pageHead(AppSection.jobs.title, subtitle(nodes, groups), search: $store.search) {
+            HeadButton(symbol: "arrow.clockwise", label: store.isRefreshing ? "Refreshing" : "Refresh", isOff: store.isRefreshing) { store.refreshAll() }
         }
         .onAppear { store.opensOnFailedJobs = false }
         .onDisappear { store.logoSearch = nil }
@@ -79,6 +85,31 @@ struct JobsView: View {
             (store.showsPacketText, store.showsIssueDetails, store.logoSearch) = (false, false, nil)
             if let group = groups.first(where: { $0.rows.contains { $0.id == id } }) { opened[group.id] = true }
         }
+    }
+
+    private func subtitle(_ nodes: NodeJobs, _ groups: [CLISystemGroup]) -> String {
+        guard let at = nodes.other?.asOf ?? store.reads.checkedAt(for: .jobs) else { return "" }
+        return JobHealth.jobs(groups.reduce(0) { $0 + $1.rows.count }) + (HumanNaming.checkedText(at) ?? "")
+    }
+
+    /// Every run of the day, the full width of the page. With all machines it is about this Mac alone.
+    @ViewBuilder
+    private func day(_ nodes: NodeJobs, _ groups: [CLISystemGroup]) -> some View {
+        let open = { (id: String) -> Void in store.selectedJobID = id }
+        if let other = nodes.other {
+            if let strip = DayStrip(groups.flatMap(\.rows), readAt: other.asOf, now: store.now, isOld: !other.isCurrent) { TodayStripView(strip: strip, open: open) }
+        } else if let status = store.status {
+            // An older CLI has no runs of the day, so the page has no chart.
+            if let strip = DayStrip(status, now: store.now, isOld: store.reads.isOld(.status, now: store.now)) { TodayStripView(strip: strip, open: open) }
+        } else if store.tracks[.status]?.error == nil {
+            TodayStripView(strip: nil)
+        }
+    }
+
+    /// Whose jobs the page shows.
+    private func machinePick(_ nodes: NodeJobs) -> some View {
+        let all = [(value: String?.none, title: "All machines"), (JobNode.mini.id, store.things.home.macName ?? JobNode.mini.name)] + nodes.others.map { ($0.id, $0.name) }
+        return ChoiceMenu(label: "Machine", all: all, picked: all.contains { $0.value == nodes.picked } ? nodes.picked : nil) { (id: String?) in store.pickNode(id) }
     }
 
     @ViewBuilder
@@ -123,38 +154,30 @@ struct JobsView: View {
 
     private var pending: [CLIPendingScript] { store.status?.pendingScripts ?? [] }
 
-    private func tabs(_ allRows: [CLIJobRow]) -> some View {
+    private func tabs(_ allRows: [CLIJobRow], _ nodes: NodeJobs) -> some View {
         func title(_ word: String, _ count: Int) -> String { count == 0 ? word : "\(word) \(count)" }
-        return Tabs(tabs: [
+        return TabBar(tabs: [
             (JobFilter.all, "All"), (.failed, title("Failed", allRows.filter(\.isProblem).count)),
             (.waiting, title("Waiting", allRows.filter(isWaiting).count)), (.running, title("Running", allRows.filter(\.runsNow).count)),
-        ], picked: filter) { filter = $0 }
+        ], picked: filter, pick: { (next: JobFilter) in filter = next }) { if store.allNodes.hasOthers { machinePick(nodes) } }
     }
 
-    private func openGroup(_ group: JobGroupRow, in allRows: [CLIJobRow], nodes: NodeJobs, picked: Set<String>, t: MHTheme) -> some View {
+    /// The jobs of one group in the list. Each row names its group, so the list needs no heads.
+    @ViewBuilder
+    private func groupRows(_ group: JobGroupRow, isAlone: Bool, in allRows: [CLIJobRow], nodes: NodeJobs, picked: Set<String>, t: MHTheme) -> some View {
         let more = showAll.contains(group.id) ? nil : group.moreText(pending: pending)
         let rows = more == nil ? group.rows : group.shortRows
-        return VStack(alignment: .leading, spacing: 6) {
-            Button { opened[group.id] = false } label: {
-                GroupTitle(title: group.title, detail: group.countText + (group.health.isHealthy ? "" : ", \(group.health.isFromBefore ? "from before" : group.pillText)")).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Close this group")
-            .accessibilityValue("Open")
-            InsetGroupCard {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    if index > 0 { RowLine().padding(.leading, 32) }
-                    jobRow(row, in: allRows, hasColumn: nodes.hasColumn, selected: picked.contains(row.id), t: t)
-                }
-                if let more {
-                    RowLine().padding(.leading, 32)
-                    ShowMoreRow(title: more, inset: 32) { showAll.insert(group.id) }
-                }
-                if group.health.unreadable > 0 {
-                    if !rows.isEmpty { RowLine().padding(.leading, 32) }
-                    unreadableRow(group, t: t)
-                }
-            }
+        ForEach(rows) { (row: CLIJobRow) in
+            if row.id != rows.first?.id { RowLine(leading: 48) }
+            jobRow(row, of: group.title, isAlone: isAlone, in: allRows, hasColumn: nodes.hasColumn, selected: picked.contains(row.id), t: t)
+        }
+        if let more {
+            RowLine(leading: 48)
+            ShowMoreRow(title: isAlone ? more : "\(more) of \(group.title)", inset: 36) { showAll.insert(group.id) }
+        }
+        if group.health.unreadable > 0 {
+            if !rows.isEmpty { RowLine(leading: 48) }
+            unreadableRow(group, t: t)
         }
     }
 
@@ -166,11 +189,11 @@ struct JobsView: View {
                 GroupTitle(title: title)
                 InsetGroupCard {
                     ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                        if index > 0 { RowLine().padding(.leading, 32) }
+                        if index > 0 { RowLine(leading: 48) }
                         Button { opened[group.id] = true } label: {
                             ListRow {
                                 let tile = SystemTile.of(group.title)
-                                SignTile(sign: store.logos.logo(of: .system(group.title, group.allRows)).sign, size: 22, isFlat: true) { SquircleIcon(symbol: tile.symbol, colors: t.sectionGradient(tile.colour)) }
+                                SignTile(sign: store.logos.logo(of: .system(group.title, group.allRows)).sign, size: 26, isFlat: true) { SquircleIcon(symbol: tile.symbol, colors: t.sectionGradient(tile.colour), size: 26) }
                                 Text(group.title).foregroundStyle(t.ink1)
                                 Spacer(minLength: 0)
                                 if !group.health.isHealthy, !group.health.isFromBefore { StatusPill(text: group.pillText, tone: group.health.state.tone) }
@@ -186,17 +209,27 @@ struct JobsView: View {
         }
     }
 
-    private func jobRow(_ row: CLIJobRow, in allRows: [CLIJobRow], hasColumn: Bool, selected: Bool, t: MHTheme) -> some View {
+    /// Its logo, or the tile of its group in colour. A gray drawing for the kind of job says too little beside the logos.
+    @ViewBuilder
+    private func jobSign(_ row: CLIJobRow, of group: String, size: CGFloat, _ t: MHTheme) -> some View {
+        let sign = store.logos.logo(of: .job(row)).sign, tile = SystemTile.of(group), isLogo = sign?.picture != nil || sign?.file != nil || sign?.app != nil
+        SignTile(sign: isLogo ? sign : nil, size: size, isFlat: true) { SquircleIcon(symbol: tile.symbol, colors: t.sectionGradient(tile.colour), size: size) }
+    }
+
+    private func jobRow(_ row: CLIJobRow, of group: String, isAlone: Bool, in allRows: [CLIJobRow], hasColumn: Bool, selected: Bool, t: MHTheme) -> some View {
+        let kind = HumanNaming.jobKind(row), start = row.lastRuns?.last?.start
+        let last = row.runsNow || JobRunFormatting.parseDate(start) == nil ? "" : HumanNaming.dayOrTime(start, now: store.now)
+        let isOld = row.node == .mini ? store.reads.isOld(.status, now: store.now) : !row.node.isCurrent
         let state = JobTable.state(row, pending: pending)
         let title = HumanNaming.jobTitle(row.name)
         let log = JobTable.logPath(for: row, in: allRows)
         let note = state == .unknown ? "no exit code" : row.restartNote
         let select = { store.selectedJobID = DetailPane.pick(row.id, picked: store.selectedJobID) }
         return ListRow(isPicked: selected) {
-            SignTile(sign: store.logos.logo(of: .job(row)).sign, size: 22, isFlat: true) { Color.clear.frame(width: 22, height: 22) }
-            HStack(spacing: 7) {
+            jobSign(row, of: group, size: 26, t)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title).foregroundStyle(row.node.isCurrent ? t.ink1 : t.ink3)
-                if let note { Text(note).font(.system(size: 11.5)).foregroundStyle(t.ink3) }
+                Text([isAlone || group == title ? nil : group, [kind, note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")].compactMap { $0 }.joined(separator: " \u{00B7} ")).font(.system(size: 11)).foregroundStyle(t.ink3)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .spokenButton([title, hasColumn ? "on \(row.node.name)" : nil, state.label, HumanNaming.jobKind(row), note].compactMap { $0 }.joined(separator: ", "), isSelected: selected, press: select)
@@ -212,8 +245,9 @@ struct JobsView: View {
                     }
                 }
             }
+            if !selected { MiniDay(row: row, readAt: row.node == .mini ? store.status?.stepsAt : store.nodeJobs.others.first { $0.id == row.node.id }?.asOf, now: store.now, isOld: isOld).equatable().frame(width: store.selectedJobID == nil ? 190 : 96) }
             if hasColumn { Text(row.node.name).font(.system(size: 12)).foregroundStyle(t.ink3).frame(width: 58, alignment: .leading).accessibilityHidden(true) }
-            StatusPill(text: state.label, tone: tone(row, state)).frame(width: 96, alignment: .leading).accessibilityHidden(true)
+            StatusPill(text: last.isEmpty || state == .withAgent ? state.label : "\(state == .healthy ? "Ran" : state.label) \(last)", tone: tone(row, state)).frame(width: 112, alignment: .leading).accessibilityHidden(true)
         }
         .arrowKeyRow(isSelected: selected, radius: 8, select: select)
     }

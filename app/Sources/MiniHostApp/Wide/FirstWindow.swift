@@ -1,12 +1,15 @@
 import MiniHostCore
 import SwiftUI
 
-/// Board WideFirst: the window before Look Around was pressed once. After that it never comes back. One sentence, one button: a copy file opens with a double click.
+/// Board WideFirst: the window before Look Around was pressed once. After that it comes back only when somebody asks for it in Settings or in the menu Help, and then it changes nothing. One sentence, one button: a copy file opens with a double click.
 struct FirstWindow: View {
     let look: () -> Void
+    /// Shown again: the button only closes it.
+    var isAgain = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(.light)
+        let t = MHTheme(scheme)
         // A line on the board is higher than its letters: 35 points for the title, 21 for the text, 16 for the note.
         VStack(spacing: 0) {
             DeviceView(shape: DeviceShape(.mini), scale: 2.5) // 230 wide, as on the board
@@ -20,23 +23,21 @@ struct FirstWindow: View {
                 .font(.system(size: 14)).lineSpacing(4).foregroundStyle(t.ink2)
                 .frame(maxWidth: 430).padding(.top, 2).padding(.bottom, 22)
             button(t)
-            Text(FirstWords.note)
+            Text(isAgain ? FirstWords.again : FirstWords.note)
                 .font(.system(size: 12)).foregroundStyle(t.ink3)
                 .frame(minHeight: 16).padding(.top, 16)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .topLeading) { WindowButtonsRow().padding(8) }
-        .background(t.windowBG)
-        .environment(\.colorScheme, .light)
+        .background(t.windowBG).modifier(PlainBar())
     }
 
     private func button(_ t: MHTheme) -> some View {
         Button(action: look) {
-            Text(FirstWords.button)
-                .font(.system(size: 14)).foregroundStyle(Color.white)
-                .padding(.horizontal, 22).frame(height: 36)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(t.accentFill))
+            Text(isAgain ? FirstWords.done : FirstWords.button)
+                .font(.system(size: 13, weight: .medium)).foregroundStyle(Color.white)
+                .padding(.horizontal, 20).frame(height: 32)
+                .background(Capsule().fill(t.accentFill))
         }
         .buttonStyle(.plain)
         .keyboardShortcut(.defaultAction)
@@ -48,33 +49,25 @@ struct WideWindow: View {
     @ObservedObject var store: HostStore
     @ObservedObject var things: ThingsStore
     @ObservedObject var copy = CopyStore.shared
-    @ObservedObject var agent = AgentStore.shared
 
     var body: some View {
         page
+            .background(WindowFinder())
             .onOpenURL { (url: URL) in copy.open(url) }
-            .onChange(of: copy.place) { if copy.place != nil, !store.isBeforeFirstLook { (store.selectedSection, store.footPage) = (.home, nil) } }
-            .onChange(of: agent.isOpen) { if agent.isOpen { (store.selectedSection, store.footPage) = (.home, nil) } }
-            .onChange(of: store.selectedSection) { if store.selectedSection != .home { copy.close(); agent.close() } }
-            .onChange(of: store.footPage) { if store.footPage != nil { copy.close(); agent.close() } }
+            // No row of the sidebar opens it, so it goes away when another page is asked for.
+            .onChange(of: store.sidebarRow) { store.showsFirstAgain = false }
+            .onChange(of: store.selectedSection) { copy.close() }
     }
 
     @ViewBuilder private var page: some View {
         if store.isBeforeFirstLook, let place = copy.place {
-            CopyPage(copy: copy, place: place, isBare: true)
-                .background(FloatingSidebarWindow.Finder())
-                .ignoresSafeArea(.container, edges: .top)
+            NavigationStack { CopyPage(copy: copy, place: place).background(PageGround()) }
         } else if store.isBeforeFirstLook {
             FirstWindow(look: { store.lookAroundFirst() })
-                .background(FloatingSidebarWindow.Finder())
-                .ignoresSafeArea(.container, edges: .top)
+        } else if store.showsFirstAgain {
+            FirstWindow(look: { store.showsFirstAgain = false }, isAgain: true).onExitCommand { store.showsFirstAgain = false }.navigationTitle("")
         } else {
-            // They lie over Home, beside the sidebar.
-            MainWindowView(store: store).accessibilityHidden(copy.place != nil || agent.isOpen)
-                .overlay {
-                    if let place = copy.place { CopyPage(copy: copy, place: place).padding(.leading, 221).ignoresSafeArea(.container, edges: .top) }
-                    else if agent.isOpen { AgentPageView(agent: agent, now: store.now) { store.selectedSection = .needsYou }.padding(.leading, 221).ignoresSafeArea(.container, edges: .top) }
-                }
+            MainWindowView(store: store, copy: copy)
         }
     }
 }
@@ -92,9 +85,16 @@ extension HostStore {
         if isBeforeFirstLook, !wasUsedBefore { things.start() } else { start() }
     }
 
+    /// The first screen once more. What is set up and what was told stays.
+    func showFirstAgain() {
+        guard !isBeforeFirstLook else { return wantsWindow = true }
+        CopyStore.shared.close()
+        (showsFirstAgain, wantsWindow) = (true, true)
+    }
+
     func lookAroundFirst() {
         things.lookAround()
-        selectedSection = selectedSection == .jobs ? .jobs : .home // "All Jobs" in the menu asked for them
+        selectedSection = selectedSection == .jobs ? .jobs : .home // the map shows what is found, one after the other
         start()
     }
 

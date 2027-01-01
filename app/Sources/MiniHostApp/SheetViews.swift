@@ -110,7 +110,7 @@ private struct SheetSteps: View {
         let t = MHTheme(scheme)
         return VStack(spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { idx, step in
-                if idx > 0 { Rectangle().fill(t.hairline).frame(height: 1) }
+                if idx > 0 { Rectangle().fill(t.hairline).frame(height: 0.5) }
                 HStack(spacing: 10) {
                     CountChip(text: step.id, monospaced: true)
                     VStack(alignment: .leading, spacing: 2) {

@@ -12,20 +12,12 @@ extension MachineRow.Tone {
     }
 }
 
-/// The sign of a machine, as large as fits. Paler when it was not read lately.
-struct SignView: View {
-    let row: MachineRow
-    let width, height: CGFloat
-
-    var body: some View {
-        DeviceView(row.sign, fit: width, height).opacity(row.isPale ? 0.5 : 1)
-    }
-}
-
-/// The side panel: the machine large, its dot and word, and what was read.
+/// What the readers of the home said of a machine: its power, its disks, its virtual machines.
 struct MachinePanelView: View {
     let row: MachineRow
     let panel: MachinePanel
+    /// The page tells the memory in its head. The bar stays when it also shows the virtual machines.
+    var hasMemory = false
     let tryAgain: () -> Void
     @State private var showsRoom = false
     /// The machine whose whole list is open. The view stays when another one is picked.
@@ -35,19 +27,13 @@ struct MachinePanelView: View {
     var body: some View {
         let t = MHTheme(scheme)
         VStack(alignment: .leading, spacing: 0) {
-            SignView(row: row, width: 150, height: 104).frame(maxWidth: .infinity, minHeight: 164)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(row.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(t.ink1).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                StatusPill(text: row.word, tone: row.tone.pill).padding(.top, 2)
-                if !panel.sentence.isEmpty { words(panel.sentence, t.ink3).padding(.top, 7) }
-                if let bar = panel.bar { title(bar.title, t); MemoryBar(bar: bar).padding(.bottom, 4) }
-                ForEach(Array(panel.groups.enumerated()), id: \.offset) { (_: Int, group: MachinePanel.Group) in groupView(group, t) }
-                button
-            }
-            .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 15)
+            if !panel.sentence.isEmpty { words(panel.sentence, t.ink2) }
+            if let bar = panel.bar, !hasMemory || bar.parts.count > 1 { title(bar.title, t); MemoryBar(bar: bar).padding(.bottom, 4) }
+            ForEach(Array(panel.groups.enumerated()), id: \.offset) { (_: Int, group: MachinePanel.Group) in groupView(group, t) }
+            button
         }
+        .padding(.horizontal, 14).padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(t.surfaceBG))
     }
 
     private func title(_ text: String, _ t: MHTheme) -> some View {

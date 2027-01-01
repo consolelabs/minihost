@@ -85,14 +85,14 @@ extension HostReads {
         case .jobs: return status.at([.jobSystems, .steps])
         case .setup: return status.at([.disks, .tailnet, .checks])
         case .network: return status.at([.tailnet])
-        case .home, .machines, .reports, .needsYou: return status.checkedAt
+        case .home, .machines, .reports, .needsYou, .apps, .nearby: return status.checkedAt
         }
     }
 
     /// The part a section stands on comes first.
     static func parts(of section: AppSection) -> [HostPart] {
         switch section {
-        case .home, .machines, .reports: return []
+        case .home, .machines, .reports, .apps, .nearby: return []
         case .jobs: return [.status]
         case .overview: return [.status, .topology, .plan]
         case .setup: return [.plan, .doctor, .topology, .status]

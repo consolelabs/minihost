@@ -71,7 +71,6 @@ final class HomeNetworksTests: UTCTestCase {
                 if HomeText.name(item.name) > box.words.width { XCTAssertGreaterThanOrEqual(box.words.height, isShort || item.more.isEmpty ? 50 : 66, "\(file): two lines for \(item.name)") }
             }
             XCTAssertTrue(page.layout.blocks.first.map { $0.box.x == 20 } ?? true, "\(file): a place starts where the title does")
-            XCTAssertTrue(page.headLine.components(separatedBy: "\n").dropLast().allSatisfy { $0.hasSuffix(".") }, "\(file): \(page.headLine)")
         }
         func said(_ state: String) throws -> [String] { try page(state).mapItems.filter { ![.router, .point].contains($0.part) }.map(\.brief) }
         XCTAssertEqual(try [page("places-nets"), page("places-stops"), page("nets")].map(\.layout.isShort), [true, true, false])

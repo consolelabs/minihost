@@ -26,7 +26,7 @@ PUBLIC_SOURCE=0 # 1: About links to the repo of the product
 RELEASE=0 # 1: for other people, see release.sh. No fact of this Mac goes in, and Apple's clock stamps each signature
 VERSION="$(cat "$PKG_DIR/../VERSION")" # the one place for the version, the CLI reads it too
 BUILD="$(date -u +%Y%m%d.%H%M%S)" # grows with each build, so macOS and Homebrew see which app is newer
-MAX_SIZE=16910000 # bytes of all files of the app together. 16,886,028 on 28 December, measured with a real signature, because the window can clean up: 220 KB for the sheet, its words and the setting, and 23 KB stay free for a small repair. Before it 16,665,724 on 28 December, measured with a real signature, because the helper can clean up: 101 KB for the list, its checks and the removal, and 16 KB for the look at git. Before it 16,548,748 on 28 December, measured with a real signature, because Setup shows what fills the disk. Calculated from the build before it, 16,340,452: 134 KB for the reader and 120 KB for the window, less 46 KB of a smaller icon. The goal is 14000000. Lower it when the app gets smaller, and raise it only in the change that needs it, with the reason
+MAX_SIZE=17789000 # bytes of all files of the app together. Calculated from a build without a real signature, 17,709,870: 121 KB more, because Settings has a search, a way back, this Mac and About, the sidebar folds to icons, and each page has one row of tabs. 53 KB of it are for a real signature, and 26 KB stay free for a small repair. Before it 17,668,000, calculated from two builds without a real signature, 16,870,743 and 17,588,446: 395 KB more for the window (the pages Apps and Nearby devices, a page for each machine, Settings, Add Machine and the panel) and 321 KB more for the helper (`apps` and `add`), and 26 KB stay free for a small repair when a real signature adds its 53 KB. Before it 16,950,000, calculated from the build before it, 16,886,028: 38 KB because the window has a Dock icon and menus (21 KB), each page follows light and dark (17 KB) and a click on Reports is timed (1 KB), and 26 KB stay free for a small repair. Before it 16,886,028 on 28 December, measured with a real signature, because the window can clean up: 220 KB for the sheet, its words and the setting, and 23 KB stay free for a small repair. Before it 16,665,724 on 28 December, measured with a real signature, because the helper can clean up: 101 KB for the list, its checks and the removal, and 16 KB for the look at git. Before it 16,548,748 on 28 December, measured with a real signature, because Setup shows what fills the disk. Calculated from the build before it, 16,340,452: 134 KB for the reader and 120 KB for the window, less 46 KB of a smaller icon. The goal is 14000000. Lower it when the app gets smaller, and raise it only in the change that needs it, with the reason
 
 cleanup() {
   if [ -n "$CLI_TMP" ] && [ -e "$CLI_TMP" ]; then
@@ -127,9 +127,16 @@ if [ -z "$BINARY" ]; then
   # Same flags on both calls, so --show-bin-path names the directory just built.
   # SHIPPED leaves out the made-up homes and the tool that draws them. Tests and that tool use a build without it.
   SWIFT_SIZE_FLAGS=(-Xswiftc -Osize -Xswiftc -DSHIPPED -Xlinker -dead_strip)
+  # macOS draws the controls and the title bar by the SDK that is named in the program, and SwiftPM names the oldest macOS there. Then every
+  # button and switch looks like the ones of macOS 14. The oldest macOS that can open the app stays 14.
+  SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
+  [ -n "$SDK_VERSION" ] || { echo "build.sh: xcrun names no macOS SDK" >&2; exit 1; }
+  for word in -platform_version macos 14.0 "$SDK_VERSION"; do SWIFT_SIZE_FLAGS+=(-Xlinker "$word"); done
   taskpolicy -d utility -c utility nice -n 10 swift build -c release --package-path "$PKG_DIR" --product MiniHostApp "${SWIFT_SIZE_FLAGS[@]}" >&2
   BIN_DIR="$(swift build -c release --package-path "$PKG_DIR" "${SWIFT_SIZE_FLAGS[@]}" --show-bin-path)"
   BINARY="$BIN_DIR/MiniHostApp"
+  MARKS="$(xcrun vtool -show-build "$BINARY" | awk '$1 == "minos" || $1 == "sdk" {printf "%s %s ", $1, $2}')"
+  [ "$MARKS" = "minos 14.0 sdk $SDK_VERSION " ] || { echo "build.sh: the program names \"$MARKS\" and not macOS 14.0 with SDK $SDK_VERSION, so macOS would draw it in an old look" >&2; exit 1; }
 fi
 [ -x "$BINARY" ] || { echo "build.sh: UI binary not executable: $BINARY" >&2; exit 1; }
 

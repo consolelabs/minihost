@@ -6,36 +6,62 @@ struct SetupView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(scheme), nodes = store.nodeJobs
-        ScrollViewReader { (scroll: ScrollViewProxy) in SnapshotScroll {
-            VStack(alignment: .leading, spacing: 16) {
-                if let other = nodes.other {
-                    nodesCard([other], nodes.miniVersion)
-                    MiniOnlyNote(store: store, title: "The rest of Setup is the Mini's", text: "Plans, disks and checks exist on the Mini only. Mini Host changes nothing on \(other.name).")
-                } else {
+        let t = MHTheme(scheme), nodes = store.allNodes, cover = store.cover(nodes)
+        Group {
+            if let cover { PageCoverView(store: store, cover: cover) } else { page(nodes, t) }
+        }
+        .pageHead(AppSection.setup.title, subtitle) {
+            HeadButton(symbol: "arrow.clockwise", label: store.isRefreshing ? "Refreshing" : "Refresh", isOff: store.isRefreshing) { store.refreshAll() }
+        }
+    }
+
+    private var subtitle: String { store.reads.checkedAt(for: .setup).flatMap { HumanNaming.checkedText($0) }.map { "Disks, updates and checks\($0)" } ?? "Disks, updates and checks" }
+
+    /// What a person can do now, then what is checked, then what Mini Host itself may change.
+    private func page(_ nodes: NodeJobs, _ t: MHTheme) -> some View {
+        let rows = SetupRow.all(store.reads, dryRun: store.applyDryRun, change: store.changeState, hasOthers: nodes.hasOthers, storage: store.storage != nil && store.things.openedCards.contains(.storage), now: store.now)
+        let copies = MachinesPage(home: store.things.home, told: store.things.told, jobs: nil, now: store.now).copies
+        return ScrollViewReader { (scroll: ScrollViewProxy) in SnapshotScroll {
+            VStack(alignment: .leading, spacing: 18) {
                 if let line = store.resultLine {
                     SheetNoticeLine(notice: line, button: "Dismiss") { store.resultLine = nil }
                 }
                 PageLineView(store: store)
+                cards("Do now", rows.filter { $0.card == .storage }, scroll, t)
                 UpdatesPart(store: store, things: store.things)
-                if nodes.hasColumn { nodesCard(nodes.others, nodes.miniVersion) } // not under "This Mac"
-                VStack(alignment: .leading, spacing: 6) {
-                    GroupTitle(title: "This Mac")
-                    let rows = SetupRow.all(store.reads, dryRun: store.applyDryRun, change: store.changeState, hasOthers: nodes.hasOthers, storage: store.storage != nil && store.things.openedCards.contains(.storage), now: store.now)
-                    SetupCards(things: store.things, rows: rows, scroll: scroll) { (card: SetupRow.Card) in
-                        switch card {
-                        case .plan: planCard(t).padding(.bottom, 8)
-                        case .storage: storageCard(t)
-                        case .tailnets: tailnetsCard(t).padding(.bottom, 8)
-                        case .doctor: doctorCard(t).padding(.bottom, 8)
-                        case .checks: checksCard(t).padding(.bottom, 8)
-                        }
+                VStack(alignment: .leading, spacing: 10) {
+                    cards("Checks", rows.filter { [.doctor, .checks, .tailnets].contains($0.card) }, scroll, t)
+                    if !store.onlyLooks { LoginItemsPart(store: store) }
+                }
+                if copies.card != nil || !copies.rows.isEmpty || !copies.notes.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        GroupTitle(title: "Backups", detail: copies.words)
+                        BackupsPart(copies: copies)
                     }
                 }
-                }
+                if nodes.hasColumn { nodesCard(nodes.others, nodes.miniVersion) }
+                cards("Changes to this Mac", rows.filter { $0.card == .plan }, scroll, t)
             }
             .pageEdges()
         } }
+    }
+
+    @ViewBuilder
+    private func cards(_ title: String, _ rows: [SetupRow], _ scroll: ScrollViewProxy, _ t: MHTheme) -> some View {
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                GroupTitle(title: title)
+                SetupCards(things: store.things, rows: rows, scroll: scroll) { (card: SetupRow.Card) in
+                    switch card {
+                    case .plan: planCard(t).padding(.bottom, 8)
+                    case .storage: storageCard(t)
+                    case .tailnets: tailnetsCard(t).padding(.bottom, 8)
+                    case .doctor: doctorCard(t).padding(.bottom, 8)
+                    case .checks: checksCard(t).padding(.bottom, 8)
+                    }
+                }
+            }
+        }
     }
 
     /// The numbers of a card. Its title stands on the row that opens it.

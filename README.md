@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://github.com/consolelabs/minihost/releases/latest"><b>Download</b></a> for a Mac with Apple silicon and macOS 14 or later</p>
 
-![Home in Mini Host: a map with the internet, the router, a Mac mini, a NAS and a laptop. The service Photos is picked, and a panel shows what it needs and what uses it](docs/images/home-map.png)
+![Network in Mini Host: a map with the internet, the router, a Mac mini, a NAS and a laptop. The service Photos is picked, and a panel shows what it needs and what uses it](docs/images/home-map.png)
 
 <p align="center"><sub>Real pictures of the app. The home is the one of Noa, who is made up.</sub></p>
 
@@ -34,12 +34,13 @@ A Mac mini at home starts with one job. Later it runs your photos, backups, web 
 
 ### See your home
 
+- **Overview:** what needs you, your machines, and what works the hardest now.
+- **Apps:** each app that runs, with its processor, memory, port and folder, and whether other devices can reach it.
 - **Map:** your machines and the services on them. Pick one and press "If this stops" to see what stops with it.
-- **All groups:** nine groups, from jobs to updates, each with at most one next step.
 - **Menu bar:** one line about your home, such as "27 of 30 jobs are fine, 1 is being fixed", and the number of things that need a look. You can turn the number off.
 - **Devices at home:** what is on each Wi-Fi point, and which devices have no name yet. This needs a script of your own that asks your router. None comes with Mini Host.
 
-![All groups in Mini Host: three groups have a next step, such as "See what failed", and six are fine](docs/images/all-groups.png)
+![Overview in Mini Host: four things need a look, then four machines with their processor, memory and disk, and the apps that work the hardest](docs/images/overview.png)
 
 ### Look after jobs
 
@@ -51,7 +52,7 @@ When a job fails, the menu bar and its page say three things:
 - **Who is on it:** an agent or a script can write that with `minihost follow`. A good run takes the note away.
 - **How to fix it:** a button to the right place in System Settings, a command to copy, or a ready question for your agent.
 
-![Jobs in Mini Host: a failed build check on top, then jobs with the logos of GitHub, Chatwoot and others](docs/images/jobs.png)
+![Jobs in Mini Host: the runs of the whole day in one chart, then each job with its own day, one of them failed](docs/images/jobs.png)
 
 ### Change this Mac
 

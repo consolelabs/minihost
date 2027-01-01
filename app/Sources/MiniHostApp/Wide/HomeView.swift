@@ -5,61 +5,52 @@ import SwiftUI
 struct HomeView: View {
     @ObservedObject var host: HostStore
     @ObservedObject var things: ThingsStore
-    /// The two pages that lie over Home, see `WideWindow`.
-    var copy = CopyStore.shared, agent = AgentStore.shared
     @Environment(\.colorScheme) private var scheme
 
     /// The machine under the pointer, and how far it was dragged.
     @State private var drag: (id: String, by: CGSize)?
 
-    /// The places count from the top of the window, and the page begins under its head.
-    private static let head: CGFloat = 65
 
     var body: some View {
-        if let look = things.devicesLook { DevicesView(host: host, things: things, look: look) } else { home }
-    }
-
-    private var home: some View {
         let t = MHTheme(scheme)
-        let page = things.homePages.page(things.home, told: things.told, map: host.topology, mapTrack: host.tracks[.topology], look: things.homeLook, logos: host.logos, now: host.now)
-        let groups = things.homeLook.showsGroups && !page.showsList && page.state != .noHelper ? host.homeGroups(page, things) : nil
-        return content(page, groups, t)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .overlay(alignment: .bottom) { if page.state != .noHelper { foot(page, isMap: !page.showsList && groups == nil, t) } }
-            .overlay(alignment: .topTrailing) {
-                if let panel = page.panel {
-                    let close = { () -> Void in things.homeLook.close() }, put = { (name: String) -> Void in place { $0.put(panel.item, in: name, own: panel.place?.own ?? "", &$1) } }
-                    Group {
-                        if panel.item.isCluster, !panel.lines.isEmpty { ClusterPanel(panel: panel, pick: pick, put: put, close: close) }
-                        else { ThingPanel(panel: panel, act: { (act: HomeAct) in press(act, panel.item.id) }, address: things.homeLook.opened, pick: pick, openAddress: { (id: String) in things.homeLook.open(id) }, put: put, close: close) }
+        // The map draws only the machines of the person. The rest is on the page Nearby devices.
+        let told = things.told.withoutUnknown(things.home, now: host.now)
+        let page = things.homePages.page(things.home, told: told, map: host.topology, mapTrack: host.tracks[.topology], look: things.homeLook, logos: host.logos, now: host.now)
+        return VStack(spacing: 0) {
+            content(page, t)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .overlay(alignment: .bottom) { if page.state != .noHelper { foot(page, isMap: !page.showsList, t) } }
+                .overlay(alignment: .topTrailing) {
+                    if let panel = page.panel {
+                        let close = { () -> Void in things.homeLook.close() }, put = { (name: String) -> Void in place { $0.put(panel.item, in: name, own: panel.place?.own ?? "", &$1) } }
+                        Group {
+                            if panel.item.isCluster, !panel.lines.isEmpty { ClusterPanel(panel: panel, pick: pick, put: put, close: close) }
+                            else { ThingPanel(panel: panel, act: { (act: HomeAct) in press(act, panel.item.id) }, address: things.homeLook.opened, pick: pick, openAddress: { (id: String) in things.homeLook.open(id) }, put: put, close: close) }
+                        }
+                        .padding(.top, 9).padding(.trailing, 12).padding(.bottom, 12)
                     }
-                    .padding(.top, 9).padding(.trailing, 12).padding(.bottom, 12)
                 }
-            }
-            .overlay(alignment: .top) { headWords(page, groups, t).offset(y: -Self.head) }
+        }
+        .modifier(NetworkHead(host: host, things: things, tab: .map, subtitle: page.subtitle, back: page.showsList ? { things.homeLook.goBack() } : nil, modes: page.state != .noHelper && page.hasModes && !page.showsList ? (page.modes, page.mode) : nil))
     }
 
     @ViewBuilder
-    private func content(_ page: HomePage, _ groups: HomeGroups?, _ t: MHTheme) -> some View {
+    private func content(_ page: HomePage, _ t: MHTheme) -> some View {
         if page.state == .noHelper {
             PageCoverView(store: host, cover: .noHelper)
-        } else if let groups {
-            SnapshotScroll {
-                GroupsView(page: groups, isNarrow: page.panel != nil, go: go).pageEdges()
-                    .padding(.trailing, page.panel == nil ? 0 : HomeLayout.panel + 8).padding(.bottom, page.foot == nil ? 0 : 40)
-            }
         } else if page.showsList {
             SnapshotScroll { list(page, t).pageEdges().padding(.trailing, page.panel == nil ? 0 : HomeLayout.panel + 8) }
         } else {
             GeometryReader { (space: GeometryProxy) in
-                let fit = HomeLayout.fit(space.size.width, hasPanel: page.panel != nil)
+                // The edge of `pageWidth`, so the card starts below the tabs also beside an open panel.
+                let fit = HomeLayout.fit(space.size.width, hasPanel: page.panel != nil), side = max(20, (space.size.width - 1120) / 2)
                 SnapshotScroll {
                     VStack(alignment: .leading, spacing: 0) {
                         map(page, t)
                             .scaleEffect(fit, anchor: .topLeading)
-                            .frame(width: HomeLayout.width * fit, height: (page.layout.height - Self.head) * fit, alignment: .topLeading)
+                            .frame(width: HomeLayout.width * fit, height: (page.layout.height - page.layout.head) * fit, alignment: .topLeading)
                             .frame(maxWidth: .infinity, alignment: fit < 1 || !page.layout.blocks.isEmpty ? .leading : .center) // a place starts where the title does
-                        if !page.also.isEmpty { also(page, t).padding(.leading, 20).padding(.trailing, page.panel == nil ? 20 : HomeLayout.panel + 28).padding(.bottom, page.foot == nil ? 16 : 56) }
+                        if !page.also.isEmpty { also(page, t).padding(.leading, side).padding(.trailing, page.panel == nil ? side : max(side, HomeLayout.panel + 28)).padding(.bottom, page.foot == nil ? 16 : 56) }
                     }
                 }
             }
@@ -90,59 +81,13 @@ struct HomeView: View {
 
     private func pick(_ id: String) { things.homeLook.pick(id) }
 
-    /// The one step of a group.
-    func go(_ goal: HomeGroups.Goal) {
-        switch goal {
-        case .row(let row): host.show(row)
-        case .section(let section): host.selectedSection = section
-        case .setup(let card): host.openSetup(card)
-        case .devices(let place): things.openDevices(DevicesLook(place: place))
-        case .machine(let id): host.openMachines(id)
-        case .backups: host.openMachines("backups")
-        case .panel(let id): pick(id)
-        case .list: things.homeLook.openList()
-        case .refresh: host.refreshAll()
-        case .again:
-            host.refreshAll()
-            things.lookAround()
-        case .agent: agent.open()
-        case .copy: copy.openMake()
-        }
+    private func openNearby(_ look: DevicesLook) {
+        things.openDevices(look)
+        things.nearbyTab = .devices
+        host.selectedSection = .nearby
     }
 
-    // MARK: - head and foot
-
-    /// The head of the window says one line for each page. Home has its own, from what was read, so it covers that one.
-    private func headWords(_ page: HomePage, _ groups: HomeGroups?, _ t: MHTheme) -> some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                // As on Devices at home.
-                if page.showsList {
-                    Button { things.homeLook.goBack() } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink2).frame(width: 22, height: 28).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).keyboardShortcut("[", modifiers: .command).accessibilityLabel(things.homeLook.showsGroups ? "Back to All groups" : "Back to the map")
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(page.title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityHidden(true)
-                    Text(groups?.subtitle ?? page.headLine).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(groups == nil && page.modes.count > 3 ? 2 : 1)
-                }
-            }
-            .frame(minWidth: 100, alignment: .leading)
-            .background(t.windowBG)
-            Spacer(minLength: 8)
-            if page.state != .noHelper, host.notice == nil {
-                // The list opens over the map or the groups, and a press here closes it again.
-                Tabs(tabs: [(tab: false, title: "Map"), (tab: true, title: "All groups")], picked: things.homeLook.showsGroups) { (isGroups: Bool) in (things.homeLook.showsGroups, things.homeLook.showsList, things.homeLook.only) = (isGroups, false, nil) }
-                if page.hasModes, groups == nil {
-                    Tabs(tabs: page.modes.map { (mode: HomeMode) in (tab: mode, title: mode.rawValue) }, picked: page.mode) { (mode: HomeMode) in things.homeLook.mode = mode }
-                }
-            }
-            ReadHomeButton(store: host, things: things)
-        }
-        .padding(.leading, page.showsList ? 16 : 20).padding(.trailing, 20)
-        .frame(height: Self.head)
-    }
+    // MARK: - foot
 
     private func foot(_ page: HomePage, isMap: Bool, _ t: MHTheme) -> some View {
         VStack(spacing: 8) {
@@ -174,7 +119,7 @@ struct HomeView: View {
         content()
             .font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 6).frame(minHeight: 28)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.surfaceBG))
+            .cardGround(12)
     }
 
     private func progress(_ part: Double, _ t: MHTheme) -> some View {
@@ -217,8 +162,8 @@ struct HomeView: View {
         }
         .frame(width: HomeLayout.width, height: layout.height, alignment: .topLeading)
         .coordinateSpace(name: "map")
-        .offset(y: -Self.head)
-        .frame(height: layout.height - Self.head, alignment: .top)
+        .offset(y: -layout.head)
+        .frame(height: layout.height - layout.head, alignment: .top)
     }
 
     private func line(_ cable: HomeCable, _ t: MHTheme) -> some View {
@@ -256,10 +201,10 @@ struct HomeView: View {
         let isPicked = things.homeLook.picked.map { (id: String) in id == item.id || item.holds.contains(id) } ?? false
         // A tile of many machines has no panel: it opens the list with them.
         return Button {
-            if let devices { things.openDevices(devices) } else if !item.isTile { pick(item.id) } else { openList(item.id) }
+            if let devices { openNearby(devices) } else if !item.isTile { pick(item.id) } else { openList(item.id) }
         } label: {
             ZStack(alignment: .topLeading) {
-                DeviceView(shape: item.shape, scale: scale).opacity(item.opacity).offset(x: place.foot.x - width / 2 - x, y: place.foot.y - height - y)
+                DeviceView(shape: item.shape, scale: scale).opacity(MHTheme(scheme).strength(item.opacity)).offset(x: place.foot.x - width / 2 - x, y: place.foot.y - height - y)
                 Group {
                     if isNear { nearName(item, t).frame(width: place.words.width) }
                     else { HomeWordsView(name: item.name, word: page.layout.isShort ? item.brief : item.word, light: item.dot, side: place.side, width: place.words.width, isPicked: isPicked && item.part != .home, lines: place.lines, more: page.layout.isShort ? "" : item.more) }
@@ -297,7 +242,7 @@ struct HomeView: View {
             if item.apps.count > 4 { Text("+\(item.apps.count - 4)").font(.system(size: min(11, layout.icon * 0.7))).foregroundStyle(t.ink3).lineLimit(1).fixedSize().frame(width: layout.more) }
         }
         .frame(width: box.width, height: box.height)
-        .background(RoundedRectangle(cornerRadius: layout.scale < 1 ? 9 : 12, style: .continuous).fill(t.surfaceBG))
+        .background(RoundedRectangle(cornerRadius: layout.scale < 1 ? 9 : 12, style: .continuous).fill(t.cardBG))
         .offset(x: box.x, y: box.y)
     }
 
@@ -318,7 +263,7 @@ struct HomeView: View {
             GroupTitle(title: "Also at home")
             InsetGroupCard {
                 ForEach(page.also) { (row: HomeAlso) in
-                    if row.id != page.also.first?.id { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 68) }
+                    if row.id != page.also.first?.id { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 54) }
                     alsoRow(row, isPicked: things.homeLook.picked.map { (id: String) in row.holds.contains(id) } ?? false, t)
                 }
             }
@@ -330,9 +275,9 @@ struct HomeView: View {
         let open: () -> Void = { things.homeLook = row.look(things.homeLook.mode) }
         let words = HStack(spacing: 0) {
             Group {
-                if let sign = row.sign { DeviceView(sign, fit: 44, 30) } else { Image(systemName: row.hasMachines ? "square.on.square" : "tv.and.hifispeaker.fill").font(.system(size: 15)).foregroundStyle(t.ink3) }
+                if let sign = row.sign { DeviceView(sign, fit: 30, 24) } else { Image(systemName: row.hasMachines ? "square.on.square" : "tv.and.hifispeaker.fill").font(.system(size: 15)).foregroundStyle(t.ink3) }
             }
-            .opacity(row.isOld ? 0.5 : 1).frame(width: 44, height: 34).padding(.trailing, 12).accessibilityHidden(true)
+            .opacity(MHTheme(scheme).strength(row.isOld ? 0.5 : 1)).frame(width: 30, height: 34).padding(.trailing, 12).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.title).font(.system(size: 13)).foregroundStyle(t.ink1)
                 if !row.detail.isEmpty { Text(row.detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }
@@ -362,7 +307,7 @@ struct HomeView: View {
                     GroupTitle(title: group.title, detail: group.detail)
                     InsetGroupCard {
                         ForEach(group.items) { (item: HomeItem) in
-                            if item.id != group.items.first?.id { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 68) }
+                            if item.id != group.items.first?.id { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 54) }
                             row(item, link: group.link(item), isNarrow: page.panel != nil, t)
                         }
                     }
@@ -375,7 +320,7 @@ struct HomeView: View {
         let isPicked = things.homeLook.picked == item.id
         return Button { pick(item.id) } label: {
             HStack(spacing: 0) {
-                DeviceView(item.sign, fit: 44, 34).opacity(item.opacity).frame(width: 44, height: 34).padding(.trailing, 12)
+                DeviceView(item.sign, fit: 30, 24).opacity(MHTheme(scheme).strength(item.opacity)).frame(width: 30, height: 34).padding(.trailing, 12)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(item.name).font(.system(size: 13)).foregroundStyle(t.ink1)
                     if !item.detail.isEmpty { Text(item.detail).font(.system(size: 11.5)).foregroundStyle(t.ink3) }
@@ -396,15 +341,5 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .accessibilityLabel([item.spoken, item.detail, item.hangsOn.isEmpty ? "" : "hangs on \(item.hangsOn)"].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(isPicked ? .isSelected : [])
-    }
-}
-
-extension HostStore {
-    /// From the same lists as the menu, so the numbers of both agree.
-    func homeGroups(_ page: HomePage, _ things: ThingsStore) -> HomeGroups {
-        HomeGroups(
-            page, home: things.home, told: things.told, reads: reads, reading: Set(tracks.filter { $0.value.isReading }.map(\.key)), nodes: allNodes, attention: attention, needsYou: needsYou,
-            today: menuPresentation, devices: things.devices, offlineSince: offlineSince, now: now
-        )
     }
 }

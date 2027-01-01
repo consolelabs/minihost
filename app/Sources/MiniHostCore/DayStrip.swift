@@ -26,6 +26,8 @@ public struct DayStrip: Equatable, Sendable {
     }
 
     public private(set) var marks: [Int: Mark] = [:]
+    /// The job behind a mark: the one that failed, else the first one.
+    public private(set) var jobs: [Int: String] = [:]
     public private(set) var runs = 0
     public private(set) var failed = 0
     /// The CLI does not have every run of today.
@@ -47,6 +49,12 @@ public struct DayStrip: Equatable, Sendable {
 
     public static let slots = 144
     public static func place(_ slot: Int) -> Double { (Double(slot) + 0.5) / Double(slots) }
+
+    /// The job of the mark under the pointer, or of the nearest one beside it.
+    public func job(at place: Double) -> String? {
+        let slot = Int((place * Double(Self.slots)).rounded(.down))
+        return jobs.keys.filter { abs($0 - slot) <= 2 }.min { (abs($0 - slot), marks[$0] == .failed ? 0 : 1) < (abs($1 - slot), marks[$1] == .failed ? 0 : 1) }.flatMap { jobs[$0] }
+    }
 
     public var runsText: String {
         let until = readUntil == nil ? "" : " until \(readClock)"
@@ -105,16 +113,18 @@ public struct DayStrip: Equatable, Sendable {
                     let count = isToday ? run.runs : 1
                     runs += count
                     failed += count
-                    marks[place] = .failed
+                    (marks[place], jobs[place]) = (.failed, row.id)
                     if lastFailure.map({ at >= $0.at }) ?? true { lastFailure = (at, HumanNaming.jobTitle(row.name)) }
                 } else if isToday {
                     runs += run.runs
+                    if jobs[place] == nil { jobs[place] = row.id }
                     if run.status == "ok", marks[place] != .failed { marks[place] = .ran } else if marks[place] != .failed, marks[place] != .ran { marks[place] = .unclear }
                 }
             }
             for due in row.dueToday(after: read, last: last, until: end) where isOld || due.at > now {
                 toCome += due.runs
                 let place = slot(due.at)
+                if jobs[place] == nil { jobs[place] = row.id }
                 if marks[place] == nil || marks[place] == .notSeen { marks[place] = due.at > now ? .toCome : .notSeen }
             }
         }
@@ -123,6 +133,11 @@ public struct DayStrip: Equatable, Sendable {
             failedName = lastFailure.name + (failed > 1 ? ", \(failed - 1) more" : "")
         }
     }
+}
+
+extension CLIStatusSnapshot {
+    /// When the steps of the jobs were read, for the day of one job.
+    public var stepsAt: String? { at([.steps]) }
 }
 
 extension CLIJobRow {

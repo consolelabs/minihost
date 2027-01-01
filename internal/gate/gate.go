@@ -42,12 +42,13 @@ const FindProgram = `PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$2/.local/bin:
 var sshOptions = []string{
 	"BatchMode=yes", "IdentitiesOnly=yes", "IdentityFile=", "IdentityAgent=", "PreferredAuthentications=publickey", "StrictHostKeyChecking=yes", "HostKeyAlias=",
 	"UserKnownHostsFile=", "GlobalKnownHostsFile=/dev/null", "UpdateHostKeys=no", "ForwardAgent=no", "ForwardX11=no", "ClearAllForwardings=yes", "PermitLocalCommand=no",
-	"RemoteCommand=none", "ProxyCommand=none", "ControlMaster=no", "ControlPath=none", "ConnectTimeout=", "ConnectionAttempts=", "ServerAliveInterval=", "ServerAliveCountMax=",
+	"StrictHostKeyChecking=ask", "LogLevel=ERROR", "RemoteCommand=none", "ProxyCommand=none", "ControlMaster=no", "ControlPath=none", "ConnectTimeout=", "ConnectionAttempts=", "ServerAliveInterval=", "ServerAliveCountMax=",
 }
 
 var (
 	hostRe  = regexp.MustCompile(`^[0-9A-Za-z:][0-9A-Za-z._:-]*$`)
 	loginRe = regexp.MustCompile(`^[0-9A-Za-z_][0-9A-Za-z._-]*$`)
+	portRe  = regexp.MustCompile(`^Port=[1-9][0-9]{0,4}$`)
 	envRe   = regexp.MustCompile(`^[A-Za-z_][0-9A-Za-z_]*=`)
 )
 
@@ -219,6 +220,7 @@ func sshCall(ctx context.Context, cfg *config.Config, ask Runner, args []string)
 			user = value
 		case flag == "-F" && value == "none":
 			noFile = true
+		case flag == "-o" && portRe.MatchString(value):
 		case flag == "-o" && slices.ContainsFunc(sshOptions, func(o string) bool { return value == o || strings.HasSuffix(o, "=") && strings.HasPrefix(value, o) }):
 		default:
 			return form("ssh", rest[:2])

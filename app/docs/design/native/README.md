@@ -1,6 +1,6 @@
 # Mini Host, the move to Apple's model
 
-The owner's choice, 22 December: keep today's look and the coloured tiles, and put the check time under the window title. The native look is not built; this folder stays as a reference. The SwiftUI prototype was removed, because it did not fit the core of the app any more.
+The owner's choice, 30 December 2026: the native look. The window has the sidebar, the toolbar and the Settings window of macOS, see "The page" in [BRAND.md](../BRAND.md#the-page). The choice of 22 December, to keep the older look, is over. The coloured tiles went with the page All groups. This folder stays as the reference of what Apple asks. The SwiftUI prototype was removed, because it did not fit the core of the app any more.
 
 | File | What it is |
 |---|---|

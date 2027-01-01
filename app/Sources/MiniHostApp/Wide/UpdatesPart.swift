@@ -24,7 +24,7 @@ struct UpdatesPart: View {
             GroupTitle(title: "Updates", detail: page.columns.isEmpty ? "" : "sorted by risk. The risk is a guess from the version number")
             if let notice = page.notice { UpdatesNotice(notice: notice) { press(notice.press) } }
             if !page.columns.isEmpty {
-                HStack(alignment: .top, spacing: 14) {
+                HStack(alignment: .top, spacing: 10) {
                     ForEach(page.columns, id: \.group) { (column: UpdateRows.Column) in
                         UpdatesColumn(store: store, things: things, column: column, isOld: page.isOld, showCommands: column.group == .safe && !page.commands.isEmpty ? { showsCommands = true } : nil)
                     }
@@ -60,20 +60,12 @@ struct UpdatesPart: View {
             GroupTitle(title: title)
             InsetGroupCard {
                 ForEach(rows.indices, id: \.self) { (index: Int) in
-                    if index > 0 { RowLine().padding(.leading, 56) }
+                    if index > 0 { RowLine().padding(.leading, 37) }
                     UnknownRow(title: rows[index].title, words: rows[index].words) { buttons(index) }
                 }
             }
         }
     }
-}
-
-/// The words under "Setup". The time of the other cards follows them.
-struct UpdatesHead: View {
-    @ObservedObject var store: HostStore
-    @ObservedObject var things: ThingsStore
-
-    var body: some View { Text("\(UpdateRows(store, things).headline). \(store.onlyLooks ? "Disks" : "Plan and disks")").monospacedDigit().lineLimit(1) }
 }
 
 private extension UpdateRows {
@@ -146,13 +138,13 @@ private struct UpdatesColumn: View {
         }
         .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.surfaceBG))
+        .cardGround(11)
     }
 
     private func line<Content: View>(_ t: MHTheme, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 10, content: content)
             .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 1) }
+            .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 0.5) }
     }
 }
 
@@ -170,10 +162,9 @@ private struct UpdateRowView: View {
                 line(t).help("\(row.title), \(row.words)").accessibilityElement(children: .combine)
             } else {
                 Button(action: toggle) {
-                    // In the edge of the card, so the signs of all rows keep one line.
-                    line(t).overlay(alignment: .leading) {
-                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(t.ink3)
-                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 10).offset(x: -11).accessibilityHidden(true)
+                    line(t).overlay(alignment: .trailing) {
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(t.ink3)
+                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 12).accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)
@@ -182,7 +173,7 @@ private struct UpdateRowView: View {
                 if isOpen { names(t) }
             }
         }
-        .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 0.5) }
     }
 
     private func line(_ t: MHTheme) -> some View {
@@ -193,7 +184,7 @@ private struct UpdateRowView: View {
                 Text(row.words).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3)
             }
             .lineLimit(1)
-            Spacer(minLength: 0)
+            Spacer(minLength: 16)
         }
         .frame(minHeight: 46)
         .contentShape(Rectangle())
@@ -241,7 +232,7 @@ private struct UnknownRow<Buttons: View>: View {
             RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(t.ink4, style: StrokeStyle(lineWidth: 1.3, dash: [4, 3]))
                 .frame(width: 24, height: 24)
                 .overlay { Image(systemName: "questionmark").font(.system(size: 12, weight: .medium)).foregroundStyle(t.ink3) }
-                .frame(width: 46, height: 36)
+                .frame(width: 26, height: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 13)).foregroundStyle(t.ink1)

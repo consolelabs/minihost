@@ -39,8 +39,6 @@ tool stat <<<'#!/bin/bash
 shift 2; for f; do wc -c <"$f"; done'
 tool ditto <<<'#!/bin/bash
 if [ "$1" = -c ]; then echo "zip of $4" >"$5"; else cp -R "$1" "$2"; fi'
-tool hdiutil <<<'#!/bin/bash
-for last; do :; done; echo dmg >"$last"'
 tool spctl <<<'#!/bin/bash
 echo "source=${GATE:-Notarized Developer ID}"'
 tool gh <<<'#!/bin/bash
@@ -49,6 +47,8 @@ echo "gh $*" >>"$FAKE/log"
 [ "$2" != view ]'
 tool xcrun <<<'#!/bin/bash
 echo "xcrun $*" >>"$FAKE/log"
+[ "${*: -1}" != --show-sdk-version ] || { echo 27.0; exit; }
+[ "$1" != vtool ] || { printf "    minos 14.0\n      sdk %s\n" "${SDK_MARK:-27.0}"; exit; }
 [ "$2" != submit ] || echo "{\"id\": \"1\", \"status\": \"${APPLE:-Accepted}\"}"'
 tool codesign <<<'#!/bin/bash
 for last; do :; done; at="$last"; [ ! -d "$at" ] || at="$last/Contents/Info.plist.sig"
@@ -88,6 +88,11 @@ cp "$SRC/docs/ops/mini-host.rb" "$R/docs/ops/"
 printf '# Changelog\n\n## [Unreleased]\n' >"$R/CHANGELOG.md"; echo '- app: a map of the home of Noa.' >"$R/.changes/map.md"
 sed -i.bak -e "s#/usr/libexec/PlistBuddy#PlistBuddy#" -e "s#^LIVE=.*#LIVE=\"$T/Applications/Mini Host.app\"#" "$R/app/scripts/build.sh"; rm "$R/app/scripts/build.sh.bak"
 mkdir "$T/Applications"
+# The disk image needs a real Mac, test-dmg.sh makes one. Here it is a file, made from the app that Apple saw.
+cat >"$R/app/scripts/dmg/make.sh" <<'SH'
+#!/bin/bash
+[ -z "${NO_DMG:-}" ] && [ $# -eq 2 ] && [ -f "$1/Contents/Info.plist" ] && grep -q "stapler staple -q $1$" "$FAKE/log" && echo dmg >"$2"
+SH
 g() { git -C "$R" -c user.name=noa -c user.email=noa@example.com -c core.hooksPath=/dev/null -c commit.gpgsign=false -c tag.gpgsign=false "$@"; }
 save() { g add -A && g commit -qm "$1" && g push -q origin HEAD:main; }
 git init -q --bare "$T/origin"; g init -q -b main; g remote add origin "$T/origin"; save base
@@ -117,6 +122,8 @@ sum="$(awk 'NR == 1 { print $1 }' "$T/one/SHA256SUMS")"
 eq "the cask has the version and the sum" "$(grep -cE "^  (version \"$V\"|sha256 \"$sum\")$" "$T/one/mini-host.rb")" 2
 eq "Apple looks at the app and at the dmg" "$(grep -c 'notarytool submit' "$LOG")" 2
 eq "each signature has the clock of Apple" "$(grep '^codesign' "$LOG" | grep -vc -- '--timestamp ')" 0
+release NO_DMG=1 -- --out "$T/no-dmg"
+{ [ "$CODE" -ne 0 ] && [ ! -e "$T/no-dmg" ]; } && ok "no disk image, no release" || bad "no disk image, no release" "exit $CODE"
 release -- --out "$T/one"
 stops "it writes over no folder" "is there already"
 
@@ -134,6 +141,7 @@ g revert --no-edit HEAD >/dev/null && g push -q origin HEAD:main
 
 # --- what stops a release ---
 release MINIHOST_HOST_FILE=/etc/hosts --; stops "the facts of one Mac" "MINIHOST_HOST_FILE is set"
+release SDK_MARK=14.0 -- --out "$T/no"; stops "a program that macOS would draw in an old look" "in an old look"
 release "LEAK=$T/home/code" -- --out "$T/no"; stops "the home folder in a program" "stands in: ./Mini Host.app/Contents/MacOS/Mini Host"
 printf 'Attic  Folder # a comment\nkumo\nNoa Home\nABCDE12345\nLantern\n' >"$T/words"
 WORDS="MINIHOST_PRIVATE_WORDS=$T/words"

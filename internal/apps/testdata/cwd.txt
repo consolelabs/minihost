@@ -1,0 +1,9 @@
+p722
+fcwd
+n/Users/noa/Code/storefront/app
+p730
+fcwd
+n/opt/elsewhere
+p743
+fcwd
+n/Users/noa/Documents/shop

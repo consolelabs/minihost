@@ -44,19 +44,16 @@ public struct HomeLook: Equatable, Sendable {
     /// The private network that the map shows. Nil: the first one that is on.
     public var network: String?
     public var showsList = false { didSet { moved = nil } }
-    /// The page "All groups" in place of the map. The list opens over both, so the switch leads back to where the person was.
-    public var showsGroups = false { didSet { moved = nil } }
     public var mode = HomeMode.connections { didSet { moved = nil } }
     /// What the person moved last, and how all stood before it. It can go back until the next press.
     var moved: Moved?
     struct Moved: Equatable, Sendable { let text: String, order: [String]?, placed: [String: String]? }
     /// The list shows only these: the ID of a tile of the map, or of a row of HomeAlso.
     public var only: String?
-    public init(picked: String? = nil, showsList: Bool = false, showsGroups: Bool = false, mode: HomeMode = .connections, only: String? = nil, opened: String? = nil) { (self.picked, self.showsList, self.showsGroups, self.mode, self.only, self.opened) = (picked, showsList, showsGroups, mode, only, opened) }
+    public init(picked: String? = nil, showsList: Bool = false, mode: HomeMode = .connections, only: String? = nil, opened: String? = nil) { (self.picked, self.showsList, self.mode, self.only, self.opened) = (picked, showsList, mode, only, opened) }
     /// The address that is open in the panel.
     public private(set) var opened: String?
     public mutating func openList() { (showsList, only) = (true, nil) }
-    /// Where the person was: the map or "All groups".
     public mutating func goBack() { (showsList, only) = (false, nil) }
     /// The same press again closes the panel.
     public mutating func pick(_ id: String?) {
@@ -85,7 +82,7 @@ public enum HomeWords {
     }
     static func ago(_ date: Date, now: Date) -> String { HumanNaming.ago(iso(date), now: now) }
     private static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
-    static func many(_ count: Int, _ one: String, _ more: String) -> String { count == 1 ? "1 \(one)" : "\(count) \(more)" }
+    public static func many(_ count: Int, _ one: String, _ more: String) -> String { count == 1 ? "1 \(one)" : "\(count) \(more)" }
 
     /// "2 TVs, a printer and more".
     static func kinds(_ kinds: [String]) -> String {
@@ -246,8 +243,6 @@ public struct HomePage: Sendable {
         public func link(_ item: HomeItem) -> String { isGuessSaid && item.hangsOn == HomeItem.guess ? "Router" : item.hangsOn }
     }
 
-    /// Four questions leave room for half of the line. So it breaks between its two sentences.
-    public var headLine: String { modes.count > 3 ? subtitle.replacingOccurrences(of: ". ", with: ".\n") : subtitle }
     public let state: PageState, rows: HomeRows, subtitle: String, foot: HomeFoot?, panel: HomePanel?, layout: HomeLayout
     /// Only this Mac: the card of WideMapOne stands under it.
     public let isOne: Bool

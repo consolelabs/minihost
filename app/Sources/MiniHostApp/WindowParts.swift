@@ -1,40 +1,28 @@
 import AppKit
 import SwiftUI
 
-/// Puts the three window buttons inside the floating sidebar. An empty toolbar makes the title bar as high as the row they stand in,
-/// and AppKit then centres them in it, also after a resize or full screen.
-enum FloatingSidebarWindow {
-    @MainActor static func setUp(_ window: NSWindow) {
-        window.styleMask.insert(.fullSizeContentView)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.titlebarSeparatorStyle = .none
-        if window.toolbar == nil { window.toolbar = NSToolbar() }
-        window.toolbar?.allowsUserCustomization = false
-        if #available(macOS 15.0, *) { window.toolbar?.allowsDisplayModeCustomization = false }
-        window.toolbarStyle = .unified
-        // The page head stands where the title bar was, so its empty parts move the window.
-        window.isMovableByWindowBackground = true
-    }
+/// Tells the Dock which windows are open, see `DockIcon`.
+struct WindowFinder: NSViewRepresentable {
+    /// The window that Command W closes and that the Dock brings back.
+    var isMain = true
 
-    struct Finder: NSViewRepresentable {
-        final class Probe: NSView {
-            private var visible: NSKeyValueObservation?
-
-            override func viewDidMoveToWindow() {
-                super.viewDidMoveToWindow()
-                guard let window else { return visible = nil }
-                FloatingSidebarWindow.setUp(window)
-                // The menus can still hide the toolbar, and the window buttons would then leave the sidebar.
-                visible = window.toolbar?.observe(\.isVisible, options: [.new]) { toolbar, change in
-                    if change.newValue == false { DispatchQueue.main.async { toolbar.isVisible = true } }
-                }
-            }
+    final class Probe: NSView {
+        var isMain = true
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            DockIcon.shared.follow(window, isMain: isMain)
+            // Settings opens when somebody asks for it, not with the app.
+            if !isMain { window.isRestorable = false }
         }
-
-        func makeNSView(context _: Context) -> Probe { Probe() }
-        func updateNSView(_: Probe, context _: Context) {}
     }
+
+    func makeNSView(context _: Context) -> Probe {
+        let probe = Probe()
+        probe.isMain = isMain
+        return probe
+    }
+    func updateNSView(_: Probe, context _: Context) {}
 }
 
 /// The row of the window buttons. The window draws them. A picture has no window, so there they are drawn here.
@@ -53,33 +41,6 @@ struct WindowButtonsRow: View {
     }
 }
 
-/// A button of the page head: an icon alone, so its words are for the pointer and for VoiceOver.
-struct HeadButton: View {
-    let symbol, label: String
-    var isOn = false
-    var isOff = false
-    var key: KeyboardShortcut?
-    let action: () -> Void
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let t = MHTheme(scheme)
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .medium))
-                .foregroundStyle(isOn ? t.accentInk : t.ink2)
-                .frame(width: 30, height: 28)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isOn ? t.softBG : .clear))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .keyboardShortcut(key)
-        .disabled(isOff)
-        .opacity(isOff ? 0.4 : 1)
-        .help(label)
-        .accessibilityLabel(label)
-    }
-}
-
 /// The name of a group above its card, with a count or a time next to it.
 struct GroupTitle: View {
     let title: String
@@ -92,7 +53,7 @@ struct GroupTitle: View {
             Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(t.ink2).accessibilityAddTraits(.isHeader)
             if !detail.isEmpty { Text(detail).font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(1) }
         }
-        .padding(.leading, 12)
+        .padding(.leading, 4)
     }
 }
 
@@ -100,10 +61,23 @@ struct GroupTitle: View {
 struct RowLine: View {
     var leading: CGFloat = 12
     @Environment(\.colorScheme) private var scheme
-    var body: some View { Rectangle().fill(MHTheme(scheme).hairline).frame(height: 1).padding(.leading, leading) }
+    var body: some View { Rectangle().fill(MHTheme(scheme).hairline).frame(height: 0.5).padding(.leading, leading) }
+}
+
+private struct CardGround: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let t = MHTheme(scheme), shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content.background(shape.fill(t.cardBG)).overlay(shape.strokeBorder(t.cardBorder, lineWidth: 0.5).allowsHitTesting(false))
+    }
 }
 
 extension View {
+    /// The ground of a card with its thin line, for what is no list of rows.
+    func cardGround(_ radius: CGFloat = 11) -> some View { modifier(CardGround(radius: radius)) }
     /// The edges of every page under the page head.
-    func pageEdges() -> some View { padding(.horizontal, 20).padding(.top, 1).padding(.bottom, 20) }
+    func pageEdges() -> some View { pageWidth().padding(.top, 8).padding(.bottom, 24) }
+    /// On a large screen a row is still short enough to read from its name to its number.
+    func pageWidth() -> some View { frame(maxWidth: 1120, alignment: .leading).padding(.horizontal, 20).frame(maxWidth: .infinity) }
 }

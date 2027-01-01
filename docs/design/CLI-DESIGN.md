@@ -129,7 +129,12 @@ A script of the owner that calls Mini Host makes no loop. Each command that Mini
 | `import` | No | Never | None (read-only live probes; emits `schema_version = 2` TOML draft to stdout, zero secret reads) |
 | `device list` | No | Never | None (reads `[[devices]]`; optional `--live` runs read-only Tailscale, `ssh -G`, and Runnerpool checks) |
 | `fleet status` | No, writes only its own node files and `runs.json` | Never | None (reads the Mini only; asks the local Tailscale clients and `ssh -G` for names) |
+| `add` | Yes, on this Mac a key `~/.ssh/minihost_<id>` and its own files in `~/.local/state/minihost/added`; on the other machine `~/.minihost/look.sh` and one line in `~/.ssh/authorized_keys`, over a connection that the person opens in Terminal | Never | None |
+| `add ask`, `add script` | No. `ask` reads the first line of the SSH server and uses no key | Never | None |
+| `add check`, `added` | No, they write only their own files; a key that is not held to the script is deleted | Never | None |
+| `add forget` | Yes, deletes the key and the files of one machine on this Mac. It connects to nobody | Never | None |
 | `things` | No, writes only its own `found.json`; `things sample` writes only its own `use/` | Never | None (what only an administrator can see is told as a gap) |
+| `apps` | No, writes no file | Never | None (what only an administrator can see is told as a gap) |
 | `copy make` | No, writes only the file of `--out` (it ends with `.minihost`, mode 0600, and replaces only a file of its own) | Never | None (reads through `import`; no password, no key, no text of a job file and no reference to a vault is in the file; `needs` names the files that a job waits for and the git repo or backup they come from: only what the job starts and what is on this Mac, never another word of its command; a job that starts a file that is not here stays; a secret or an unknown part ends it with `2`) |
 | `copy look` | No, reads only | Never | None. The file of another Mac as the eight steps of `restore`, with the stops for a person and the jobs that wait for their files. A step whose parts are the same as in `copy compare` has nothing to do, and one that either Mac could not read is `not_read`. Exit `0`, or `2` for a file that is refused |
 | `copy run` | Yes (with `--apply`), only inside a virtual Mac: `kern.hv_vmm_present` is `1`. On a real Mac it stops with `copy_not_open`, exit `3`, also with `--vm-target`: the name opens nothing | Never | The steps of `restore` that a copy may ask for. Homebrew packages and the jobs whose files are here; the rest is typed by a person, exit `5`. It goes on where it stopped. `--undo` opens the last finished step again and says what stays. Dry run by default |
@@ -187,6 +192,12 @@ minihost
     connect [--apply] [--config <path>] [--json]
   fleet
     status  [--node <id>] [--last | --mini-status -] [--json]
+  add       <user@host[:port]> [--name <name>]
+    ask     <host[:port]> [--json]
+    check   <id | user@host> [--json]
+    forget  <id> [--json]
+    script  --kind mac|linux
+  added     [--last] [--json]
   things    [--only ports,found,inside,copies,use,machines] [--timeout 45s] [--json]
     sample  [--timeout 45s] [--json]
   copy <look|compare> FILE.minihost [--timeout 2m] [--json]
@@ -244,6 +255,7 @@ What a row says about its runs. All of it is new and optional, so `schema_versio
 | `day_runs` | One day of runs, oldest first, for whole jobs and steps. See [RUN-HISTORY.md](RUN-HISTORY.md) |
 | `later_today` | What the calendar of the plist names until midnight, by ten minutes: `[{"at": "...", "runs": 10}]`, with the first time of the ten minutes. Missing for a step, which has only `next_run`, for a plist with `Disabled`, and for a job that is not known to be loaded |
 | `interval_sec` | The seconds between two runs of a job with a `StartInterval`. launchd counts them from the load, so there is no exact next time. Missing in the same cases |
+| `daily_at` | The times of a job that is due at the same times on every day: `["07:34"]`. Missing when its calendar names a day, a month or no hour, and in the same cases |
 | `failure` | `crash_loop` for an always-on job that starts again all the time. Its `state` is `failed`, so a reader that does not know the field counts it too |
 
 A whole job can have `evidence`, and so can each service of this Mac in `minihost topology --json`. All its fields are optional, and it holds only names. A step has none.
@@ -558,6 +570,19 @@ One answer for every node of the fleet, with the shape and the exit codes in [FL
 - It writes one file per node in `~/.local/state/minihost/fleet/`, mode 0600, and removes the file of a node that left `minihost.toml`.
 - Exit `0` when no node is `old`, `refused` or not alive, Watchkeeper did not refuse the key, and no job of a node that is `up` failed. Exit `1` otherwise. Exit `2` when the config is refused, or this Mac cannot prove that it is the `primary_host`. With `--json` the answer then has no nodes, and `errors` says why. An `unread` node changes nothing.
 
+### `minihost add` and `minihost added`
+
+This Mac reads another Mac or Linux machine over SSH, with a key that can run one reading script and nothing else. The design and the reasons are in [OTHER-MACHINES.md](../../app/docs/design/OTHER-MACHINES.md), the states in [STATE-MACHINES.md](STATE-MACHINES.md#13-add-a-machine-sm-add).
+
+- `add noa@kitchen-mac` is for a person in Terminal, and may be run again to repair. ssh asks about the host key and for the password. Exit `0` it can be read, `2` wrong words, `3` refused by the settings or already in the list with another user, `4` it did not work.
+- `add ask <host>` says without a key what answers: `known`, `other`, `no_name`, `no_answer`, `no_ssh` or `barred`. `kind` is `linux` when the greeting names Ubuntu, Debian or Raspbian. A Mac and many Linux systems say only OpenSSH, so then `kind` is empty and the state is `known`.
+- `add check <id or user@host>` reads once and says `ready`, `no_key`, `no_name`, `no_answer`, `refused`, `host_changed`, `script_gone`, `script_changed`, `script_old`, `not_held` or `barred`. `undo` is empty but for a key that was not held. An answer that came only in part is `no_answer` here, and `bad_answer` in `added`.
+- `add forget <id>` deletes our key and the machine on this Mac: `forgotten` or `unknown`. `undo` names what to delete on the other machine.
+- `added` reads all machines side by side, each for 8 seconds at most, all of it for 18. `--last` gives the kept answers and connects to nobody. A machine whose script is from an older Mini Host is `up`, with a gap that says so. A number that was not read is left out. An app names its 20 largest programs, and its sums count all of them.
+- Exit codes of `ask`, `check` and `added`: `0` good, `1` something needs a look, `2` wrong words or settings that cannot be used, `3` refused by the settings. The JSON is there with `0`, `1` and `3`.
+- The isolation rules come first: the name, then each address that it leads to, also those that Tailscale lists for a barred name. ssh gets the address that was checked. Settings without `host-tools.toml` refuse as in `device add`. A Mac without any settings may add machines: nothing of the settings is changed by it.
+- Files: `~/.local/state/minihost/added/<id>.json` has the machine and its last answer, `<id>.hosts` its host key.
+
 ### `minihost things`
 
 Everything Mini Host can tell about a home: ports, sites, the network, virtual machines, power, backup copies, updates and use over time. It only looks.
@@ -609,6 +634,24 @@ title = "Roof power"
 line = "What the roof gives today"
 sign = "solar"
 ```
+
+### `minihost apps`
+
+What runs on this Mac, one row for each app, with its programs, ports, jobs and web addresses. It only looks: it starts `ps`, `lsof`, `launchctl`, `sysctl`, `vm_stat` and `df`, reads a few files, and connects to nothing.
+
+- `--timeout` (10 seconds) is for the whole look. Each source has its own shorter limit, 2 to 6 seconds, and all are asked at the same time. One that fails is a gap, and the others still answer.
+- `--json`: `schema_version` (1), `at`, `machine`, `apps` and `gaps`, in the shape of `internal/apps/apps.go`. A number of `machine` that was not read is not there. Lists are never null.
+- A program belongs to the first of these that is there, for itself and then for each program above it that started it: the outermost `.app` it lies in, its launchd job, its dev server. The search ends at launchd, at a new terminal session, at a shell or an app of a terminal, and at a parent that is younger than its child, because its number was used again. When nothing is found, all programs with the same name are one app.
+- `kind`: `app` for a `.app`, `service` for a job of launchd and for every other program, also one that a person started in a terminal, `dev` for a dev server, `system` for macOS. All of macOS is one row, `system:macos`, also Safari, Mail and other apps that lie in `/System`. A job of the person that runs a program of macOS is a service, and so is a program in `/usr/bin` or `/bin` that holds a port, such as `ssh`.
+- A dev server is `node`, `bun`, `deno`, `python`, `ruby`, `php` or `go run` that listens on a port, and that neither a job nor an app runs for itself. `folder` is the nearest folder above its work folder with `.git`, `package.json`, `go.mod` or `pyproject.toml`. Only the home folder counts, without `~/Library` and hidden folders. In Desktop, Documents, Downloads, Pictures, Movies and Music macOS would ask the person, so there the work folder itself is taken. An app that lies there, or on another disk, has its name in its ID, because its `Info.plist` is not read.
+- `id` is `app:<bundle ID>`, `job:<ID of the job>`, `dev:<folder>`, `program:<name>` or `system:macos`. Two rows can have the same `name`, never the same `id`.
+- `jobs` has IDs as in `minihost status --json`. `sites` are the names of the Caddyfile and of the tunnel in `[things]` that lead to a port of the app. A pattern such as `*.noa.home` is left out.
+- `scope` of a port is `local` when only this Mac can come in, else `home`, also for an address of Tailscale. A port with more than one address stands once, with the one that lets the most in.
+- `guesses` names what was worked out: `name` when it comes from a job or a program and no `.app` and no `[[things.service]]` says it, `folder` always, `sites` when programs of two apps hold the port. A job is read from launchd and never a guess.
+- `cpu_pct` is the number of `ps` as a part of all cores together, for the last seconds up to a minute. The one of `machine` is their sum, without the kernel. `memory_bytes` is the resident size of `ps`: programs of one app share some of it, so the sum can be a little high, and what macOS has compressed is not in it.
+- Not listed: a program under 100 MB and 0.5% with no port, job or address, and what does not fit into 60 rows. A gap says how many.
+- No argument of a program, no path but `folder`, and no name of the user is in the answer. A program can write anything over its name, so only its first word is taken.
+- Exit `0` with an answer, `2` for wrong use or settings that are not valid, `4` when `ps` gave nothing, or when Ctrl-C or `SIGTERM` stopped it.
 
 ### `minihost storage`
 

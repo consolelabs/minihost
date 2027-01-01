@@ -2,7 +2,7 @@ import Foundation
 
 /// The words that only this host has. They come from its config folder with `minihost version --json`, never from the code.
 public struct HostNames: Equatable, Sendable {
-    /// `[say]` of host-tools.toml. The app reads "page.overview" (the line below its name), "system.<name>" (its title), "sign.<word>" (a word of `SystemTile`) and "word.<word>" (how to write it) and "note.disk" (what to do when the disk of this Mac is full).
+    /// `[say]` of host-tools.toml. The app reads "page.overview" (the line below the name of this Mac), "system.<name>" (its title), "sign.<word>" (a word of `SystemTile`) and "word.<word>" (how to write it) and "note.disk" (what to do when the disk of this Mac is full).
     let say: [String: String]
     /// job-names.tsv: the new label of a job, and the old one.
     let oldLabels: [String: String]

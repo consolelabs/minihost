@@ -112,7 +112,7 @@ public struct CopyRows: Equatable, Sendable {
         for row in every where row.id != Thing.thisMac && row.cells.contains(.notRead) {
             if let own = machines.first(where: { $0.thing.id == row.id })?.lastBackup(home) { notes.append(Note(lead: row.machine.name, text: own)) } else { others.append(row.machine.name) }
         }
-        if !others.isEmpty { notes.append(Note(lead: HostReads.joined(others), text: "Mini Host sees only the copies that this Mac makes.")) }
+        if !others.isEmpty { notes.append(Note(lead: others.count > 4 ? "\(others.count) other devices" : HostReads.joined(others), text: "Mini Host sees only the copies that this Mac makes.")) }
         // A broken answer can have thousands of reasons.
         if notes.count > 40 { notes = notes.prefix(40) + [Note(lead: "And \(notes.count - 40) more", text: "Only the first 40 are shown.")] }
         self.notes = notes.map { Note(lead: MachinesPage.clean($0.lead, 200), text: MachinesPage.clean($0.text, 300)) }

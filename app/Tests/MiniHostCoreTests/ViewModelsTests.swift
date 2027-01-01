@@ -25,7 +25,7 @@ final class ViewModelsTests: XCTestCase {
         XCTAssertEqual(HumanNaming.jobTitle("com.noa.backup/photo-check"), "Photo check")
         XCTAssertEqual(HumanNaming.jobTitle("com.noa.host.cloudflare-tunnel"), "Cloudflare tunnel")
         XCTAssertEqual(HumanNaming.shortTimestamp("2026-12-21T13:58:05Z").count, 5)
-        XCTAssertEqual(AppSection.pages.map(\.title), ["Overview", "Home", "Machines", "Network", "Jobs", "Reports", "Setup", "Needs You"], "as on the boards WideMapOne and WideSeen")
+        XCTAssertEqual(AppSection.pages.map(\.title), ["Overview", "Apps", "Jobs", "Network", "Activity", "Maintenance"], "the six pages of the sidebar")
         let failed = HostReads(errors: [.status: CLIError("x"), .topology: CLIError("x")])
         for page in AppSection.pages where page.isWide {
             XCTAssertNil(failed.cover(for: page), "it tells its own state")
@@ -404,6 +404,12 @@ final class ViewModelsTests: XCTestCase {
         XCTAssertEqual(try kind(#","start_mode":"on_demand""#, running: true), "On demand")
         XCTAssertEqual(try kind(#","next_run":"2026-12-23T00:00:00Z""#, running: true), "Scheduled")
         XCTAssertEqual(try kind("", running: true), "Always on")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","daily_at":["07:34"]"#, running: false), "Every day at 07:34")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","daily_at":["07:34","19:34"]"#, running: false), "Every day at 07:34 and 19:34")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","daily_at":["01:00","02:00","03:00"]"#, running: false), "3 times every day")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","interval_sec":900"#, running: false), "Every 15 minutes")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","interval_sec":3600"#, running: false), "Every hour")
+        XCTAssertEqual(try kind(#","start_mode":"scheduled","interval_sec":90"#, running: false), "Every 90 seconds")
         XCTAssertEqual(try kind("", running: false), "Scheduled")
     }
 
@@ -531,5 +537,15 @@ final class ViewModelsTests: XCTestCase {
         XCTAssertEqual(try hub(job, "running>unloaded"), .down)
         XCTAssertEqual(try hub(job, "running>unknown"), .unknown)
         XCTAssertEqual(try hub(job, "so.console.runnerpool.tunnel>com.noa.other"), .unknown)
+    }
+}
+
+final class NamelessTests: XCTestCase {
+    func testOnlyAnAddressIsNoName() {
+        func machine(_ name: String, _ detail: String) -> NearbyMachine { NearbyMachine(id: name, name: name, detail: detail, sign: .any) }
+        XCTAssertTrue(machine("New machine", "Answers at 192.0.2.60").isNameless)
+        XCTAssertTrue(machine("192.0.2.60", "Answers at 192.0.2.60").isNameless)
+        XCTAssertFalse(machine("A Linux computer", "Answers at 192.0.2.21").isNameless)
+        XCTAssertEqual(HumanNaming.programTitle("IPNExtension"), "Tailscale")
     }
 }

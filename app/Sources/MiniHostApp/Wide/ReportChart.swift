@@ -14,7 +14,7 @@ struct ReportChart: View {
             ForEach(Array(chart.marks.enumerated()), id: \.offset) { (index: Int, mark: String) in
                 HStack(spacing: 6) {
                     Text(mark).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).frame(width: Self.side - 6, alignment: .trailing)
-                    Rectangle().fill(t.hairline).frame(height: 1)
+                    Rectangle().fill(t.hairline).frame(height: 0.5)
                 }
                 .frame(height: 16).offset(y: CGFloat(index) * Self.height / 2 - 8)
             }

@@ -40,7 +40,7 @@ struct HomeMarksView: View {
         let width: CGFloat = 78
         return Text(name.text).font(.system(size: 11)).foregroundStyle(t.ink1).lineLimit(1)
             .padding(.horizontal, 4).frame(height: 16)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(t.surfaceBG))
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(t.cardBG))
             .frame(width: width)
             .offset(x: name.spot.x - width / 2, y: name.spot.y)
     }
@@ -96,7 +96,7 @@ struct PanelCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(MHTheme(scheme).surfaceBG)
+            .background(MHTheme(scheme).cardBG)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
@@ -161,7 +161,7 @@ struct HomePartView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func line(_ t: MHTheme, _ leading: CGFloat) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, leading) }
+    private func line(_ t: MHTheme, _ leading: CGFloat) -> some View { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, leading) }
 
     private func service(_ app: HomeApp, _ t: MHTheme) -> some View {
         HStack(spacing: 10) {

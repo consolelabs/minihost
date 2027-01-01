@@ -168,7 +168,7 @@ extension HomeLayout {
             }
             if i == 0, let router {
                 let at = middle + 53 * scale / 2 + 8, line = foot - high / 2
-                internet = HomePlace(foot: HomeSpot(x, Self.sky), words: HomeBox(x: x + 13, y: 74, width: isNear ? 74 : 78, height: 34), side: .right)
+                internet = Self.internet(x)
                 places[router.id] = HomePlace(foot: HomeSpot(middle, foot), words: HomeBox(x: at, y: line - (router.word.isEmpty ? 8 : 17), width: min(110, start + width - at - 4), height: router.word.isEmpty ? 18 : 34), side: .right)
                 add("internet", .line, [HomeSpot(x, Self.sky), HomeSpot(x, turn), HomeSpot(middle, turn), HomeSpot(middle, foot - high + 2)], isPale: isPale && router.word.isEmpty)
             }

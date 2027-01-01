@@ -1,6 +1,6 @@
 {
   "board": "WideAtHomeNone",
-  "section": "home",
+  "section": "nearby", "nearby": "Home Devices",
   "things": "calm",
   "home": {"devices": {"error": "The router gave no answer in time."}}
 }

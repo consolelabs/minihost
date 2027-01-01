@@ -60,8 +60,17 @@ final class OnlyLooksTests: UTCTestCase {
         defer { HostNames.current = HostNames() }
         XCTAssertEqual(HumanNaming.jobTitle("com.noa.photos.import"), "Import")
         HostNames.current = try none.names
-        let names = ["com.noa.photos.import": "photos.import", "com.noa.backup": "backup", "noa.backup": "backup", "backup": "Backup", "homebrew.mxcl.garden": "garden"]
+        let names = [
+            "com.noa.photos.import": "Photos import", "com.noa.backup": "Backup", "noa.backup": "Backup", "backup": "Backup", "homebrew.mxcl.garden": "Garden",
+            "com.example.service": "Example service", "com.example.XPC.agent": "XPC agent", "A1B2C3D4E5.com.example.sync": "Sync",
+        ]
         for (label, name) in names { XCTAssertEqual(HumanNaming.jobTitle(label), name) }
+    }
+
+    func testAProgramWithAReverseAddressGetsWords() {
+        for (name, title) in ["com.example.WebKit.Networking": "WebKit Networking", "com.example.DesktopClient.updater": "DesktopClient updater", "node": "node", "python3.12": "python3.12", "a.b.c": "a.b.c", "photos.noa.home": "photos.noa.home", "com.example.x/y": "com.example.x/y"] {
+            XCTAssertEqual(HumanNaming.programTitle(name), title)
+        }
     }
 
     func testOneFailedJobIsAProblemEverywhere() throws {
@@ -72,7 +81,7 @@ final class OnlyLooksTests: UTCTestCase {
         XCTAssertTrue(menu.hasAlert && menu.notSetUpText == nil)
         let first = OnlyLooks.verdict(status, isWrong: false, now: now)
         XCTAssertEqual(first.title, "1 job needs a look")
-        XCTAssertEqual(first.text, "photos.import failed at 02:00. 1 job has no result.")
+        XCTAssertEqual(first.text, "Photos import failed at 02:00. 1 job has no result.")
         XCTAssertEqual(OnlyLooks.health(reads).map { "\($0.title): \($0.detail), \($0.word)" }, [
             "Jobs: 4 work, 1 failed, 1 not read, 4 of 6 ok", "Disk: The inside disk of this Mac, 64% full", "Network: Online, through the router at 192.0.2.1, Online",
         ])

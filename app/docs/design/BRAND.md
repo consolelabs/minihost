@@ -177,22 +177,23 @@ What happened. What still works. One next step.
 
 ## The page
 
-The owner picked this on 22 December, after the design language of CleanShot X. The board `DesignLanguage` shows it on one picture. The app does not have it yet.
+The window follows the Mac since 30 December 2026: a sidebar, a toolbar and a Settings window of macOS itself. This replaces the floating panel that the owner picked on 22 December, after CleanShot X. The board `DesignLanguage` still shows the older one.
 
-1. Sidebar: a floating panel, 8 from the window edges, round corners, its own light ground, a thin line, a soft shadow. No line between it and the page. The window buttons sit in it. The picked row is gray and its text stays dark.
-2. Machine button: one gray field under the window buttons. Its menu has All machines, then each machine with its dot and what it holds. No list of machines in the sidebar. With one Mac it shows the name of the Mac.
-3. Settings and About: two gray rows at the foot of the sidebar. Both open in the page area. No second window, no system About panel. About Mini Host in the menu bar opens the window on About.
-4. Page head: title 20, one line with the numbers and the check time, then search, refresh and the pane button. No line under it.
+1. Sidebar: the one of macOS, with its own material and its own button to hide it. Six pages stand on top: Overview, Apps, Jobs, Network, Activity, Maintenance. Under them My machines, one row each with a dot for up or down, and Add Machine. Nearby devices stands at the foot.
+2. A machine is a page of its own, not a filter of all pages. Jobs has a menu for the machine when there is more than one. Only what the person called theirs, or added, stands in My machines. A new computer waits on Nearby devices until it gets an answer.
+3. Settings is a window of its own, with Command comma, in six parts: General, Appearance, Machines, Menu Bar, Reading & Privacy, AI Agents. About is a small window of its own.
+4. Page head: the title and one line with the numbers and the check time stand in the toolbar, then the tabs of the page, search and refresh. No line under it.
 5. Spacing: 20 on the left, on the right, and between the list and the pane. One gap, never a gap plus a padding. Both columns start at the same height.
-6. Lists: one card for each group, the group name above it. Lines start at the text. Healthy groups fold into one card. No table from edge to edge, no column heads in capitals.
+6. Lists: one card for each group, the group name above it. Lines start at the text. Healthy groups fold into one card. Only Apps is a table: its columns can be sorted, and a row opens to show its programs, ports and folder.
    - The chosen row, in every list: gray (`subtleBG`), 4 from the edges of its card and from its neighbours, corners of 7. No blue tint, not edge to edge. The line above and below it goes away. Its text does not move.
    - The row under the pointer: the same shape in a lighter gray (`hoverBG`).
    - The keyboard: the focus ring (`accentFill` line, `selectedBG` glow) stands around the chosen row and stays visible on the gray.
 7. States: a dot and a gray word. Only a failure is red text. Alerts stay light: a dot, a word or a soft ground, never a frame around a card. A card that needs the owner keeps the gray ground of the others. Only the first card on Overview has a small amber tile. No filled pills in a row. Log and Run show on the chosen row and the one under the pointer, always in the pane, and by keyboard.
-8. Pane: one card. The log is white in light mode. The type of a job stands here, not in the list.
+8. Pane: it opens at the right when a row is picked, and Escape closes it. The log is white in light mode. The type of a job stands here, not in the list.
 9. A failed job: one card in the pane that changes in place: failed, before it is sent, with the agent, then fixed, failed again or no news. No sheet. It says only what the app knows: the exit code, the last error line, the run times, and when it sent the job.
-10. Today strip on Jobs: green ran, red failed with its name, gray to come, a line for now. A job without run times has no mark. `minihost` keeps 5 runs of a job today and has to keep one day first.
+10. Today strip on Jobs: it stays on top of the page, green ran, red failed with its name, gray to come, a line for now. Each job has its own small day in its row too. A job without run times has no mark. `minihost` keeps 5 runs of a job today and has to keep one day first.
 11. Counts: a job with the agent is not open. Failed again, Not sent and Not sure are. Needs You counts each password script, each manual step, and each disk over its limit: 80 percent, or the one of the settings. A disk of Time Machine fills on purpose, so its limit is 97. The menu has one row for each counted thing, and names its machine only when that is not this Mac and the sentence does not say it. A click opens the page with that row chosen. The number, these rows, the numbers of the sidebar and the first list of Overview are one list.
+12. Appearance: Auto, Light or Dark, and the style Classic or Glass. Glass lets the desktop through the ground of the window. Text and cards keep their colours, and Reduce Transparency of macOS turns it off.
 
 `./screen-boards --check` refuses a board that breaks the frame.
 

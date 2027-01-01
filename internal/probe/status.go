@@ -113,9 +113,11 @@ type JobRow struct {
 	NextRun            string         `json:"next_run,omitempty"`
 	// LaterToday is what the calendar of the plist names until midnight, by ten minutes. IntervalSec is the StartInterval, which has
 	// no fixed times. Both are missing for a job that is off or not known to be loaded.
-	LaterToday      []DueRuns `json:"later_today,omitempty"`
-	IntervalSec     int       `json:"interval_sec,omitempty"`
-	LastDurationSec *int      `json:"last_duration_sec,omitempty"`
+	LaterToday  []DueRuns `json:"later_today,omitempty"`
+	IntervalSec int       `json:"interval_sec,omitempty"`
+	// DailyAt has the times of a calendar that names nothing but an hour and a minute, so it is due on every day.
+	DailyAt         []string `json:"daily_at,omitempty"`
+	LastDurationSec *int     `json:"last_duration_sec,omitempty"`
 	// StartMode is "scheduled", "always_on" or "on_demand", read from the plist.
 	StartMode string `json:"start_mode,omitempty"`
 	// RunCount is how often launchd started the job since it was loaded. Nil when launchd gave no answer, and for a step.
@@ -728,14 +730,14 @@ func collectJobGroups(ctx context.Context, r CmdRunner, cfg *config.Config, home
 	midnight := now.In(time.Local)
 	midnight = time.Date(midnight.Year(), midnight.Month(), midnight.Day()+1, 0, 0, 0, 0, time.Local)
 	// plan gives nothing for a job that launchd will not start.
-	plan := func(meta PlistMeta, loaded bool) (out []DueRuns, interval int) {
+	plan := func(meta PlistMeta, loaded bool) (out []DueRuns, interval int, daily []string) {
 		if !loaded || meta.Disabled {
-			return nil, 0
+			return nil, 0, nil
 		}
 		for at := now; ; {
 			next, ok := nextCalendarRun(meta.StartCalendarIntervals, at, time.Local)
 			if !ok || !next.Before(midnight) {
-				return out, meta.StartInterval
+				return out, meta.StartInterval, dailyAt(meta.StartCalendarIntervals)
 			}
 			if k := len(out) - 1; k >= 0 && next.Sub(out[k].At) < 10*time.Minute && next.Local().Minute()/10 == out[k].At.Local().Minute()/10 {
 				out[k].Runs++
@@ -776,8 +778,8 @@ func collectJobGroups(ctx context.Context, r CmdRunner, cfg *config.Config, home
 					code, text, running, pid = st.LastExitCode, st.LastExitText, st.Running, read.facts.PID
 				}
 				pkg, bid := pkgInfo(meta)
-				later, every := plan(meta, loaded && !looks.rows["user:"+lbl].read.notLoaded)
-				rows = append(rows, JobRow{ID: "user:" + lbl, Name: lbl, Domain: cfg.GUIDomain(), Running: running, LastExitCode: code, LastExitText: text, LogPath: logPath, CanKickstart: !cfg.NoSettings, Packaging: pkg, AssociatedBundleID: bid, NextRun: jobNext(meta), LaterToday: later, IntervalSec: every, StartMode: looks.rows["user:"+lbl].read.startMode(meta), Evidence: evidence.Job(meta, running, pid), schedule: meta, plistAt: fileTime(p)}.withState())
+				later, every, daily := plan(meta, loaded && !looks.rows["user:"+lbl].read.notLoaded)
+				rows = append(rows, JobRow{ID: "user:" + lbl, Name: lbl, Domain: cfg.GUIDomain(), Running: running, LastExitCode: code, LastExitText: text, LogPath: logPath, CanKickstart: !cfg.NoSettings, Packaging: pkg, AssociatedBundleID: bid, NextRun: jobNext(meta), LaterToday: later, IntervalSec: every, DailyAt: daily, StartMode: looks.rows["user:"+lbl].read.startMode(meta), Evidence: evidence.Job(meta, running, pid), schedule: meta, plistAt: fileTime(p)}.withState())
 			}
 			if p, ok := rootOf(lbl); ok {
 				meta := metaOf(p)
@@ -788,12 +790,12 @@ func collectJobGroups(ctx context.Context, r CmdRunner, cfg *config.Config, home
 					st = read.facts.status()
 				}
 				// Without the counter mini-jobs says if launchd has it, and gives no label when it does not.
-				later, every := plan(meta, looks.rows["root:"+lbl].read.ok || (!canRead && rootSt[lbl].Label != ""))
+				later, every, daily := plan(meta, looks.rows["root:"+lbl].read.ok || (!canRead && rootSt[lbl].Label != ""))
 				logPath := ""
 				if own {
 					logPath = expandPath(defStr(meta.StandardErrorPath, meta.StandardOutPath), home)
 				}
-				rows = append(rows, JobRow{ID: "root:" + lbl, Name: lbl, Domain: "system", IsRoot: true, LogPath: logPath, Running: st.Running, LastExitCode: st.LastExitCode, LastExitText: defStr(st.LastExitText, "unknown"), Packaging: pkg, AssociatedBundleID: bid, NextRun: jobNext(meta), LaterToday: later, IntervalSec: every, StartMode: read.startMode(meta), Evidence: evidence.Job(meta, st.Running, read.facts.PID), schedule: meta, plistAt: fileTime(p)}.withState())
+				rows = append(rows, JobRow{ID: "root:" + lbl, Name: lbl, Domain: "system", IsRoot: true, LogPath: logPath, Running: st.Running, LastExitCode: st.LastExitCode, LastExitText: defStr(st.LastExitText, "unknown"), Packaging: pkg, AssociatedBundleID: bid, NextRun: jobNext(meta), LaterToday: later, IntervalSec: every, DailyAt: daily, StartMode: read.startMode(meta), Evidence: evidence.Job(meta, st.Running, read.facts.PID), schedule: meta, plistAt: fileTime(p)}.withState())
 			}
 		}
 		for _, key := range sp.Stages {
@@ -1067,4 +1069,17 @@ func parseLaunchctlList(raw string) map[string][2]int {
 		out[label] = [2]int{pid, code}
 	}
 	return out
+}
+
+// dailyAt gives nothing when one of the entries names a day, a month, or no hour: that job is not due once at that time on every day.
+func dailyAt(entries []CalendarInterval) []string {
+	var out []string
+	for _, e := range entries {
+		if e.Month != nil || e.Day != nil || e.Weekday != nil || e.Hour == nil || e.Minute == nil {
+			return nil
+		}
+		out = append(out, fmt.Sprintf("%02d:%02d", *e.Hour, *e.Minute))
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }

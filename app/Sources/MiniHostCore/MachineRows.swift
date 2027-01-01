@@ -62,6 +62,8 @@ public struct MachinesPage: Sendable {
         return all.first { $0.id == id } ?? all.first { $0.tone == .warn || $0.tone == .err } ?? all.first
     }
 
+    public func row(_ id: String) -> MachineRow? { (atHome + rented).first { $0.id == id } }
+
     public func panel(_ id: String) -> MachinePanel? { machines.first { $0.thing.id == id }.map { $0.panel(home) } }
 
     static func when(_ at: Date, _ now: Date) -> String { HumanNaming.dayOrTime(iso(at), now: now) }

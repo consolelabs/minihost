@@ -1,7 +1,6 @@
 {
   "board": "WideStates",
-  "section": "machines",
+  "section": "setup",
   "things": "machines",
-  "pick": "backups",
   "failed": {"copies": "timedOut"}
 }

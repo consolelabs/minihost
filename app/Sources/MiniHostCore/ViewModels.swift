@@ -1,60 +1,72 @@
 import Foundation
 
+/// What the window can show. Six of them are pages of the sidebar. The others belong to one of these pages, see `page`.
 public enum AppSection: String, Identifiable, Sendable {
     case overview
-    case home
-    case machines
-    case reports
+    case apps
     case jobs
+    /// The map. It is the first tab of Network.
+    case home
+    /// Open ports, and the web addresses.
     case network
+    /// The page Activity. Its saved name is from before.
+    case reports
+    /// The page Maintenance. Its saved name is from before.
     case setup
+    /// Every detail of what the list on Overview says in one line.
     case needsYou
+    /// One machine, picked in the sidebar.
+    case machines
+    /// Devices on the network that nobody called theirs, and the ones of the home.
+    case nearby
 
     /// The pages of the sidebar, from top to bottom.
-    public static let pages: [AppSection] = [.overview, .home, .machines, .network, .jobs, .reports, .setup, .needsYou]
+    public static let pages: [AppSection] = [.overview, .apps, .jobs, .network, .reports, .setup]
 
     /// The page with this saved name. Home took the place of Topology, a page of older versions.
     public static func named(_ name: String) -> AppSection? { name == "topology" ? .home : AppSection(rawValue: name) }
 
-    /// Such a page tells its own state, see `PageState`, and is drawn in light only.
-    public var isWide: Bool { self == .home || self == .machines || self == .reports }
+    /// The page of the sidebar that it belongs to. A machine and the nearby devices have a row of their own.
+    public var page: AppSection {
+        switch self {
+        case .home: .network
+        case .needsYou: .overview
+        default: self
+        }
+    }
+
+    /// Such a page tells its own state, see `PageState`.
+    public var isWide: Bool { [.home, .machines, .reports, .apps, .nearby].contains(self) }
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
         case .overview: return "Overview"
-        case .home: return "Home"
-        case .machines: return "Machines"
-        case .reports: return "Reports"
+        case .apps: return "Apps"
+        case .home: return "Map"
+        case .machines: return "My machines"
+        case .reports: return "Activity"
         case .jobs: return "Jobs"
         case .network: return "Network"
-        case .setup: return "Setup"
-        case .needsYou: return "Needs You"
-        }
-    }
-
-    public var subtitle: String {
-        switch self {
-        // Their words come from what was read.
-        case .home, .machines, .network, .reports: return ""
-        case .overview: return HostNames.current.say["page.overview"] ?? "\(ThisMac.name), \(ThisMac.chip)"
-        case .jobs: return "Jobs across all systems"
-        case .setup: return "Plan preview, disks, tailnets, and host checks"
-        case .needsYou: return "Password scripts, manual gates, and login items"
+        case .setup: return "Maintenance"
+        case .needsYou: return "Needs you"
+        case .nearby: return "Nearby devices"
         }
     }
 
     public var symbolName: String {
         switch self {
-        case .overview: return "square.grid.2x2.fill"
-        case .home: return "house.fill"
-        case .machines: return "server.rack"
-        case .reports: return "chart.bar.fill"
-        case .jobs: return "list.bullet.rectangle"
-        case .network: return "network"
-        case .setup: return "slider.horizontal.3"
-        case .needsYou: return "key.fill"
+        case .overview: return "gauge.with.dots.needle.33percent"
+        case .apps: return "square.grid.2x2"
+        case .home: return "map"
+        case .machines: return "macmini"
+        case .reports: return "chart.bar"
+        case .jobs: return "clock"
+        case .network: return "point.3.connected.trianglepath.dotted"
+        case .setup: return "wrench.and.screwdriver"
+        case .needsYou: return "key"
+        case .nearby: return "wifi.router"
         }
     }
 }
@@ -72,14 +84,37 @@ public enum HumanNaming {
         return HostNames.current.say["system.\(stripped)"] ?? stripped
     }
 
+    /// The words of a reverse address after who made it: `com.noa.photos.import` is "Photos import", `com.example.WebKit.Networking` is "WebKit Networking".
+    /// A word that says nothing alone gets the maker before it: `com.example.service` is "Example service".
+    static func labelTitle(_ label: String) -> String {
+        var words = label.split(separator: ".").map(String.init)
+        // The id of a team can stand first: ten capitals and digits.
+        if words.count > 2, let first = words.first, first.count == 10, first.allSatisfy({ $0.isNumber || ($0.isLetter && $0.isUppercase) }) { words.removeFirst() }
+        guard words.count > 1 else { return label }
+        let own = Array(words.dropFirst(min(2, words.count - 1))), plain: Set<String> = ["agent", "daemon", "helper", "launcher", "remote", "server", "service", "updater"]
+        let all = own.count == 1 && words.count > 2 && plain.contains(own[0].lowercased()) ? [words[1]] + own : own
+        let text = all.joined(separator: " ")
+        return text.first?.isLowercase == true && !text.dropFirst().contains(where: \.isUppercase) ? text.prefix(1).uppercased() + text.dropFirst() : text
+    }
+
+    /// A program that is only known by a reverse address gets words. Every other name stays as it is.
+    /// Programs whose own name tells nobody what they are.
+    private static let programs = ["IPNExtension": "Tailscale", "ControlCenter": "Control Center", "WindowServer": "Window Server"]
+
+    public static func programTitle(_ name: String) -> String {
+        if let own = programs[name] { return own }
+        let words = name.split(separator: ".", omittingEmptySubsequences: false), makers: Set<Substring> = ["com", "org", "net", "io", "app", "me", "co", "dev", "ai", "so"]
+        guard words.count > 2, words.allSatisfy({ !$0.isEmpty }), makers.contains(words[0]), !name.contains("/"), !name.contains(" ") else { return name }
+        return labelTitle(name)
+    }
+
     public static func jobTitle(_ name: String) -> String {
         let leaf: String, names = HostNames.current
         // A new label can end in a word that says too little, so a job keeps the title of its old one.
         let label = names.oldLabels[name] ?? name
         // `com.noa.photos.import` is `photos.import`: the first two words name who made it.
         if names.showsLabels, !label.contains("/"), label.contains(".") {
-            let words = label.split(separator: ".")
-            return words.dropFirst(min(2, words.count - 1)).joined(separator: ".")
+            return labelTitle(label)
         }
         if let slash = label.lastIndex(of: "/") {
             leaf = String(label[label.index(after: slash)...])
@@ -100,8 +135,21 @@ public enum HumanNaming {
         }.joined(separator: " ")
     }
 
+    /// "Every day at 07:34", when the job says so itself.
+    private static func plan(_ row: CLIJobRow) -> String? {
+        if let times = row.dailyAt, let first = times.first {
+            return times.count > 2 ? "\(times.count) times every day" : "Every day at \(first)" + (times.count == 2 ? " and \(times[1])" : "")
+        }
+        guard let every = row.intervalSec, every > 0 else { return nil }
+        for (size, word) in [(86400, "day"), (3600, "hour"), (60, "minute"), (1, "second")] where every % size == 0 {
+            return every == size ? "Every \(word)" : "Every \(every / size) \(word)s"
+        }
+        return nil
+    }
+
     public static func jobKind(_ row: CLIJobRow) -> String {
         if row.isStage { return "Stage" }
+        if let plan = plan(row) { return plan }
         if row.isRoot { return "Root" }
         // A CLI that predates start_mode still gives next_run for a calendar job.
         if row.startMode == "scheduled" || row.nextRun != nil { return "Scheduled" }

@@ -359,11 +359,12 @@ final class NodeTests: XCTestCase {
         let list = try jobs(fleet("air", ["state": "away"]), picked: "air"), shown = JobTable.groups(list.groups, pending: [])
         XCTAssertEqual(shown.map(\.pillText), Array(repeating: "From before", count: 3))
         XCTAssertEqual(shown.map(\.health.state.tone), Array(repeating: .muted, count: 3))
-        let page = JobList(shown) { _ in false }
-        XCTAssertEqual([page.before.count, page.healthy.count, page.attention.count], [3, 0, 0])
-        XCTAssertFalse(JobList.opens(shown[0], in: shown, isFiltered: false, entryJob: nil))
-        let mixed = JobList(JobTable.groups(try jobs(fleet("air", ["state": "away"])).groups, pending: [])) { _ in false }
-        XCTAssertTrue(mixed.healthy.contains { $0.id == "upkeep" }, "the rows of the Mini are from now")
+        func page(_ groups: [JobGroupRow], filtered: Bool = false, entry: String? = nil) -> JobList { JobList(groups) { JobList.opens($0, isFiltered: filtered, entryJob: entry) } }
+        XCTAssertEqual([page(shown).open.count, page(shown).closed.count], [0, 3])
+        XCTAssertEqual(page(shown, filtered: true).open.count, 3)
+        XCTAssertEqual(page(shown, entry: shown[0].rows[0].id).open.map(\.id), [shown[0].id])
+        let mixed = page(JobTable.groups(try jobs(fleet("air", ["state": "away"])).groups, pending: []))
+        XCTAssertTrue(mixed.open.contains { $0.id == "upkeep" }, "the rows of the Mini are from now")
     }
 
     func testAnUnknownStateIsNotKnown() throws {
@@ -591,7 +592,6 @@ final class NodeTests: XCTestCase {
         try await read(0, fleet())
         store.pickNode("air")
         store.selectedJobID = id
-        store.isNodeMenuOpen = true
         try await read(1, fleet("air", ["state": "away", "reason": "no_new_contact"]))
         XCTAssertEqual([store.selectedJobID, store.pickedNode], [id, "air"], "it sleeps, and its last rows stay")
         XCTAssertEqual(store.nodeJobs.rows.first { $0.id == id }?.node.isCurrent, false)
@@ -599,25 +599,25 @@ final class NodeTests: XCTestCase {
         XCTAssertNil(store.selectedJobID, "it left the config")
         XCTAssertNil(store.pickedNode)
         XCTAssertEqual(store.nodeJobs.rows.count, 20)
-        XCTAssertTrue(store.isNodeMenuOpen, "build-mini is still there")
         var alone = try fleet()
         alone["nodes"] = (alone["nodes"] as? [[String: Any]])?.filter { $0["id"] as? String == "mini" }
         try await read(3, alone)
-        XCTAssertFalse(store.isNodeMenuOpen, "nothing is left to pick")
+        XCTAssertFalse(store.nodeJobs.hasOthers, "nothing is left to pick")
     }
 
-    func testAPickStaysUntilAJobOfAnotherNodeOpens() throws {
+    func testAPickIsOnlyForThePageJobs() throws {
         let store = try shown(fleet())
+        store.selectedSection = .jobs
         store.pickNode("air")
         XCTAssertEqual(store.nodeJobs.rows.count, 4)
-        store.selectedSection = .network
-        XCTAssertEqual(store.pickedNode, "air", "every page is about the picked node")
         store.jumpToJob("user:\(sync)")
         XCTAssertTrue(store.nodeJobs.rows.contains { $0.id == store.selectedJobID })
-        XCTAssertNil(store.pickedNode)
+        XCTAssertNil(store.pickedNode, "the job runs on another machine")
         store.pickNode("air")
         store.showFailedJobs()
-        XCTAssertEqual(store.pickedNode, "air", "the failed jobs of Overview are the ones of the picked node")
+        XCTAssertEqual(store.pickedNode, "air", "the page did not change")
         XCTAssertNil(store.selectedJobID)
+        store.selectedSection = .network
+        XCTAssertNil(store.pickedNode, "no other page is about one machine")
     }
 }

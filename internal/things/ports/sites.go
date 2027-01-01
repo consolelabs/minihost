@@ -34,6 +34,7 @@ const (
 	mayMake    = "Caddy makes it when somebody asks, or a part of the settings is not read. Asking could change something."
 	tooMany    = "There are more than this reader shows."
 	tooMuch    = "It asks for more work than this reader does. Some sites, or where they lead, can be missing."
+	nobody     = "No program of this user listens on that port. It is off, or it belongs to another user."
 	brokenFile = "It is cut, not understood, or in another file. Some sites can be missing."
 )
 
@@ -436,7 +437,7 @@ func (s sites) things(ctx context.Context, now time.Time, list []*port, all bool
 			ids, seen := needs(to, list)
 			t.Needs = append(t.Needs, ids...)
 			if all && !seen {
-				g.add("what answers behind", name, "No program of this user listens on that port. It is off, or it belongs to another user.", admin)
+				g.add("what answers behind", name, nobody, admin)
 			}
 		}
 		slices.Sort(t.Needs)
@@ -462,13 +463,9 @@ func (s sites) readsZone(name string) bool {
 
 // needs gives the IDs of the ports behind an address, and false when a port of this Mac was not seen.
 func needs(to string, list []*port) (ids []string, seen bool) {
-	host, num, err := net.SplitHostPort(to)
-	want, _ := netip.ParseAddr(host)
-	local := want.IsLoopback() || want.IsUnspecified() || host == "localhost"
+	num, local, is, err := behind(to)
 	for _, p := range list {
-		if strconv.Itoa(p.n) == num && slices.ContainsFunc(p.ips, func(ip netip.Addr) bool {
-			return ip == want || local && (ip.IsLoopback() || ip.IsUnspecified())
-		}) {
+		if strconv.Itoa(p.n) == num && slices.ContainsFunc(p.ips, is) {
 			ids = append(ids, p.id)
 		}
 	}
@@ -478,6 +475,14 @@ func needs(to string, list []*port) (ids []string, seen bool) {
 		return []string{"port:" + num}, false
 	}
 	return []string{"port:" + to}, true // on another machine, or on another address of this Mac
+}
+
+// behind takes an address apart. local says that it is this Mac, and is that a program with this address answers there.
+func behind(to string) (num string, local bool, is func(netip.Addr) bool, err error) {
+	host, num, err := net.SplitHostPort(to)
+	want, _ := netip.ParseAddr(host)
+	local = want.IsLoopback() || want.IsUnspecified() || host == "localhost"
+	return num, local, func(ip netip.Addr) bool { return ip == want || local && (ip.IsLoopback() || ip.IsUnspecified()) }, err
 }
 
 // certificate does one handshake with this Mac and hangs up. Nothing is asked for and nothing is read.

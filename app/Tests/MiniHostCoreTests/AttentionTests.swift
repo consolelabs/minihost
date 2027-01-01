@@ -41,7 +41,7 @@ final class AttentionTests: XCTestCase {
         for file in try files() {
             let scene = try scene(file), list = scene.list
             XCTAssertEqual(list.count, scene.expected, file)
-            XCTAssertEqual(list.count, AppSection.pages.reduce(0) { $0 + list.count(in: $1) }, "\(file): the sidebar adds up to the number")
+            XCTAssertEqual(list.count, (AppSection.pages + [.home, .needsYou]).reduce(0) { $0 + list.count(in: $1) }, "\(file): the pages add up to the number")
             XCTAssertEqual(Set(list.rows.map(\.id)).count, list.count, "\(file): a click must know its row")
             most = max(most, list.count)
         }

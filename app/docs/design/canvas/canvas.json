@@ -3153,7 +3153,7 @@
       "x": 0,
       "y": 7140,
       "w": 1625,
-      "h": 941,
+      "h": 960,
       "title": "Add a machine: states and moves, not in the app yet, part 1 of 2",
       "page": "p-tech-setup"
     },
@@ -3393,7 +3393,7 @@
       "x": 0,
       "y": 1268,
       "w": 1854,
-      "h": 1114,
+      "h": 1147,
       "title": "Where each fact comes from",
       "page": "p-tech-data"
     },

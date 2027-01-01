@@ -1,0 +1,12 @@
+photos.noa.home {
+	reverse_proxy localhost:2342
+}
+*.noa.home {
+	reverse_proxy localhost:2342
+}
+shop.noa.home {
+	reverse_proxy 127.0.0.1:3000
+}
+lamp.noa.home {
+	reverse_proxy 192.0.2.50:80
+}

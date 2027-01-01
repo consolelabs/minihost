@@ -38,7 +38,7 @@ public enum PortRows {
     /// False when `lsof` failed or was cut short. Then an empty list is not "none".
     static func sawAll(_ answer: ThingsReport) -> Bool { !answer.gaps.contains { $0.what.hasPrefix("some ports of this user") } }
 
-    static func name(_ port: Thing) -> String { port.name.prefix(1).uppercased() + port.name.dropFirst() }
+    static func name(_ port: Thing) -> String { let own = HumanNaming.programTitle(port.name); return own.prefix(1).uppercased() + own.dropFirst() }
 
     /// Before the ID of a port, for its row under "Needs a look".
     public static let look = "look:"
@@ -52,6 +52,14 @@ public enum PortRows {
     /// One for each new port, for the number at Network and in the menu.
     public static func issues(_ home: ThingsHome, _ book: PortBook) -> [NetworkIssue] {
         new(home, book).map { look($0) }.map { NetworkIssue(id: $0.id, title: $0.title.tidy(200), text: "\($0.text).") }
+    }
+
+    /// The numbers of the ports that nobody called fine yet.
+    public static func newNumbers(_ home: ThingsHome, _ book: PortBook) -> Set<Int> { Set(new(home, book).compactMap { $0.whole("port") }) }
+
+    /// The port behind each of `issues`, by its id.
+    public static func newIDs(_ home: ThingsHome, _ book: PortBook) -> [String: PortID] {
+        Dictionary(new(home, book).compactMap { port in PortID(port).map { (look + port.id, $0) } }) { first, _ in first }
     }
 
     private static func starter(_ port: Thing) -> PortStarter { PortStarter(program: port.name, label: port.said("started_by")) }

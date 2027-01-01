@@ -98,6 +98,25 @@ func ReadOwnJobs(ctx context.Context, r CmdRunner, list map[string][2]int, label
 	return out
 }
 
+// RootPIDs gives the label of each job of the whole Mac that runs, by the number of its process. all is false when launchd did not answer for one.
+func RootPIDs(ctx context.Context, r CmdRunner, labels []string) (running map[int]string, all bool) {
+	jr, canRead := r.(JobReader)
+	if !canRead {
+		return nil, len(labels) == 0
+	}
+	targets := map[string]string{}
+	for _, label := range labels {
+		targets[label] = "system/" + label
+	}
+	running, all = map[int]string{}, true
+	for label, read := range readJobs(ctx, jr, targets, time.Now) {
+		if all = all && (read.ok || read.notLoaded); read.facts.running() {
+			running[read.facts.PID] = label
+		}
+	}
+	return running, all
+}
+
 // ownStatus takes the answer of launchd about the job, else its line in the list. The 0 of a line is also the 0 of a job that never
 // ran, so alone it is no good result.
 func ownStatus(line [2]int, loaded, canRead bool, read jobRead) (st miniJobStatus, pid int) {

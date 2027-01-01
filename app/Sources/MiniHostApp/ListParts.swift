@@ -1,65 +1,88 @@
 import MiniHostCore
 import SwiftUI
 
-/// A page with a list and the card of the picked row next to it. The card slides in and out and the list gives way.
-/// With Reduce Motion it changes at once.
-struct TableAndPane<Item, Table: View, Pane: View>: View {
-    let picked: Item?
-    @ViewBuilder let table: () -> Table
-    @ViewBuilder let pane: (Item) -> Pane
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let isOpen = picked != nil
-        HStack(alignment: .top, spacing: 20) {
-            table().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            if let picked {
-                SnapshotScroll { pane(picked).padding(.bottom, 20) }.frame(width: 258).transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-        }
-        .padding(.horizontal, 20).padding(.top, 1)
-        .clipped()
-        .animation(reduceMotion ? nil : .easeOut(duration: isOpen ? 0.25 : 0.2), value: isOpen)
-    }
-}
-
-/// The tabs above a list. One is always on.
-struct Tabs<Tab: Hashable>: View {
+/// The tabs of a page. They hang on the title bar with one line under them, so they read as a part of the page and not as a loose button. One is always on.
+struct TabBar<Tab: Hashable, More: View>: View {
     let tabs: [(tab: Tab, title: String)]
     let picked: Tab
+    /// Why a tab cannot be picked. Then it is pale.
+    var whyNot: (Tab) -> String? = { _ in nil }
     let pick: (Tab) -> Void
+    /// At the end of the line: how the page is shown.
+    @ViewBuilder var more: () -> More
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let t = MHTheme(scheme)
-        HStack(spacing: 0) {
-            ForEach(tabs, id: \.tab) { tab, title in
-                let isOn = tab == picked
+        HStack(spacing: 18) {
+            ForEach(tabs, id: \.tab) { (tab: Tab, title: String) in
+                let isOn = tab == picked, no = whyNot(tab)
                 Button { pick(tab) } label: {
-                    Text(title).font(.system(size: 11.5, weight: .medium)).monospacedDigit()
-                        .foregroundStyle(isOn ? t.ink1 : t.ink2)
-                        .padding(.horizontal, 12).frame(height: 23)
-                        .background {
-                            if isOn { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(t.pickedBG).shadow(color: .black.opacity(0.16), radius: 1, y: 0.5) }
-                        }
+                    Text(title).font(.system(size: 12.5, weight: isOn ? .semibold : .regular)).monospacedDigit()
+                        .foregroundStyle(isOn ? t.ink1 : t.ink3).opacity(no == nil ? 1 : 0.5)
+                        .frame(height: 32)
+                        .overlay(alignment: .bottom) { if isOn { Capsule().fill(t.accentFill).frame(height: 2) } }
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain).disabled(no != nil).help(no ?? "").accessibilityHint(no ?? "")
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
+            Spacer(minLength: 0)
+            more()
         }
-        .padding(2)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.softBG))
-        .fixedSize()
+        .lineLimit(1).padding(.horizontal, 20)
+        .background(alignment: .bottom) { Rectangle().fill(t.hairline).frame(height: 1) }
     }
 }
 
-/// Filters the list of the open page. Command K goes to it.
+extension TabBar where More == EmptyView {
+    init(tabs: [(tab: Tab, title: String)], picked: Tab, whyNot: @escaping (Tab) -> String? = { _ in nil }, pick: @escaping (Tab) -> Void) {
+        self.init(tabs: tabs, picked: picked, whyNot: whyNot, pick: pick) { EmptyView() }
+    }
+}
+
+/// One choice of a few, as plain words with a small arrow. A press opens the menu of macOS.
+struct ChoiceMenu<Value: Hashable>: View {
+    let label: String
+    let all: [(value: Value, title: String)]
+    let picked: Value
+    let pick: (Value) -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isSnapshotMode) private var isSnapshot
+
+    var body: some View {
+        if isSnapshot { words } else {
+            Menu {
+                Picker(label, selection: Binding<Value>(get: { picked }, set: pick)) {
+                    ForEach(all, id: \.value) { (one: (value: Value, title: String)) in Text(one.title).tag(one.value) }
+                }
+                .pickerStyle(.inline).labelsHidden()
+            } label: { words }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel(label).accessibilityValue(title)
+        }
+    }
+
+    private var title: String { all.first { $0.value == picked }?.title ?? "" }
+
+    private var words: some View {
+        let t = MHTheme(scheme)
+        return HStack(spacing: 6) {
+            Text(title).font(.system(size: 12.5)).foregroundStyle(t.ink1)
+            Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(t.ink2)
+                .frame(width: 18, height: 18).background(Circle().fill(t.subtleBG))
+        }
+        .fixedSize().contentShape(Rectangle())
+    }
+}
+
+/// Filters what stands below it. Command F goes to it.
 struct SearchField: View {
     @Binding var text: String
     var prompt = "Search"
-    /// Nil fills the place. Then it is not the search of the page.
+    /// Nil fills the place.
     var width: CGFloat? = 150
+    var key: KeyEquivalent = "f"
     @FocusState private var isFocused: Bool
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
@@ -77,18 +100,18 @@ struct SearchField: View {
         }
         .font(.system(size: 12))
         .padding(.horizontal, 9)
-        .frame(width: width, height: 28)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(t.softBG))
+        .frame(width: width, height: 26)
+        .background(Capsule().fill(t.softBG))
         .background {
-            if !isSnapshot, width != nil {
-                Button("") { isFocused = true }.keyboardShortcut("k", modifiers: .command)
+            if !isSnapshot {
+                Button("") { isFocused = true }.keyboardShortcut(key, modifiers: .command)
                     .opacity(0).frame(width: 0, height: 0).focusable(false).accessibilityHidden(true)
             }
         }
     }
 }
 
-/// A row in a card, 36 points high. The picked one is gray, with a small gap to the card and round corners.
+/// A row in a card, 40 points high. The picked one has the colour of a selection, with round corners.
 struct ListRow<Content: View>: View {
     var isPicked = false
     @ViewBuilder let content: () -> Content
@@ -98,9 +121,9 @@ struct ListRow<Content: View>: View {
         HStack(spacing: 10, content: content)
             .font(.system(size: 13)).lineLimit(1)
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
             .background {
-                if isPicked { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(MHTheme(scheme).subtleBG).padding(.horizontal, 4).padding(.vertical, 3) }
+                if isPicked { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(MHTheme(scheme).selectedBG).padding(.horizontal, 3).padding(.vertical, 2) }
             }
             .contentShape(Rectangle())
     }
@@ -130,7 +153,13 @@ struct ShowMoreRow: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Button(action: action) { ListRow { Text(title).foregroundStyle(MHTheme(scheme).accentInk).padding(.leading, inset) } }.buttonStyle(.plain)
+        Button(action: action) {
+            ListRow {
+                Text(title).foregroundStyle(MHTheme(scheme).ink1).padding(.leading, inset)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(MHTheme(scheme).ink3)
+            }
+        }.buttonStyle(.plain)
     }
 }
 
@@ -140,7 +169,7 @@ struct PaneCard<Content: View>: View {
     let title, detail: String
     let state: String
     let tone: PillTone
-    /// Of a job, large and with the state under the name. A machine and an address have none.
+    /// Of a job, large. A machine and an address have none.
     var sign: SignCatalog.Sign?
     @ViewBuilder let content: () -> Content
     @Environment(\.colorScheme) private var scheme
@@ -148,29 +177,15 @@ struct PaneCard<Content: View>: View {
     var body: some View {
         let t = MHTheme(scheme)
         VStack(alignment: .leading, spacing: 13) {
-            VStack(alignment: .leading, spacing: sign == nil ? 2 : 8) {
-                if let sign {
-                    HStack(spacing: 12) {
-                        SignTile(sign: sign, size: 52, isFlat: true) { EmptyView() }
-                        VStack(alignment: .leading, spacing: 2) {
-                            name(t)
-                            StatusPill(text: state, tone: tone)
-                        }
-                    }
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        name(t)
-                        Spacer(minLength: 0)
-                        StatusPill(text: state, tone: tone)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 6) {
+                if let sign { SignTile(sign: sign, size: 40, isFlat: true) { SquircleIcon(symbol: "clock.fill", colors: t.sectionGradient(.setup), size: 40) }.padding(.bottom, 4) }
+                name(t).padding(.trailing, sign == nil ? 24 : 0)
+                StatusPill(text: state, tone: tone)
                 if !detail.isEmpty { Text(detail).font(.system(size: 11.5)).foregroundStyle(t.ink3).fixedSize(horizontal: false, vertical: true) }
             }
             content()
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(t.surfaceBG))
     }
 
     private func name(_ t: MHTheme) -> some View {
@@ -231,7 +246,7 @@ struct FactLine<Value: View>: View {
         }
         .font(.system(size: 12))
         .padding(.vertical, 6.5)
-        .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(t.hairline).frame(height: 0.5) }
         .accessibilityElement(children: .combine)
     }
 }

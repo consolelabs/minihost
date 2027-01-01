@@ -1,6 +1,6 @@
 {
   "board": "WideStates",
-  "section": "machines",
+  "section": "overview",
   "things": "machines",
   "failed": {"found": "timedOut"}
 }

@@ -160,7 +160,7 @@ func (r *reading) ps(out string) int {
 			sec = sec*60 + num(part)
 		}
 		if err == nil && !ended(m[6]) {
-			p := proc{program(m[6]), num(m[1]), start.Unix()}
+			p := proc{NameOf(m[6]), num(m[1]), start.Unix()}
 			r.procs[p.pid], r.counts[CPU][p] = p, (num(m[3])*86400+sec)*1000+num(m[5])*10
 		}
 	}
@@ -170,10 +170,10 @@ func (r *reading) ps(out string) int {
 // ended says that ps shows a program that is gone: only its name is left, in brackets.
 func ended(name string) bool { return strings.HasPrefix(name, "(") }
 
-// program makes a name of what ps prints. A program can write anything over its name: arguments,
+// NameOf makes a name of what ps prints. A program can write anything over its name: arguments,
 // users, addresses, keys. So only the first word is taken, without its folders.
 // shortcut: a tool in a folder with a space gets the name of that folder, ask for its real path when that matters.
-func program(title string) string {
+func NameOf(title string) string {
 	if m := appRe.FindStringSubmatch(title); m != nil {
 		title = m[1]
 	} else {

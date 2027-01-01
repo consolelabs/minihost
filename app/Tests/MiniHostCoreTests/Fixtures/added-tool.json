@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "at": "2026-12-27T09:30:00Z",
+  "machines": [
+    {
+      "id": "noas-air",
+      "name": "Noa's MacBook Air",
+      "target": "noa@noas-air",
+      "kind": "mac",
+      "state": "up",
+      "reason": null,
+      "read_at": "2026-12-27T09:30:00Z",
+      "as_of": "2026-12-27T09:30:00Z",
+      "os": "macOS 27.2",
+      "machine": {
+        "cpu_pct": 9,
+        "memory_used_bytes": 6442450944,
+        "memory_total_bytes": 17179869184,
+        "uptime_s": 345600,
+        "disk_used_pct": 52,
+        "cores": 8
+      },
+      "disks": [
+        {
+          "mount": "/",
+          "used_pct": 52
+        }
+      ],
+      "jobs": [
+        {
+          "id": "user:com.noa.photo-sync",
+          "name": "com.noa.photo-sync",
+          "state": "ok",
+          "last_exit_code": 0
+        }
+      ],
+      "apps": [
+        {
+          "id": "app:storefront",
+          "name": "storefront",
+          "kind": "dev",
+          "cpu_pct": 1.2,
+          "memory_bytes": 644245094,
+          "processes": [
+            {
+              "pid": 812,
+              "name": "node",
+              "cpu_pct": 1.2,
+              "memory_bytes": 644245094
+            }
+          ],
+          "ports": [
+            {
+              "port": 3000,
+              "scope": "local",
+              "address": "127.0.0.1"
+            }
+          ],
+          "jobs": [],
+          "sites": [],
+          "guesses": [
+            "name"
+          ]
+        }
+      ],
+      "gaps": [
+        {
+          "what": "Ports of the system and of other users",
+          "why": "Only an administrator can see which program opened them.",
+          "right": ""
+        }
+      ]
+    },
+    {
+      "id": "osaka",
+      "name": "Osaka",
+      "target": "noa@osaka",
+      "kind": "linux",
+      "state": "up",
+      "reason": null,
+      "read_at": "2026-12-27T09:30:00Z",
+      "as_of": "2026-12-27T09:30:00Z",
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "machine": {
+        "cpu_pct": 4,
+        "memory_used_bytes": 1288490188,
+        "memory_total_bytes": 4294967296,
+        "uptime_s": 2592000,
+        "disk_used_pct": 38,
+        "cores": 2
+      },
+      "disks": [
+        {
+          "mount": "/",
+          "used_pct": 38
+        }
+      ],
+      "jobs": [
+        {
+          "id": "system:backup-receiver.service",
+          "name": "backup-receiver.service",
+          "state": "running"
+        }
+      ],
+      "apps": [
+        {
+          "id": "app:backup-receiver.service",
+          "name": "backup-receiver",
+          "kind": "service",
+          "cpu_pct": 0.3,
+          "memory_bytes": 134217728,
+          "processes": [
+            {
+              "pid": 640,
+              "name": "backup-receiver",
+              "cpu_pct": 0.3,
+              "memory_bytes": 134217728
+            }
+          ],
+          "ports": [
+            {
+              "port": 8022,
+              "scope": "home",
+              "address": "0.0.0.0"
+            }
+          ],
+          "jobs": [
+            "system:backup-receiver.service"
+          ],
+          "sites": [],
+          "guesses": []
+        }
+      ],
+      "gaps": []
+    }
+  ],
+  "errors": []
+}

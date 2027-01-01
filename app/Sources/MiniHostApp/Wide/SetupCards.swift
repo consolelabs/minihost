@@ -14,14 +14,14 @@ struct SetupCards<Card: View>: View {
             ForEach(rows) { (row: SetupRow) in
                 let isOpen = things.openedCards.contains(row.card)
                 VStack(alignment: .leading, spacing: 0) {
-                    if row.id != rows.first?.id { RowLine().padding(.leading, 56) }
+                    if row.id != rows.first?.id { RowLine().padding(.leading, 37) }
                     SetupRowView(row: row, isOpen: isOpen) { things.openedCards.formSymmetricDifference([row.card]) }
                     if isOpen { card(row.card) }
                 }
             }
         }
         .onAppear {
-            guard let card = things.linkedCard else { return }
+            guard let card = things.linkedCard, rows.contains(where: { $0.card == card }) else { return }
             things.linkedCard = nil
             // The page has its height only after this pass.
             DispatchQueue.main.async { scroll.scrollTo(card, anchor: .top) }
@@ -38,17 +38,16 @@ private struct SetupRowView: View {
     var body: some View {
         let t = MHTheme(scheme)
         Button(action: toggle) {
-            HStack(spacing: 10) {
-                // The column of "A leftover file" above.
-                Image(systemName: row.card.symbol).font(.system(size: 18)).foregroundStyle(t.ink3).frame(width: 46, height: 36).accessibilityHidden(true)
+            HStack(spacing: 11) {
+                SquircleIcon(symbol: row.card.symbol, colors: [MHTheme.hex(row.card.colour), MHTheme.hex(row.card.colour)], size: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.title).font(.system(size: 13)).foregroundStyle(t.ink1)
                     Text(row.text).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(t.ink3).lineLimit(2)
                 }
                 Spacer(minLength: 0)
                 // The second line says what is wrong, and VoiceOver says that it needs a look.
-                if row.needsLook { Circle().fill(t.warnDot).frame(width: 7, height: 7) }
-                Text(isOpen ? "Hide" : "Show").font(.system(size: 12)).foregroundStyle(t.accentInk).frame(width: 34, alignment: .trailing)
+                if row.needsLook { StatusPill(text: "Needs a look", tone: .warn) }
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(t.ink3).rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 14)
             }
             .padding(.horizontal, 12).padding(.vertical, 5)
             .frame(minHeight: 47)
@@ -62,6 +61,15 @@ private struct SetupRowView: View {
 }
 
 private extension SetupRow.Card {
+    var colour: UInt32 {
+        switch self {
+        case .plan: 0x8A63D2
+        case .storage: 0x7C828C
+        case .tailnets: 0x2F7DE1
+        case .doctor, .checks: 0x2E9E77
+        }
+    }
+
     var symbol: String {
         switch self {
         case .plan: "checklist"
@@ -71,12 +79,4 @@ private extension SetupRow.Card {
         case .checks: "checkmark.shield"
         }
     }
-}
-
-/// The name of this Mac for the top of the sidebar. It follows the readers, which the window itself does not.
-struct MacName<Content: View>: View {
-    @ObservedObject var things: ThingsStore
-    @ViewBuilder let content: (String?) -> Content
-
-    var body: some View { content(things.home.macName) }
 }

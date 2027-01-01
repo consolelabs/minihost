@@ -16,10 +16,12 @@ enum OffscreenSnapshotRenderer {
         do {
             try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
             for state in try StateFixture.all(in: URL(fileURLWithPath: fixtureDir)) {
-                for (mode, scheme) in [("light", ColorScheme.light), ("dark", .dark)] where scheme == .light || state.hasDark {
+                for (mode, scheme) in [("light", ColorScheme.light), ("dark", .dark)] {
                     let path = "\(outDir)/\(state.name)-\(mode).png"
+                    Look.shared.draw(state.style)
                     if let wide = try state.firstOrMenu() { try render(wide.view, size: wide.size, scheme: scheme, to: path); continue }
                     if let copy = try state.copyPicture() ?? state.agentPicture() { try render(copy.environment(\.snapshotScroll, state.scroll), size: CGSize(width: 1060, height: 720), scheme: scheme, to: path); continue }
+                    if state.isSettings { try render(SettingsWindow(store: state.store()), size: SettingsWindow.size, scheme: scheme, to: path); continue }
                     let store = try state.reportsStore(in: fixtureDir) ?? state.store()
                     if store.applyFlow.isOpen {
                         try render(sheetOverlay(store: store, scheme: scheme) { ApplyConfirmSheetView(store: store) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
@@ -27,6 +29,8 @@ enum OffscreenSnapshotRenderer {
                         try render(sheetOverlay(store: store, scheme: scheme) { CleanUpSheetView(store: store) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
                     } else if let run = store.pendingJobRun {
                         try render(sheetOverlay(store: store, scheme: scheme) { JobRunConfirmSheetView(presentation: run, onCancel: {}, onConfirm: {}) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
+                    } else if store.apps.adding != nil {
+                        try render(sheetOverlay(store: store, scheme: scheme) { AddMachineSheet(store: store, apps: store.apps) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
                     } else if store.rollbackFlow.isOpen {
                         try render(sheetOverlay(store: store, scheme: scheme) { RollbackConfirmSheetView(store: store) }, size: CGSize(width: 1060, height: 720), scheme: scheme, to: path)
                     } else {
@@ -49,7 +53,7 @@ enum OffscreenSnapshotRenderer {
             sheet()
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.16), lineWidth: 0.75))
-                .shadow(color: .black.opacity(0.32), radius: 22, y: 10)
+                .compositingGroup().shadow(color: .black.opacity(0.32), radius: 22, y: 10)
         }
         .frame(width: 1060, height: 720)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

@@ -42,7 +42,8 @@ struct UseWeek {
         guard let answer = home.answers[.use], let today = Self.day(answer.at), let start = answer.things.first(where: { $0.id == "use:week" })?.text("first_sample"), let first = Self.day(start) else { return nil }
         let count = { (from: Date) in Self.zone.dateComponents([.day], from: from, to: today).day ?? 0 }
         days = (0 ..< 7).reversed().map { back in
-            let date = today - Double(back) * 86400, its = answer.things.first { $0.id == "use:\(Self.text(date, "yyyy-MM-dd"))" }
+            // The name of the day is made once: a real Mac has hundreds of things, and to make a date is slow.
+            let date = today - Double(back) * 86400, id = "use:\(Self.text(date, "yyyy-MM-dd"))", its = answer.things.first { $0.id == id }
             return (date, UseDay.number(its?.fact("network_in"))?.used, UseDay.number(its?.fact("network_out"))?.used)
         }
         measured = days.filter { $0.into != nil || $0.out != nil }.count

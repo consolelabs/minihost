@@ -1,6 +1,6 @@
 {
   "board": "WideStates",
-  "section": "machines",
+  "section": "overview",
   "things": "scan",
   "press": "lookAround"
 }

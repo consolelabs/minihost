@@ -4,6 +4,8 @@ import SwiftUI
 /// One line over the Jobs list with every run of the day. Without a strip the first read has not ended.
 struct TodayStripView: View {
     let strip: DayStrip?
+    /// A click on a mark opens its job.
+    var open: (String) -> Void = { _ in }
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -17,13 +19,18 @@ struct TodayStripView: View {
             }
             .font(.system(size: 12)).monospacedDigit()
             if let strip {
-                Canvas { context, size in draw(strip, in: context, width: size.width, t: t) }.frame(height: 49)
+                GeometryReader { (space: GeometryProxy) in
+                    Canvas { context, size in draw(strip, in: context, width: size.width, t: t) }
+                        .contentShape(Rectangle())
+                        .onTapGesture { (at: CGPoint) in if let job = strip.job(at: at.x / max(1, space.size.width)) { open(job) } }
+                }
+                .frame(height: 49).help("Click a run to open its job")
             } else {
                 RoundedRectangle(cornerRadius: 6, style: .continuous).fill(t.softBG).frame(height: 13).frame(height: 49, alignment: .center)
             }
         }
         .padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 8)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(t.surfaceBG))
+        .cardGround(11)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Runs today").accessibilityValue(spoken)
     }
@@ -70,5 +77,39 @@ struct TodayStripView: View {
         for hour in strip.hours {
             context.draw(text(hour.text, t.ink3), at: CGPoint(x: hour.place * width, y: 43), anchor: hour.place == 0 ? .leading : hour.place == 1 ? .trailing : .center)
         }
+    }
+}
+
+/// The day of one job in its row: the same marks as the chart above, without words.
+struct MiniDay: View, Equatable {
+    let row: CLIJobRow
+    let readAt: String?
+    /// To the minute, so that a row is not drawn again for each second.
+    let minute: Int
+    let isOld: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    init(row: CLIJobRow, readAt: String?, now: Date, isOld: Bool) { (self.row, self.readAt, minute, self.isOld) = (row, readAt, Int(now.timeIntervalSince1970 / 60), isOld) }
+
+    nonisolated static func == (a: MiniDay, b: MiniDay) -> Bool { a.row == b.row && a.readAt == b.readAt && a.minute == b.minute && a.isOld == b.isOld }
+
+    var body: some View {
+        let t = MHTheme(scheme), strip = DayStrip([row], readAt: readAt, now: Date(timeIntervalSince1970: Double(minute) * 60), isOld: isOld), isService = row.startMode == "always_on"
+        Canvas { context, size in
+            guard let strip else { return }
+            var base = Path()
+            base.move(to: CGPoint(x: 0, y: size.height / 2)); base.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+            context.stroke(base, with: .color(t.hairline), lineWidth: 1)
+            let now = strip.now * size.width
+            if isService {
+                context.fill(Path(roundedRect: CGRect(x: 0, y: size.height / 2 - 1, width: now, height: 2), cornerRadius: 1), with: .color(row.running ? t.accentFill : t.errDot))
+            }
+            for (slot, mark) in strip.marks {
+                let isBad = mark == .failed, color: Color = isBad ? t.errDot : mark == .ran ? t.okDot : mark == .unclear ? t.okDot.opacity(0.45) : t.ink4.opacity(0.5)
+                context.fill(Path(roundedRect: CGRect(x: DayStrip.place(slot) * size.width - (isBad ? 1.5 : 1), y: isBad ? 2 : 4, width: isBad ? 3 : 2, height: size.height - (isBad ? 4 : 8)), cornerRadius: 1), with: .color(color))
+            }
+            context.fill(Path(CGRect(x: now - 0.5, y: 0, width: 1, height: size.height)), with: .color(t.accentFill))
+        }
+        .frame(height: 18).accessibilityHidden(true)
     }
 }

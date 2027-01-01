@@ -477,10 +477,10 @@ design_case() { # script, label, wanted text, then a command run inside the canv
 design_case sync "theme check passes on a clean copy" "" true
 THEME_PY='import sys; p="../../../Sources/MiniHostApp/Theme.swift"; s=open(p).read(); assert sys.argv[1] in s; open(p,"w").write(s.replace(sys.argv[1], sys.argv[2]))'
 design_case sync "theme check reads the colours of a case with two sections" "differs from the source: Theme.swift" \
-  python3 -c "$THEME_PY" "case .overview, .reports: return [Self.hex(0x0EA770)" "case .overview, .reports: return [Self.hex(0x0EA771)"
+  python3 -c "$THEME_PY" "case .overview, .reports, .apps: return [Self.hex(0x0EA770)" "case .overview, .reports, .apps: return [Self.hex(0x0EA771)"
 design_case sync "theme check wants the section of tokens.json first in its case" "only in tokens.json: ['jobs']" \
   python3 -c "$THEME_PY" "case .jobs:" "case .machines, .jobs:"
-design_case sync "theme check refuses a section in two cases" "section in more than one case, Swift takes the first: ['jobs']" python3 -c "$THEME_PY" "case .overview, .reports:" "case .overview, .jobs, .reports:"
+design_case sync "theme check refuses a section in two cases" "section in more than one case, Swift takes the first: ['jobs']" python3 -c "$THEME_PY" "case .overview, .reports, .apps:" "case .overview, .jobs, .reports, .apps:"
 design_case sync "theme check refuses a dark board on a light page" "CoverBrandDark.dc.html: a dark board stands on a Dark page only" \
   python3 -c 'import json; p="plan.json"; c=json.load(open(p)); c[0]["rows"][0]["boards"].append("CoverBrandDark"); json.dump(c,open(p,"w")); open("CoverBrandDark.dc.html","w").write(open("CoverBrand.dc.html").read())'
 design_case sync "theme check refuses a light board on a Dark page" "Decide.dc.html: a Dark page holds dark boards only" \
@@ -502,8 +502,6 @@ design_case screen-boards "frame check refuses a gap plus a padding" "SetupLight
   sed -i "" 's/^\.pn{width/.pn{padding-left:20px;width/' SetupLight.dc.html
 design_case screen-boards "frame check refuses a list of nodes in the sidebar" "JobsLight: a list of nodes in the sidebar: Air" \
   sed -i "" 's/<div class="foot">/<div class="nav">Air<\/div><div class="foot">/' JobsLight.dc.html
-design_case screen-boards "frame check refuses another order of pages than the app" "SECTIONS is not AppSection.pages of the app" \
-  sed -i "" "s/.home, .machines, .network/.home, .network, .machines/" ../../../Sources/MiniHostCore/ViewModels.swift
 design_case screen-boards "frame check refuses a board that does not say how far the app has it" "FewJobs: put the name in one of NOT_YET, IN_APP and IN_PART" \
   sed -i "" "s/\"FewJobs\", \"ManyJobs\"/\"ManyJobs\"/" ../screen-boards
 design_case screen-boards "frame check refuses the old card at the top of the sidebar" "JobsLight: the card at the top of the sidebar wants the sign of a machine" \

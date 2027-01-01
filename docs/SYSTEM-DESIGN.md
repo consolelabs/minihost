@@ -387,6 +387,7 @@ edges:
 | Log tail | The log file of the job | `HostActions` in the app | not kept | Jobs, detail pane |
 | Disk size and link | `df`, `diskutil`, `disk-link-check` | `topology`, `probe` | `Disk`, `DiskStatus` | Setup, Overview |
 | What fills the inside disk | The folders themselves, `lsof` | `storage` | `Report` | Setup, the card Storage |
+| What runs, one row for each app | `ps`, `lsof`, `launchctl`, the Caddyfile and the tunnel | `apps` | `Report` | Apps |
 | Tailnet nodes and peers | The Tailscale clients of this Mac | `probe`, `topology` | `TailnetNodeStatus`, `TailscalePeer` | Setup, Network |
 | Private networks and the way out | The Tailscale clients, `scutil --nc list`, `netstat -rn` | `topology` | `PrivateNetwork` | Home |
 | Wi-Fi mesh and DNS | The router | A script that the settings name | `MeshInfo`, `DNSInfo` | Network |
@@ -1283,7 +1284,7 @@ What Mini Host runs again and again, shortest first. The jobs of the Mac itself 
 | Every | What | Where |
 |---|---|---|
 | 60 seconds | The app reads `status --kept`, so a slow part is read every 5 to 15 minutes, or at once when a job, a disk or an address changed | `HostPollLoop`, `internal/probe/kept.go` |
-| 5 minutes | The app reads `device list` and `fleet status`. With a window open `topology` and `apply --dry-run` too, and `doctor` on Setup and Needs You | `HostPace` |
+| 5 minutes | The app reads `device list` and `fleet status`. With a window open `topology` and `apply --dry-run` too, and `doctor` on Maintenance and Needs You | `HostPace` |
 | 1 hour | The app reads `topology` and `apply --dry-run` with no window open, and every 5 minutes while one of them holds a fault. The second one at once when the settings file or the folder of the root steps changed | `HostPace` |
 | Never on its own | apply, rollback, upgrade, restore, device, speed test | Noa, or a click in the app |
 
@@ -1962,7 +1963,7 @@ transitions:
   - {from: welcome, to: leaving, event: resume}
 ```
 
-How a machine of any kind comes into the app. A design, not in the app yet: [OTHER-MACHINES.md](../app/docs/design/OTHER-MACHINES.md).
+How a machine of any kind comes into the app. `minihost add` has the part over SSH, and the sheet Add Machine of the app shows the command and checks it: [OTHER-MACHINES.md](../app/docs/design/OTHER-MACHINES.md).
 
 ```uml
 id: sm-add

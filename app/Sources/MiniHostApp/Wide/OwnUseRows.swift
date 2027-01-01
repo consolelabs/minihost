@@ -1,26 +1,17 @@
 import MiniHostCore
 import SwiftUI
 
-/// "Mini Host itself", first on Settings. It is not there while nothing was read.
+/// What Mini Host itself uses, one line at the end of Settings, Reading & Privacy. The pointer shows how each number was measured.
 struct OwnUseRows: View {
     @ObservedObject var store: HostStore
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let t = MHTheme(scheme), own = OwnUse(work: store.ownWork, space: store.ownSpace)
-        if !own.rows.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                GroupTitle(title: OwnUse.title)
-                InsetGroupCard {
-                    ForEach(Array(own.rows.enumerated()), id: \.offset) { (at: Int, row: OwnUse.Row) in
-                        if at > 0 { RowLine().padding(.leading, 14) }
-                        SettingRow(title: row.title, text: row.text) {
-                            Text(row.value).font(.system(size: 12)).monospacedDigit().foregroundStyle(t.ink1).fixedSize()
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
+        let own = OwnUse(work: store.ownWork, space: store.ownSpace)
+        if !own.line.isEmpty {
+            Text(own.line).font(.system(size: 12)).monospacedDigit().foregroundStyle(MHTheme(scheme).ink3)
+                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 12)
+                .help(own.rows.map { "\($0.title): \($0.value). \($0.text)" }.joined(separator: "\n"))
         }
     }
 }

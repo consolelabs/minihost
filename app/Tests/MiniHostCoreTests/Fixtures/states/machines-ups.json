@@ -1,6 +1,6 @@
 {
   "board": "WideUps",
-  "section": "machines",
+  "section": "home",
   "things": "machines",
   "pick": "ups:nut/garage-ups"
 }

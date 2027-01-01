@@ -39,6 +39,10 @@ final class CopyStore: ObservableObject {
     func toggle(_ part: CopyPart) { made.toggle(part) }
 
     func readMake() { make(to: nil) }
+    /// Read Again in the head of the page.
+    func refresh(_ place: CopyPlace) -> (isOff: Bool, run: () -> Void) {
+        place == .make ? (made.isReading || made.isSaving, readMake) : (looked?.isReading == true, readLook)
+    }
 
     /// The person says where. The CLI writes the file, and never over a file that is not from `copy make`.
     func save(as name: String) {
@@ -95,45 +99,29 @@ final class CopyStore: ObservableObject {
 struct CopyPage: View {
     @ObservedObject var copy: CopyStore
     let place: CopyPlace
-    /// No sidebar beside it, so the buttons of the window stand over its head.
-    var isBare = false
     @State private var showsTry = false
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.isSnapshotMode) private var isSnapshot
 
     var body: some View {
-        let t = MHTheme(.light) // the pages about the home are drawn in light only
+        let t = MHTheme(scheme)
         Group {
             if place == .make { make(CopyMakePage(copy.made), t) } else if let read = copy.looked { look(CopyLookPage(read), t) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(t.windowBG)
-        .environment(\.colorScheme, .light)
         .sheet(isPresented: $showsTry) { trySheet(t) }
     }
 
     private func page<Left: View, Right: View>(_ title: String, _ subtitle: String, isReading: Bool, again: @escaping () -> Void, _ t: MHTheme, @ViewBuilder left: @escaping () -> Left, @ViewBuilder right: @escaping () -> Right) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Button { copy.back() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink2).frame(width: 22, height: 28).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).keyboardShortcut("[", modifiers: .command).accessibilityLabel("Back")
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 20, weight: .bold)).tracking(-0.44).foregroundStyle(t.ink1).accessibilityAddTraits(.isHeader)
-                    Text(subtitle).font(.system(size: 11.5)).foregroundStyle(t.ink3).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                HeadButton(symbol: "arrow.clockwise", label: isReading ? "Reading" : "Read Again", isOff: isReading, key: KeyboardShortcut("r"), action: again)
+        SnapshotScroll {
+            HStack(alignment: .top, spacing: 20) {
+                VStack(alignment: .leading, spacing: 14, content: left).frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: 0, content: right).frame(width: 293)
             }
-            .padding(.leading, 16).padding(.trailing, 20)
-            .frame(height: 65).padding(.top, isBare ? 28 : 0)
-            SnapshotScroll {
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 14, content: left).frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(spacing: 0, content: right).frame(width: 293)
-                }
-                .pageEdges()
-            }
+            .pageEdges()
+        }
+        .pageHead(title, subtitle, back: { copy.back() }) {
+            HeadButton(symbol: "arrow.clockwise", label: isReading ? "Reading" : "Read Again", isOff: isReading, action: again)
         }
     }
 
@@ -152,7 +140,7 @@ struct CopyPage: View {
         .lineLimit(1)
     }
 
-    private func line(_ t: MHTheme, from inset: CGFloat = 46) -> some View { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, inset) }
+    private func line(_ t: MHTheme, from inset: CGFloat = 46) -> some View { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, inset) }
 
     /// The coloured tile in front of a part, as on the approved drawing.
     private func sign(_ title: String) -> some View {
@@ -172,7 +160,7 @@ struct CopyPage: View {
     private func facts(_ lines: [HomePanel.Line], _ t: MHTheme) -> some View {
         PanelCard {
             ForEach(lines, id: \.name) { (line: HomePanel.Line) in
-                if line.name != lines.first?.name { Rectangle().fill(t.hairline).frame(height: 1).padding(.leading, 12) }
+                if line.name != lines.first?.name { Rectangle().fill(t.hairline).frame(height: 0.5).padding(.leading, 12) }
                 PanelFact(line: line).padding(.horizontal, 12).padding(.vertical, 9)
             }
         }
@@ -181,7 +169,7 @@ struct CopyPage: View {
     private func picture<Content: View>(_ t: MHTheme, @ViewBuilder _ content: () -> Content) -> some View {
         HStack(spacing: 16, content: content)
             .frame(maxWidth: .infinity).frame(height: 136)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t.surfaceBG))
+            .cardGround(12)
             .padding(.bottom, 14).accessibilityHidden(true)
     }
 

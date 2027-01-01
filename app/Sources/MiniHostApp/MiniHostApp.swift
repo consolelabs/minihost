@@ -9,6 +9,7 @@ final class MiniHostLaunch: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         Self.store.startAtLaunch()
+        DockIcon.shared.follow(Self.store.dockWhen)
         if OnlyLooks.opensWindow(atLogin: Self.isLoginStart, arguments: CommandLine.arguments) { Self.store.wantsWindow = true }
     }
 
@@ -16,6 +17,9 @@ final class MiniHostLaunch: NSObject, NSApplicationDelegate {
         Self.store.wantsWindow = true
         return false
     }
+
+    /// It goes on reading in the menu bar.
+    func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { false }
 
     /// Cmd-Q and Quit in the menu bar. A folder that Clean Up has on its way out goes first.
     func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply { Self.store.mayQuit() ? .terminateNow : .terminateLater }
@@ -30,43 +34,59 @@ final class MiniHostLaunch: NSObject, NSApplicationDelegate {
 struct MiniHostMenuBarApp: App {
     @NSApplicationDelegateAdaptor(MiniHostLaunch.self) private var launch
     @StateObject private var store = MiniHostLaunch.store
-    @Environment(\.openWindow) private var openWindow
 
     init() {
         NSApplication.shared.setActivationPolicy(.accessory)
+        Look.shared.apply()
     }
 
     var body: some Scene {
         MenuBarExtra {
-            WideMenu(store: store, things: store.things) { (section: AppSection) in show(section) } show: { (row: AttentionRow) in
-                show(row.section)
-                store.show(row)
-            }
+            MenuPanel(store: store, things: store.things, apps: store.apps)
         } label: {
-            // The icon is there from the start, so it is the one view that can open the window.
-            WideMenuIcon(store: store, things: store.things)
-                .onChange(of: store.wantsWindow, initial: true) {
-                    guard store.wantsWindow else { return }
-                    store.wantsWindow = false
-                    openWindow(id: "main")
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+            // The icon is there from the start, so it is the one view that can open a window.
+            WideMenuIcon(store: store, things: store.things).modifier(WindowOpener(store: store))
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
 
         Window("Mini Host", id: "main") {
             WideWindow(store: store, things: store.things)
-                .frame(minWidth: 920, idealWidth: 1060, minHeight: 620, idealHeight: 720)
+                .frame(minWidth: 820, idealWidth: 1100, minHeight: 560, idealHeight: 740)
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1060, height: 720)
+        .windowToolbarStyle(.unifiedCompact)
+        .defaultSize(width: 1100, height: 740)
+        .commands { WindowMenus(store: store) }
+
+        // No scene `Settings`: macOS forces its own title bar on it, with the title in the middle and the buttons in a second row.
+        Window("Settings", id: "settings") { SettingsWindow(store: store).background(WindowFinder(isMain: false)) }
+            .windowToolbarStyle(.unified)
+            .windowResizability(.contentSize)
+            .commandsRemoved()
+    }
+}
+
+/// Opens the windows that somebody asked for, from a page, from the menu bar or from the Dock.
+private struct WindowOpener: ViewModifier {
+    @ObservedObject var store: HostStore
+    @Environment(\.openWindow) private var openWindow
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.wantsWindow, initial: true) {
+                guard store.wantsWindow else { return }
+                store.wantsWindow = false
+                show { openWindow(id: "main") }
+            }
+            .onChange(of: store.wantsSettings) {
+                guard let pane = store.wantsSettings else { return }
+                (store.wantsSettings, store.settingsPane) = (nil, pane)
+                show { openWindow(id: "settings") }
+            }
     }
 
-    @MainActor private func show(_ section: AppSection) {
-        // The menu bar is about every node.
-        store.pickNode(nil)
-        store.selectedSection = section
-        openWindow(id: "main")
+    private func show(_ open: () -> Void) {
+        DockIcon.shared.opens()
+        open()
         NSApp.activate(ignoringOtherApps: true)
     }
 }
@@ -77,6 +97,7 @@ enum MiniHostEntry {
         _ = OwnWork.started
         let args = CommandLine.arguments
         #if !SHIPPED
+        if let idx = args.firstIndex(of: "--capture-window"), idx + 3 < args.count { WindowCapture.run(state: args[idx + 1], out: args[idx + 2], fixtures: args[idx + 3], isDark: args.contains("--dark")) }
         if let idx = args.firstIndex(of: "--render-screenshots"), idx + 1 < args.count {
             let outDir = args[idx + 1]
             let fixtureDir: String
