@@ -116,6 +116,29 @@ Each new guard broken alone, as above:
 | each device counts as a shared one | `TestRemoveEndsOnlyWhenSomebodySawThatTheNodeIsGone` |
 | the app takes a service that was not asked as broken | `testAServiceThatNobodyAskedIsNeitherRunningNorBroken`, `testRoutesGroupEveryAddressOnce` |
 
+## After the second review: a service of the home network
+
+The review found that the rule also held for an address such as `192.168.1.20`, which Tailscale never gives out. With the Tailscale app stopped such a service was not asked, and the app warned. The test was red on the commit that was reviewed:
+
+```
+Command: go test -count=1 -run TheHomeNetwork ./internal/topology
+Exit: 1
+Output:
+service_test.go:93: [{Name:files Bind:192.168.1.20 Port:445 ... Healthy:false NotRead:true ...} ...], asked []
+Verdict: RED, as expected
+```
+
+With the patch of the review, which changes no Swift code:
+
+```
+Command: go vet ./... && go test -race -count=1 ./...
+Exit: 0
+Output:
+ok  	github.com/consolelabs/minihost/internal/topology	8.605s
+ok for all 32 packages with tests
+Verdict: PASS
+```
+
 ## On a real Mac
 
 One command that only reads, with the environment that Mini Host gives it. Only the one field was printed, because the answer holds keys too.

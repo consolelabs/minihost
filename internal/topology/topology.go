@@ -648,7 +648,7 @@ func collectServices(ctx context.Context, r probe.CmdRunner, known []Service, is
 	for i := range defs {
 		if isBarred(defs[i].Bind) {
 			addErr("host map: service " + defs[i].Name + " is on a machine of never_connect, so it was not asked")
-		} else if !isOwn(own, defs[i].Bind) && mayBeBarred(defs[i].Bind) {
+		} else if !isOwn(own, defs[i].Bind) && !isHomeAddress(defs[i].Bind) && mayBeBarred(defs[i].Bind) {
 			defs[i].NotRead = true
 			addErr("host map: service " + defs[i].Name + " was not asked, because only Tailscale can say whose address it has, and a Tailscale client was not read")
 		} else if hasNP {
@@ -670,6 +670,12 @@ func ownAddresses(cfg *config.Config) []string {
 func isOwn(own []string, at string) bool {
 	ip, err := netip.ParseAddr(plain(at))
 	return err == nil && (ip.IsLoopback() || ip.IsUnspecified()) || slices.ContainsFunc(own, func(one string) bool { return plain(one) == plain(at) })
+}
+
+// isHomeAddress: Tailscale gives no address out of the ranges of a home network, so it could not bar one either.
+func isHomeAddress(at string) bool {
+	ip, err := netip.ParseAddr(plain(at))
+	return err == nil && ip.Is4() && ip.IsPrivate()
 }
 
 // addEvidence says what holds the port of each service of this Mac. lsof names only the processes of this user, so for a service
