@@ -25,7 +25,11 @@ func RenderASCII(w io.Writer, rep *TopologyReport, quiet bool) {
 	}
 	fmt.Fprintln(w, "\nMachines:")
 	for _, m := range rep.Machines {
-		fmt.Fprintf(w, "  %-21s ips=%s reachable=%v\n", m.ID, strings.Join(m.TailnetIPs, ","), m.Reachable)
+		up := fmt.Sprint(m.Reachable)
+		if m.NotRead {
+			up = "not read"
+		}
+		fmt.Fprintf(w, "  %-21s ips=%s reachable=%s\n", m.ID, strings.Join(m.TailnetIPs, ","), up)
 	}
 	fmt.Fprintln(w, "\nLinks:")
 	for _, l := range rep.Links {

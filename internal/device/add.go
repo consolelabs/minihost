@@ -42,8 +42,10 @@ type tsPeer struct {
 }
 
 type tsStatus struct {
-	Self tsPeer            `json:"Self"`
-	Peer map[string]tsPeer `json:"Peer"`
+	BackendState   string                          `json:"BackendState"`
+	Self           tsPeer                          `json:"Self"`
+	Peer           map[string]tsPeer               `json:"Peer"`
+	CurrentTailnet struct{ MagicDNSSuffix string } `json:"CurrentTailnet"`
 }
 
 // personalTailnet is the tailnet of this host, from its settings or from its own row in the devices. When nobody wrote it down, that of
@@ -113,10 +115,15 @@ func peerShortName(p tsPeer) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(p.HostName), " ", "-"))
 }
 
+// isPeer: the address, the full name or the short name is enough.
+func isPeer(p tsPeer, tailnet, tsName, tsIP string) bool {
+	return tsIP != "" && slices.Contains(p.TailscaleIPs, tsIP) ||
+		tailnet != "" && strings.EqualFold(strings.TrimSuffix(p.DNSName, "."), strings.TrimSuffix(tsName+"."+tailnet, ".")) ||
+		peerShortName(p) == strings.ToLower(tsName)
+}
+
 // probeTailscalePeer takes an entry whose key ended only when there is no other: a machine that joined again leaves it behind.
 func probeTailscalePeer(ctx context.Context, r probe.CmdRunner, tailnet, tsName, tsIP string) (found, online bool, foundIP string) {
-	wantName := strings.ToLower(tsName)
-	wantFQDN := strings.ToLower(strings.TrimSuffix(tsName+"."+tailnet, "."))
 	isLive := false
 	check := func(raw string) {
 		if raw == "" {
@@ -127,14 +134,7 @@ func probeTailscalePeer(ctx context.Context, r probe.CmdRunner, tailnet, tsName,
 			return
 		}
 		for _, p := range st.Peer {
-			ipMatch := false
-			for _, ip := range p.TailscaleIPs {
-				if tsIP != "" && ip == tsIP {
-					ipMatch = true
-				}
-			}
-			fqdnMatch := tailnet != "" && strings.ToLower(strings.TrimSuffix(p.DNSName, ".")) == wantFQDN
-			if ipMatch || fqdnMatch || peerShortName(p) == wantName {
+			if isPeer(p, tailnet, tsName, tsIP) {
 				found, online, isLive = true, p.Online, !p.Expired
 				if len(p.TailscaleIPs) > 0 {
 					foundIP = p.TailscaleIPs[0]

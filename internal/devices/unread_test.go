@@ -108,19 +108,25 @@ func TestWhatOneClientSawStays(t *testing.T) {
 func TestARuleThatWasNotCheckedIsNotKept(t *testing.T) {
 	gui, silent := &probe.CmdResult{Stdout: testenv.GUILine}, &probe.CmdResult{ExitCode: 1}
 	lists := &probe.CmdResult{Stdout: strings.Replace(fix(t, "tailscale-status-brew.json"), `"p3":`, `"p4":{"HostName":"work-gateway","Tags":["tag:egress"]},"p3":`, 1)}
+	// Half an answer: nobody can trust what it leaves out, and a peer that it names is still there.
+	failed, late := &probe.CmdResult{ExitCode: 1, Stdout: lists.Stdout}, &probe.CmdResult{ExitCode: 2, Err: errors.New("timed out"), Stdout: lists.Stdout}
+	odd := &probe.CmdResult{Stdout: strings.Replace(lists.Stdout, `"p3":{`, `"p3":{"Tags":7,`, 1)}
 	for what, c := range map[string]struct {
 		service, app, routes *probe.CmdResult
 		fleet, want, reason  string
 	}{
-		"all was read":                        {nil, nil, nil, "", "ok", ""},
-		"the app does not count":              {nil, gui, nil, "", "ok", ""},
-		"the service answers no JSON":         {gui, nil, nil, "", "not_read", "the Tailscale service was not read"},
-		"the service ends with an error":      {silent, nil, nil, "", "not_read", "the Tailscale service was not read"},
-		"the service is stopped":              {&probe.CmdResult{Stdout: `{"BackendState":"Stopped","Self":{"DNSName":"noa-mini.noa-home.ts.net."}}`}, nil, nil, "", "not_read", "the Tailscale service was not read"},
-		"netstat ends with an error":          {nil, nil, silent, "", "not_read", "the routing table was not read"},
-		"netstat says nothing":                {nil, nil, &probe.CmdResult{}, "", "not_read", "the routing table was not read"},
-		"a broken fleet.json":                 {nil, nil, nil, `{"links":`, "not_read", "fleet.json was not read"},
-		"a break that was seen, and a silent": {lists, nil, silent, "", "violated", "brew tailscaled peers with work-gateway"},
+		"all was read":                         {nil, nil, nil, "", "ok", ""},
+		"the app does not count":               {nil, gui, nil, "", "ok", ""},
+		"the service answers no JSON":          {gui, nil, nil, "", "not_read", "the Tailscale service was not read"},
+		"the service ends with an error":       {silent, nil, nil, "", "not_read", "the Tailscale service was not read"},
+		"the service is stopped":               {&probe.CmdResult{Stdout: `{"BackendState":"Stopped","Self":{"DNSName":"noa-mini.noa-home.ts.net."}}`}, nil, nil, "", "not_read", "the Tailscale service was not read"},
+		"netstat ends with an error":           {nil, nil, silent, "", "not_read", "the routing table was not read"},
+		"netstat says nothing":                 {nil, nil, &probe.CmdResult{}, "", "not_read", "the routing table was not read"},
+		"a broken fleet.json":                  {nil, nil, nil, `{"links":`, "not_read", "fleet.json was not read"},
+		"a break that was seen, and a silent":  {lists, nil, silent, "", "violated", "brew tailscaled peers with work-gateway"},
+		"a break, and exit code 1":             {failed, nil, nil, "", "violated", "brew tailscaled peers with work-gateway"},
+		"a break, and too late":                {late, nil, nil, "", "violated", "brew tailscaled peers with work-gateway"},
+		"a break, and a field of another type": {odd, nil, nil, "", "violated", "brew tailscaled peers with work-gateway"},
 	} {
 		t.Run(what, func(t *testing.T) {
 			f := answers(t, c.service, c.app, c.routes)
@@ -135,6 +141,26 @@ func TestARuleThatWasNotCheckedIsNotKept(t *testing.T) {
 				t.Errorf("exit %d, the list says\n%s", code, table)
 			}
 		})
+	}
+}
+
+// Half an answer counts against a rule only. It is still an error, and nobody is online or offline by it.
+func TestHalfAnAnswerIsStillUnread(t *testing.T) {
+	all := strings.Replace(fix(t, "tailscale-status-brew.json"), `"Self":{`, `"Self":{"Online":true,`, 1)
+	for what, c := range map[string]struct {
+		res probe.CmdResult
+		err string
+	}{
+		"exit code 1":             {probe.CmdResult{ExitCode: 1, Stdout: all}, "tailscale brew status failed: exit code 1"},
+		"a field of another type": {probe.CmdResult{Stdout: strings.Replace(all, `"p3":{`, `"p3":{"Tags":7,`, 1)}, "tailscale brew status failed: no JSON in its answer"},
+	} {
+		rep, online, table, code := live(t, answers(t, &c.res, &probe.CmdResult{Stdout: testenv.GUILine}, nil))
+		if online["mini"] != "not read" || online["air"] != "not read" || rep.IsolationRules[0].Status != "not_read" {
+			t.Errorf("%s: %v, %+v\n%s", what, online, rep.IsolationRules, table)
+		}
+		if code != 2 || !strings.Contains(strings.Join(rep.Errors, "\n"), c.err) {
+			t.Errorf("%s: exit %d, errors %q", what, code, rep.Errors)
+		}
 	}
 }
 

@@ -110,7 +110,7 @@ public enum TopologyRoutes {
         func route(_ svc: CLIService, kind: String, impact: (String) -> String) -> TopologyRoute {
             let bind = svc.bind.tidy(200), address = bind.contains(":") ? "[\(bind)]:\(svc.port)" : "\(bind):\(svc.port)"
             return TopologyRoute(
-                address: address, service: svc.shownTitle.tidy(200), kind: kind, state: svc.healthy ? .up : .down, impact: impact(address),
+                address: address, service: svc.shownTitle.tidy(200), kind: kind, state: svc.healthy ? .up : svc.notRead == true ? .unknown : .down, impact: impact(address),
                 jobTitle: HumanNaming.jobTitle(svc.ownerJob).tidy(200), jobLabel: svc.ownerJob, restarts: nil, tunnelAddresses: []
             )
         }
@@ -123,7 +123,7 @@ public enum TopologyRoutes {
         let hub = topology.services.filter(isHub).map { svc in
             TopologyRoute(
                 address: host, service: "\(svc.shownTitle) :\(svc.port)", kind: "Runnerpool tunnel",
-                state: tunnelState(topology, hubHealthy: svc.healthy), impact: "\(host) cannot reach the Runnerpool Hub.",
+                state: svc.notRead == true ? .unknown : tunnelState(topology, hubHealthy: svc.healthy), impact: "\(host) cannot reach the Runnerpool Hub.",
                 jobTitle: HumanNaming.jobTitle(svc.ownerJob), jobLabel: svc.ownerJob, restarts: nil, tunnelAddresses: []
             )
         }

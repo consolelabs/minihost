@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -64,6 +65,7 @@ type Machine struct {
 	Roles      []string `json:"roles"`
 	Users      []string `json:"users"`
 	Reachable  bool     `json:"reachable"`
+	NotRead    bool     `json:"not_read,omitempty"` // nobody asked it, so reachable is false and says nothing
 }
 
 type Tailnet struct {
@@ -94,7 +96,8 @@ type Service struct {
 	Port     int    `json:"port"`
 	OwnerJob string `json:"owner_job"`
 	Healthy  bool   `json:"healthy"`
-	Title    string `json:"title,omitempty"` // this and the next two are the words of the settings
+	NotRead  bool   `json:"not_read,omitempty"` // nobody asked it, so healthy is false and says nothing
+	Title    string `json:"title,omitempty"`    // this and the next two are the words of the settings
 	Line     string `json:"line,omitempty"`
 	Sign     string `json:"sign,omitempty"`
 	// Evidence is what holds the port. Nil when nothing is known, and for a service of another machine.
@@ -316,7 +319,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	if err != nil {
 		addErr(err.Error())
 	}
-	var brewTS, appTS tsStatusRaw
+	var brewTS, appTS, brewNamed, appNamed tsStatusRaw // half an answer is none, and a peer that it names still counts against a machine
 	var brewSaid, appSaid tsAnswer
 	var netstatOut string
 	var disks []Disk
@@ -329,9 +332,9 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	goFn(func() {
 		defer tailscale.Done()
 		res := r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json")
-		err := gate.ReadJSON(res, &brewTS)
-		if err != nil { // half an answer is none
-			brewTS = tsStatusRaw{}
+		err := gate.ReadJSON(res, &brewNamed)
+		if err == nil {
+			brewTS = brewNamed
 		}
 		// Without settings nobody asked for this program, so it is no fault that the Mac does not have it, or that it is off.
 		if brewSaid = tsAnswerOf("homebrew", res, brewTS); err != nil && (brewSaid.isHere || !cfg.NoSettings) {
@@ -341,9 +344,9 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	goFn(func() {
 		defer tailscale.Done()
 		res := r.Run(ctx, appTailscaleBin, "status", "--json")
-		err := gate.ReadJSON(res, &appTS)
-		if err != nil {
-			appTS = tsStatusRaw{}
+		err := gate.ReadJSON(res, &appNamed)
+		if err == nil {
+			appTS = appNamed
 		}
 		if appSaid = tsAnswerOf("app", res, appTS); err != nil && (appSaid.isHere || !cfg.NoSettings) {
 			addErr("tailscale app status failed: " + err.Error())
@@ -358,7 +361,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	goFn(func() { disks = collectDisks(ctx, r, cfg, now, addErr) })
 	goFn(func() {
 		tailscale.Wait()
-		services = collectServices(ctx, r, hosts.Services, neverAsk(cfg, brewTS, appTS), addErr)
+		services = collectServices(ctx, r, hosts.Services, neverAsk(cfg, brewNamed, appNamed), cannotTell(brewSaid, appSaid), ownAddresses(cfg), addErr)
 	})
 	goFn(func() {
 		systems = collectSystems(ctx, r, cfg, opts.Home, userDir, rootDir, opts.SystemFilter, addErr)
@@ -397,12 +400,12 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 		}
 	}
 
-	isBarred := neverAsk(cfg, brewTS, appTS)
+	isBarred := neverAsk(cfg, brewNamed, appNamed)
 	if ip := hosts.Internet.RouterIP; isBarred(ip) {
 		addErr("host map: router_ip " + ip + " is a machine of never_connect, so the router was not asked")
 		hosts.Internet.RouterIP = ""
 	}
-	machines := buildMachines(ctx, r, cfg, hosts.Machines, peerOnline, opts.Peers, isBarred, addErr)
+	machines := buildMachines(ctx, r, cfg, hosts.Machines, peerOnline, opts.Peers, isBarred, cannotTell(brewSaid, appSaid), addErr)
 	up := map[string]bool{}
 	for _, m := range machines {
 		up[m.ID] = m.Reachable
@@ -412,10 +415,10 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 		links[i].Status = linkStatus(up[links[i].To])
 	}
 	peers := map[string][]string{}
-	for _, p := range brewTS.Peer {
+	for _, p := range brewNamed.Peer {
 		peers[tsShortName(p)] = append(peers[tsShortName(p)], p.Tags...)
 	}
-	iso := devices.CheckIsolation(r, repo, cfg, peers, brewSaid.isRead && (brewTS.BackendState == "" || brewTS.BackendState == "Running"), netstatOut)
+	iso := devices.CheckIsolation(r, repo, cfg, peers, brewSaid.knowsPeers(), netstatOut)
 
 	var netBlock *NetworkBlock
 	if !opts.NoNetwork {
@@ -543,8 +546,9 @@ func answersSSH(ctx context.Context, r probe.CmdRunner, cfg *config.Config, one 
 	return sr.Err == nil && sr.ExitCode == 0
 }
 
-func buildMachines(ctx context.Context, r probe.CmdRunner, cfg *config.Config, known []mapMachine, online map[string]bool, askPeers bool, isBarred func(string) bool, addErr func(string)) []Machine {
-	out, asked := []Machine{}, map[string]bool{}
+func buildMachines(ctx context.Context, r probe.CmdRunner, cfg *config.Config, known []mapMachine, online map[string]bool, askPeers bool, isBarred, mayBeBarred func(string) bool, addErr func(string)) []Machine {
+	type answer struct{ isUp, notRead bool }
+	out, asked := []Machine{}, map[string]answer{}
 	for _, one := range known {
 		m := one.Machine
 		m.Reachable = !one.Away
@@ -555,18 +559,28 @@ func buildMachines(ctx context.Context, r probe.CmdRunner, cfg *config.Config, k
 			}
 		}
 		if one.Peer != "" && !one.Away && !one.Self {
-			isUp, known := asked[one.Peer]
+			a, known := asked[one.Peer]
 			// Whatever the map says, nobody connects to a machine of never_connect.
 			if slices.ContainsFunc(append([]string{m.ID, m.Hostname, m.LANIP, one.Peer, one.SSH}, m.TailnetIPs...), isBarred) {
-				isUp = false
+				a = answer{}
 			} else if !known {
-				isUp = online[one.Peer] || len(m.TailnetIPs) > 0 && peerReachable(ctx, r, online, m.TailnetIPs[0])
-				if isUp && askPeers && one.SSH != "" {
-					isUp = answersSSH(ctx, r, cfg, one, addErr)
+				ip := append(m.TailnetIPs, "")[0]
+				if a.isUp = online[one.Peer] || online[ip]; !a.isUp && mayBeBarred(ip) {
+					a.notRead = true
+				} else if !a.isUp && ip != "" {
+					a.isUp = peerReachable(ctx, r, online, ip)
 				}
-				asked[one.Peer] = isUp
+				if a.isUp && askPeers && one.SSH != "" {
+					// Nobody knows where an alias leads before ssh says it, so here each client has to be read.
+					if a.notRead = mayBeBarred(""); a.notRead {
+						a.isUp = false
+					} else {
+						a.isUp = answersSSH(ctx, r, cfg, one, addErr)
+					}
+				}
+				asked[one.Peer] = a
 			}
-			m.Reachable = isUp
+			m.Reachable, m.NotRead = a.isUp, a.notRead
 		}
 		m.TailnetIPs, m.Roles, m.Users = orEmpty(m.TailnetIPs), orEmpty(m.Roles), orEmpty(m.Users)
 		out = append(out, m)
@@ -628,17 +642,40 @@ func collectDisks(ctx context.Context, r probe.CmdRunner, cfg *config.Config, no
 	return out
 }
 
-func collectServices(ctx context.Context, r probe.CmdRunner, known []Service, isBarred func(string) bool, addErr func(string)) []Service {
+func collectServices(ctx context.Context, r probe.CmdRunner, known []Service, isBarred, mayBeBarred func(string) bool, own []string, addErr func(string)) []Service {
 	defs := orEmpty(known)
 	np, hasNP := r.(probe.NetProber)
 	for i := range defs {
 		if isBarred(defs[i].Bind) {
 			addErr("host map: service " + defs[i].Name + " is on a machine of never_connect, so it was not asked")
+		} else if !isOwn(own, defs[i].Bind) && !isHomeAddress(defs[i].Bind) && mayBeBarred(defs[i].Bind) {
+			defs[i].NotRead = true
+			addErr("host map: service " + defs[i].Name + " was not asked, because only Tailscale can say whose address it has, and a Tailscale client was not read")
 		} else if hasNP {
 			defs[i].Healthy = np.TCPCheck(ctx, net.JoinHostPort(defs[i].Bind, strconv.Itoa(defs[i].Port)))
 		}
 	}
 	return defs
+}
+
+// ownAddresses are the ones of this Mac, as the settings say them.
+func ownAddresses(cfg *config.Config) []string {
+	own := []string{"127.0.0.1", "::1", "localhost", "0.0.0.0", "*", cfg.Host.LANIP}
+	for _, n := range cfg.Network.Tailscale.Nodes {
+		own = append(own, n.ExpectedIP)
+	}
+	return own
+}
+
+func isOwn(own []string, at string) bool {
+	ip, err := netip.ParseAddr(plain(at))
+	return err == nil && (ip.IsLoopback() || ip.IsUnspecified()) || slices.ContainsFunc(own, func(one string) bool { return plain(one) == plain(at) })
+}
+
+// isHomeAddress: Tailscale gives no address out of the ranges of a home network, so it could not bar one either.
+func isHomeAddress(at string) bool {
+	ip, err := netip.ParseAddr(plain(at))
+	return err == nil && ip.Is4() && ip.IsPrivate()
 }
 
 // addEvidence says what holds the port of each service of this Mac. lsof names only the processes of this user, so for a service
@@ -653,10 +690,7 @@ func addEvidence(ctx context.Context, r probe.CmdRunner, cfg *config.Config, hom
 	defer cancel()
 	holders := parsePortHolders(r.Run(ctx, "/usr/sbin/lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn").Stdout)
 	plists := []map[string]string{probe.PlistSet(r, userDir), probe.PlistSet(r, rootDir)}
-	mine := []string{"127.0.0.1", "::1", "localhost", "0.0.0.0", "*", cfg.Host.LANIP}
-	for _, n := range cfg.Network.Tailscale.Nodes {
-		mine = append(mine, n.ExpectedIP)
-	}
+	mine := ownAddresses(cfg)
 	ofRoot := map[string]int{} // the process of each job that launchd was asked for
 	for i, s := range all {
 		if s.Bind == "" || !slices.Contains(mine, s.Bind) {

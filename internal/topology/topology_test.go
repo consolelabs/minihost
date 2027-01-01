@@ -274,7 +274,7 @@ func TestAMapKnowsEachNameOfABarredPeer(t *testing.T) {
 		for _, one := range []mapMachine{{Machine: Machine{ID: "wg"}, Peer: "far", SSH: "wg-ssh"}, {Machine: Machine{ID: "wg"}, Peer: "wg", SSH: peer.HostName}} {
 			f := newFake()
 			f.cmds = func(string, []string) probe.CmdResult { return probe.CmdResult{Stdout: "hostname 192.0.2.7\n"} }
-			got := buildMachines(context.Background(), f, cfg, []mapMachine{one}, map[string]bool{"far": true, "wg": true}, true, isBarred, func(string) {})
+			got := buildMachines(context.Background(), f, cfg, []mapMachine{one}, map[string]bool{"far": true, "wg": true}, true, isBarred, allRead, func(string) {})
 			if got[0].Reachable != isFree || f.hasCall("BatchMode") != isFree {
 				t.Errorf("%s: %+v, asked %v", what, got, f.calls)
 			}
@@ -296,7 +296,7 @@ func TestAMapNeverTakesAnAliasToAnIsolatedMachine(t *testing.T) {
 			return probe.CmdResult{}
 		}
 		cfg, one := testCfg(t), mapMachine{Machine: Machine{ID: "lab", TailnetIPs: []string{"192.0.2.7"}}, Peer: "lab", SSH: "lab"}
-		got := buildMachines(context.Background(), f, cfg, []mapMachine{one}, map[string]bool{"lab": true}, true, neverAsk(cfg), func(m string) { said += m })
+		got := buildMachines(context.Background(), f, cfg, []mapMachine{one}, map[string]bool{"lab": true}, true, neverAsk(cfg), allRead, func(m string) { said += m })
 		if got[0].Reachable != isAsked || f.hasCall("BatchMode") != isAsked || (said == "") != isAsked {
 			t.Errorf("%q: %+v, %q, asked %v", settings, got, said, f.calls)
 		}
@@ -324,12 +324,15 @@ func TestAMapNeverLeadsToAnIsolatedMachine(t *testing.T) {
 		{Machine: Machine{LANIP: cfg.HostTools.Never.Nets[0].Addr().String(), TailnetIPs: []string{"192.0.2.7"}}, Peer: "lab", SSH: "lab"},
 		{Machine: Machine{TailnetIPs: []string{"192.0.2.7", cfg.HostTools.Never.Nets[0].Addr().String()}}, Peer: "lab", SSH: "lab"},
 	} {
-		got := buildMachines(context.Background(), f, cfg, []mapMachine{one}, map[string]bool{never: true, "lab": true}, true, neverAsk(cfg), func(string) {})
+		got := buildMachines(context.Background(), f, cfg, []mapMachine{one}, map[string]bool{never: true, "lab": true}, true, neverAsk(cfg), allRead, func(string) {})
 		if got[0].Reachable || len(f.calls) > 0 {
 			t.Errorf("%+v, asked %v", got, f.calls)
 		}
 	}
 }
+
+// allRead stands for two Tailscale clients that were both read.
+func allRead(string) bool { return false }
 
 func testCfg(t *testing.T) *config.Config {
 	t.Helper()
@@ -904,7 +907,7 @@ func TestAMachineWithoutAnAddress(t *testing.T) {
 	cfg.Network.Tailscale.Nodes = nil
 	got := buildMachines(context.Background(), f, cfg, []mapMachine{
 		{Machine: Machine{ID: "home", TailnetIPs: []string{"192.0.2.1"}}, Self: true, Peer: "home"}, {Machine: Machine{ID: "lab"}, Peer: "lab", SSH: "lab"},
-	}, map[string]bool{}, true, neverAsk(cfg), func(string) {})
+	}, map[string]bool{}, true, neverAsk(cfg), allRead, func(string) {})
 	if !got[0].Reachable || got[1].Reachable || len(f.tcp)+len(f.calls) > 0 {
 		t.Errorf("%+v, asked %v %v", got, f.tcp, f.calls)
 	}

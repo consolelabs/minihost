@@ -273,7 +273,8 @@ public struct HomeRows: Equatable, Sendable {
 
     private static func apps(_ map: CLITopologyReport?, _ logos: SignCatalog) -> [HomeApp] {
         var out: [HomeApp] = []
-        for one in map?.services ?? [] {
+        // One that nobody asked is neither running nor broken. It stands among what was not read, by the errors of the map.
+        for one in map?.services ?? [] where one.notRead != true {
             let new = HomeApp(HumanNaming.serviceTitle(one.name).shown())
             let i = out.firstIndex { $0.own == new.own } ?? out.endIndex
             if i == out.endIndex { out.append(new) }

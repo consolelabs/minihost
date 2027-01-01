@@ -375,12 +375,14 @@ public struct CLIService: Codable, Sendable, Equatable, Identifiable {
     public let name, bind, ownerJob: String
     public let port: Int
     public let healthy: Bool
+    /// Nobody asked it, so `healthy` is false and says nothing. An older CLI does not tell it.
+    public var notRead: Bool?
     /// The words of the settings of the host. An older CLI does not tell them.
     public let title, line, sign: String?
     /// What the CLI saw of it, for its logo.
     public var evidence: LogoEvidence?
     enum CodingKeys: String, CodingKey {
-        case name, bind, port, ownerJob = "owner_job", healthy, title, line, sign, evidence
+        case name, bind, port, ownerJob = "owner_job", healthy, notRead = "not_read", title, line, sign, evidence
     }
     var shownTitle: String { title.flatMap { $0.shown().isEmpty ? nil : $0.shown() } ?? HumanNaming.serviceTitle(name) }
 }
