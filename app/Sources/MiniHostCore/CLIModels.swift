@@ -419,6 +419,9 @@ public struct CLIIsolationRule: Codable, Sendable, Equatable, Identifiable {
     public var id: String { "\(from)->\(to)" }
     public let from, to, expected, status: String
     public let reason: String?
+    /// A rule that was not read is no alarm. Every other word than "ok" is one.
+    var isBroken: Bool { status != "ok" && !isUnread }
+    var isUnread: Bool { status == "not_read" }
 }
 
 public struct CLINetworkBlock: Codable, Sendable, Equatable {
@@ -562,6 +565,8 @@ public struct CLIDeviceListReport: CLIReport, Equatable {
         case schemaVersion = "schema_version", checkedAt = "checked_at"
         case devices, isolationRules = "isolation_rules", errors
     }
+    /// Nobody read if one of its machines is on, or if one of its rules is kept.
+    var isPartUnread: Bool { devices.contains(where: \.isUnread) || isolationRules.contains(where: \.isUnread) }
 }
 
 public struct CLIDeviceView: Codable, Sendable, Equatable, Identifiable {
@@ -571,6 +576,8 @@ public struct CLIDeviceView: Codable, Sendable, Equatable, Identifiable {
     public let sshPort: Int?
     public let online: Bool?
     public let primaryHost: Bool
+    /// The command leaves `online` out when Tailscale gave no answer.
+    var isUnread: Bool { online == nil && state == "joined" }
     enum CodingKeys: String, CodingKey {
         case id, role, roles, state, tailnet, tailscaleName = "tailscale_name"
         case tailscaleIP = "tailscale_ip", sshAlias = "ssh_alias", sshUser = "ssh_user"

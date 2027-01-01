@@ -348,7 +348,7 @@ Deep read-only diagnostic check across every host plane.
 - Flags: `--section <disks|tailnet|jobs|rootwall|codesign|packages|backups|dotfiles|littlesnitch|secrets|all>`, `--vm-target <lume-vm-name>` (physical disk and `restic-repo` checks report `vm-skipped`, never `pass`), `--no-sudo` (skip optional `sudo -n estate-root verify` and read git `payloads.manifest` instead), `--login-items` (opt-in System Settings GUI scrape), `--speed-dir <dir>` (opt-in F_NOCACHE disk throughput test), `--json`.
 - Checks run:
   - Internal disk usage `<80%`, fast disk Thunderbolt 3 link + `Owners: Enabled`, backup disk encrypted volume mounts.
-  - Isolation: the Tailscale service client lists no isolated host, else `fail`, `device_isolation_violation`. The app client listing one is a `pass` with `known_exception`, see [FLEET-DESIGN.md](FLEET-DESIGN.md#a-host-that-is-kept-apart).
+  - Isolation: the Tailscale service client lists no isolated host, else `fail`, `device_isolation_violation`. The app client listing one is a `pass` with `known_exception`, see [FLEET-DESIGN.md](FLEET-DESIGN.md#a-host-that-is-kept-apart). A client that gave no answer is `not read`: a `warn` for the service, a `skip` for the app.
   - Each Tailscale client that the settings name runs, with its own address, `accept-routes=false`, no default route over it, and a way back to a peer.
   - 1Password Connect, when it is set up: its jobs run and its `/heartbeat` answers.
   - Duplicate launchd jobs (wrapper and starter dereference, vendor prefixes skipped), stale plist leftovers (`.prev`, `.retired` in `/Library/LaunchDaemons`), and `[jobs.unmanaged_allowlist]` coverage for the jobs of others.
@@ -464,7 +464,9 @@ Fleet lifecycle commands operating on `[[devices]]` in `minihost.toml` using sta
 #### `minihost device list` (Phase 1c, read-only)
 
 - Flags: `--role <host|client|runnerpool-node|runnerpool-hub>`, `--state <planned|joining|joined|draining|removed>`, `--include-removed`, `--live` (correlate with `tailscale status --json`, `ssh -G`, and `runnerpool nodes --json`), `--json`.
-- Exit codes: `0` all listed devices match desired state and are reachable (or `--live` omitted); `1` offline, degraded, `joining`, or `draining` device found; `2` invalid config or probe crash.
+- Exit codes: `0` all listed devices match desired state and are reachable (or `--live` omitted); `1` offline, degraded, `joining`, or `draining` device found; `2` invalid config, or a probe that gave no answer.
+- `online` is left out when nobody could say it: Tailscale gave no answer, or one that is no JSON, and the error stands in `errors`. The table says `not read` then. An entry of Tailscale whose key ended never counts, so a machine that joined again is found by its live one.
+- `isolation_rules[].status` is `ok`, `violated` or `not_read`, here and in `topology`. It is `ok` only when the Tailscale service, the routing table and `fleet.json` (if there is one) were all read. `reason` names what was not. Without `--live` nobody asks, so a rule is `not_read`, and the exit code stays `0`.
 
 `minihost device list --live --json` schema:
 

@@ -257,7 +257,7 @@ func (r *OSRunner) Run(ctx context.Context, name string, args ...string) CmdResu
 		return CmdResult{ExitCode: 2, Err: err}
 	}
 	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Env = append(os.Environ(), "HOMEBREW_NO_AUTO_UPDATE=1")
+	cmd.Env = append(gate.Environ(name), "HOMEBREW_NO_AUTO_UPDATE=1")
 	// Own process group: a timeout kills grandchildren too, so a stuck probe
 	// cannot hold the output pipes open past its deadline.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

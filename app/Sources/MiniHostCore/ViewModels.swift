@@ -427,8 +427,8 @@ public struct NetworkAttentionSummary: Sendable, Equatable {
 
         let badTunnels = (net?.tunnels ?? []).filter { $0.state != "up" || $0.isNewDrop(now) }
 
-        let isoBad = (devices?.isolationRules.contains { $0.status != "ok" } ?? false)
-            || (topology?.isolationRules.contains { $0.status != "ok" } ?? false)
+        let isoBad = (devices?.isolationRules.contains(where: \.isBroken) ?? false)
+            || (topology?.isolationRules.contains(where: \.isBroken) ?? false)
         let badDevices = NetworkIssue.devices(devices, isApart: !isoBad)
 
         let issues = [

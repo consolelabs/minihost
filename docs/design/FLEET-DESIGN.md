@@ -330,5 +330,5 @@ Later, not designed here: run a job on the Air. It needs a second key, a second 
 
 An `[[devices.isolation]]` rule names a host or a network that must never meet a device. Mini Host never connects to such a host and never acts on it. Up or down comes from Watchkeeper only, and it is never a `[[devices]]` entry.
 
-- `minihost doctor` and `topology` ask the Tailscale service client of this Mac. When it lists the host, the check fails with `device_isolation_violation`. A client that gives no answer is a warning: nothing was proved.
+- `minihost doctor` and `topology` ask the Tailscale service client of this Mac. When it lists the host, the check fails with `device_isolation_violation`. A client that gives no answer is a warning: nothing was proved. In `topology` and `device list` the rule is `not_read` then, and the app shows "Not read".
 - A Mac can also have the Tailscale app, signed in as a person who may use that host. When only the app lists it, `doctor` reports it in the `tailnet` section as `isolation-app` with the code `known_exception`, never red.

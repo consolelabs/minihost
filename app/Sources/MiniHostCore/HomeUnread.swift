@@ -89,7 +89,7 @@ struct HomeUnread {
                 miss(kind, [.machines: "one machine", .apps: "one service", .disks: "one disk"][kind] ?? "a part of the network")
             }
         }
-        if reads.devices?.errors.isEmpty != true || reads.isOld(.devices, now: now) { miss(.machines, "the machines of the settings") }
+        if reads.devices?.errors.isEmpty != true || reads.devices?.isPartUnread == true || reads.isOld(.devices, now: now) { miss(.machines, "the machines of the settings") }
         if !needsYou.knowsSteps, good.contains(.plan) { miss(.tools, "the steps that wait") }
         if !needsYou.knowsScripts, good.contains(.jobs) { miss(.tools, "the scripts that wait") }
     }

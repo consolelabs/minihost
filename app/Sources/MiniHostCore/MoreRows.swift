@@ -108,9 +108,9 @@ public enum MoreRows {
         }
         let apart = others(nodes.others.filter { $0.access == .liveness }, "No path used")
         guard let report else { return [NetRow(id: "more:devices", sign: .none, title: "The list of machines", text: "", state: .init(word: "Not read yet", tone: .muted))] + apart }
-        let isApart = report.isolationRules.allSatisfy { $0.status == "ok" }
+        let isApart = !report.isolationRules.contains(where: \.isBroken)
         // The check looks at these two. What one of them saw stays true when the other one failed.
-        let isChecked = !isApart || !failed(report.errors, ["tailscale brew", "netstat"])
+        let isChecked = !isApart || !report.isolationRules.contains(where: \.isUnread) && !failed(report.errors, ["tailscale brew", "netstat"])
         let isolation = NetRow(id: "more:isolation", sign: .none, title: "Isolation of the machines", text: "", state: !isChecked ? .init(word: "Not read", tone: .muted) : .init(word: isApart ? "Kept apart" : "Isolation violation", tone: isApart ? .ok : .bad))
         // Without a rule nothing was checked.
         return (report.isolationRules.isEmpty ? [] : [isolation]) + report.devices.flatMap { device -> [NetRow] in
@@ -120,7 +120,7 @@ public enum MoreRows {
             }
             if let node = nodes.others.first(where: { $0.id == device.id }) { return node.access == .liveness ? [] : others([node]) }
             let pool = device.runnerpoolState.flatMap { $0.isEmpty ? nil : "pool: \($0)" } ?? "", isOnline = device.online ?? false
-            return [NetRow(id: "more:node:\(device.id)", sign: .none, title: device.id, text: joined([device.role, device.sshAlias, device.tailscaleIP, pool]), state: .init(word: isOnline ? "Online" : upper(device.state), tone: isOnline ? .ok : .muted))]
+            return [NetRow(id: "more:node:\(device.id)", sign: .none, title: device.id, text: joined([device.role, device.sshAlias, device.tailscaleIP, pool]), state: .init(word: isOnline ? "Online" : device.isUnread ? "Not read" : upper(device.state), tone: isOnline ? .ok : .muted))]
         } + apart
     }
 

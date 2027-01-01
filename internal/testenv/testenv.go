@@ -80,3 +80,17 @@ const KeyHeader = "-----BEGIN OPENSSH " + "PRIVATE KEY-----"
 func KeyFile(text string) string {
 	return KeyHeader + "\n" + text + "\n" + strings.Replace(KeyHeader, "BEGIN", "END", 1) + "\n"
 }
+
+// GUILine is what the binary of the Tailscale app prints, with exit code 0, when nobody told it to be a command line.
+const GUILine = "The Tailscale GUI failed to start: Cannot run Tailscale GUI. Another instance is already running.\n"
+
+// TailscaleApp is a stand-in for that binary. Told to be a command line it prints "asked" and its own environment.
+func TailscaleApp(t testing.TB) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "Tailscale")
+	text := "#!/bin/sh\nif [ \"$TAILSCALE_BE_CLI\" = 1 ]; then echo asked; env; else printf '" + strings.TrimSpace(GUILine) + "\\n'; fi\n"
+	if err := os.WriteFile(path, []byte(text), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}

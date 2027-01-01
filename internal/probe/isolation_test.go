@@ -2,8 +2,11 @@ package probe
 
 import (
 	"context"
+	"io/fs"
 	"strings"
 	"testing"
+
+	"github.com/consolelabs/minihost/internal/testenv"
 )
 
 // The four answers of the two Tailscale clients. Only the service client can fail the check.
@@ -20,6 +23,9 @@ func TestCollectDoctor_Isolation(t *testing.T) {
 		{"only the service lists it", gateway, none, "isolation=fail/device_isolation_violation"},
 		{"both list it", gateway, gateway, "isolation=fail/device_isolation_violation isolation-app=pass/known_exception"},
 		{"the service gives no answer", "", gateway, "isolation=warn isolation-app=pass/known_exception"},
+		{"the app answers as an app", none, testenv.GUILine, "isolation=pass isolation-app=skip"},
+		{"the service answers no JSON", testenv.GUILine, none, "isolation=warn"},
+		{"nobody installed the app", none, "gone", "isolation=pass"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newDocFake()
@@ -27,6 +33,8 @@ func TestCollectDoctor_Isolation(t *testing.T) {
 				switch line := n + " " + strings.Join(a, " "); {
 				case strings.Contains(line, "tailscaled.socket status"):
 					return CmdResult{Stdout: tc.service}
+				case strings.HasSuffix(line, "/Tailscale status --json") && tc.app == "gone":
+					return CmdResult{ExitCode: 2, Err: fs.ErrNotExist}
 				case strings.HasSuffix(line, "/Tailscale status --json"):
 					return CmdResult{Stdout: tc.app}
 				}
@@ -40,6 +48,9 @@ func TestCollectDoctor_Isolation(t *testing.T) {
 			for _, fn := range rep.Findings {
 				if strings.HasPrefix(fn.Name, "isolation") {
 					got = append(got, strings.TrimSuffix(fn.Name+"="+fn.Status+"/"+fn.Code, "/"))
+					if isUnread := fn.Status == "warn" || fn.Status == "skip"; isUnread != strings.HasPrefix(fn.Message, "not read: ") {
+						t.Errorf("%s is %s and says %q", fn.Name, fn.Status, fn.Message)
+					}
 				}
 			}
 			if strings.Join(got, " ") != tc.want {

@@ -3,9 +3,7 @@ package topology
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -331,33 +329,30 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	goFn(func() {
 		defer tailscale.Done()
 		res := r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json")
-		defer func() { brewSaid = tsAnswerOf("homebrew", res, brewTS) }()
-		if isNotHere(cfg, res) {
-			return
-		} else if res.Err != nil {
-			addErr("tailscale brew status failed: " + res.Err.Error())
-		} else if res.Stdout != "" {
-			_ = json.Unmarshal([]byte(res.Stdout), &brewTS)
+		err := gate.ReadJSON(res, &brewTS)
+		if err != nil { // half an answer is none
+			brewTS = tsStatusRaw{}
+		}
+		// Without settings nobody asked for this program, so it is no fault that the Mac does not have it, or that it is off.
+		if brewSaid = tsAnswerOf("homebrew", res, brewTS); err != nil && (brewSaid.isHere || !cfg.NoSettings) {
+			addErr("tailscale brew status failed: " + err.Error())
 		}
 	})
 	goFn(func() {
 		defer tailscale.Done()
 		res := r.Run(ctx, appTailscaleBin, "status", "--json")
-		defer func() { appSaid = tsAnswerOf("app", res, appTS) }()
-		if isNotHere(cfg, res) {
-			return
-		} else if res.Err != nil {
-			addErr("tailscale app status failed: " + res.Err.Error())
-		} else if res.Stdout != "" {
-			_ = json.Unmarshal([]byte(res.Stdout), &appTS)
+		err := gate.ReadJSON(res, &appTS)
+		if err != nil {
+			appTS = tsStatusRaw{}
+		}
+		if appSaid = tsAnswerOf("app", res, appTS); err != nil && (appSaid.isHere || !cfg.NoSettings) {
+			addErr("tailscale app status failed: " + err.Error())
 		}
 	})
 	goFn(func() {
-		res := r.Run(ctx, "/usr/sbin/netstat", "-rn", "-f", "inet")
-		if res.Err != nil {
-			addErr("netstat probe failed: " + res.Err.Error())
-		} else {
-			netstatOut = res.Stdout
+		var err error
+		if netstatOut, err = devices.ReadRoutes(ctx, r); err != nil {
+			addErr(err.Error())
 		}
 	})
 	goFn(func() { disks = collectDisks(ctx, r, cfg, now, addErr) })
@@ -420,7 +415,7 @@ func CollectTopology(ctx context.Context, cfg *config.Config, opts Options) (*To
 	for _, p := range brewTS.Peer {
 		peers[tsShortName(p)] = append(peers[tsShortName(p)], p.Tags...)
 	}
-	iso := devices.CheckIsolation(r, repo, cfg, peers, netstatOut)
+	iso := devices.CheckIsolation(r, repo, cfg, peers, brewSaid.isRead && (brewTS.BackendState == "" || brewTS.BackendState == "Running"), netstatOut)
 
 	var netBlock *NetworkBlock
 	if !opts.NoNetwork {
@@ -482,11 +477,6 @@ func evalExitCode(rep *TopologyReport) int {
 		}
 	}
 	return 0
-}
-
-// isNotHere: without settings nobody asked for this program, so it is no fault that the Mac does not have it.
-func isNotHere(cfg *config.Config, res probe.CmdResult) bool {
-	return cfg.NoSettings && errors.Is(res.Err, fs.ErrNotExist)
 }
 
 // defaultRoute reads the router and the port of the first default line of netstat.
