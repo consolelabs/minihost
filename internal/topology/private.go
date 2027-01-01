@@ -52,11 +52,18 @@ type tsAnswer struct {
 	client         string // homebrew or app
 	status         tsStatusRaw
 	isHere, isRead bool
+	isGone         bool // nobody installed it
+}
+
+// knowsPeers is false for a client that is stopped or signed out: it is in no network, so it cannot say who else is.
+func (a tsAnswer) knowsPeers() bool {
+	return a.isRead && (a.status.BackendState == "" || a.status.BackendState == "Running")
 }
 
 func tsAnswerOf(client string, res probe.CmdResult, status tsStatusRaw) tsAnswer {
 	isOff := res.Err == nil && res.ExitCode != 0 && strings.Contains(res.Stderr, "failed to connect to local")
-	return tsAnswer{client: client, status: status, isHere: !errors.Is(res.Err, fs.ErrNotExist) && !isOff, isRead: res.Err == nil && (status.BackendState != "" || status.Self.DNSName != "")}
+	isGone := errors.Is(res.Err, fs.ErrNotExist)
+	return tsAnswer{client: client, status: status, isGone: isGone, isHere: !isGone && !isOff, isRead: res.Err == nil && (status.BackendState != "" || status.Self.DNSName != "")}
 }
 
 // tailnetOf gives an id that stays, and the name of the organisation. A name with an address of a person in it is told nowhere, and old names of

@@ -127,14 +127,30 @@ func wordsOf(p tsPeerRaw) []string {
 	return append([]string{tsShortName(p), p.DNSName, p.HostName}, p.TailscaleIPs...)
 }
 
+func plain(at string) string {
+	if ip, err := netip.ParseAddr(at); err == nil {
+		return ip.Unmap().String()
+	}
+	return strings.ToLower(strings.TrimSuffix(at, "."))
+}
+
+// cannotTell says whether an address can be that of a machine of never_connect, with nobody here who knows it: a client was not read, and none
+// of the others lists the address. A client that nobody installed knows nothing, and when that is each of them, nobody was read.
+func cannotTell(clients ...tsAnswer) func(ip string) bool {
+	isSilent, areGone, listed := false, true, map[string]bool{}
+	for _, c := range clients {
+		isSilent, areGone = isSilent || !c.isGone && !c.knowsPeers(), areGone && c.isGone
+		for _, p := range c.status.Peer {
+			for _, ip := range p.TailscaleIPs {
+				listed[plain(ip)] = c.knowsPeers() || listed[plain(ip)]
+			}
+		}
+	}
+	return func(ip string) bool { return (isSilent || areGone) && !listed[plain(ip)] }
+}
+
 // neverAsk says whether a name or an address of the map belongs to a machine of never_connect, also when only Tailscale knows that it does.
 func neverAsk(cfg *config.Config, statuses ...tsStatusRaw) func(string) bool {
-	plain := func(at string) string {
-		if ip, err := netip.ParseAddr(at); err == nil {
-			return ip.Unmap().String()
-		}
-		return strings.ToLower(strings.TrimSuffix(at, "."))
-	}
 	isBarred := map[string]bool{}
 	for _, ts := range statuses {
 		for _, p := range ts.Peer {

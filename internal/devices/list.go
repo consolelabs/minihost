@@ -96,8 +96,8 @@ func readClient(res probe.CmdResult) (c tsClient, err error) {
 	if err == nil && c.BackendState == "" && c.Self.DNSName == "" {
 		err = errors.New("no status in its answer")
 	}
-	if err != nil { // half an answer is none
-		c.tsStatusRaw = tsStatusRaw{}
+	if err != nil { // half an answer is none, and a peer that it names still counts against a rule
+		c.tsStatusRaw = tsStatusRaw{Peer: c.Peer}
 	}
 	c.isGone, c.isRead = errors.Is(err, fs.ErrNotExist), err == nil
 	return c, err

@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"github.com/consolelabs/minihost/internal/config"
+	"github.com/consolelabs/minihost/internal/gate"
 	"github.com/consolelabs/minihost/internal/jobnames"
 	"github.com/consolelabs/minihost/internal/planner"
 	"github.com/consolelabs/minihost/internal/probe"
@@ -670,6 +672,15 @@ func executeStep(ctx context.Context, r tx.Runner, store *tx.Store, cfg *config.
 		res := r.RunMutate(ctx, "/Applications/Tailscale.app/Contents/MacOS/Tailscale", "set", "--accept-routes=false")
 		if res.Err != nil || res.ExitCode != 0 {
 			return fmt.Errorf("tailscale set failed: %s %v", strings.TrimSpace(res.Stderr), res.Err)
+		}
+		// The app can end with 0 and change nothing, so only its own settings say that it is done. They hold keys too, and nobody prints them.
+		var prefs struct{ RouteAll *bool }
+		if err := gate.ReadJSON(r.Run(ctx, "/Applications/Tailscale.app/Contents/MacOS/Tailscale", "debug", "prefs"), &prefs); err != nil {
+			return fmt.Errorf("accept-routes was not read back: %w", err)
+		} else if prefs.RouteAll == nil {
+			return errors.New("accept-routes was not read back: no RouteAll in its answer")
+		} else if *prefs.RouteAll {
+			return errors.New("tailscale set ended with 0, and accept-routes is still on")
 		}
 	case "stage_job", "update_job", "bootstrap_job", "restart_job", "retire_job":
 		return executeUserJobStep(ctx, r, store, cfg, repo, home, userDir, uid, planID, ps, sr, jobs[sr.Subject])

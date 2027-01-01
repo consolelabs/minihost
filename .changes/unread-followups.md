@@ -1,0 +1,4 @@
+- security: an isolation rule is `violated` also when the barred machine stood in an answer of Tailscale that ended with an error.
+- security: `topology` no longer asks port 22 of a machine when Tailscale was not read and could have barred it. The map says `not read` for it.
+- cli: `device remove` ends as `removed` in the tailnet of somebody else only when a Tailscale client saw that the node is gone. Else it stops and says what to do.
+- cli: `apply` reads `accept-routes` back after it turned it off, and fails when it is still on or was not read.

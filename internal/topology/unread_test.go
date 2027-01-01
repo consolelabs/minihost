@@ -11,6 +11,8 @@ import (
 	"github.com/consolelabs/minihost/internal/testenv"
 )
 
+const barredPeer = `{"BackendState":"Running","Self":{"DNSName":"noa-mini.noa-home.ts.net."},"Peer":{"p1":{"HostName":"lab","DNSName":"work-gateway.noa-other.ts.net.","TailscaleIPs":["198.51.100.77"]}}}`
+
 // The map says what it did not read, and keeps no rule on the word of a client that gave no answer.
 func TestTheMapSaysThatTailscaleWasNotRead(t *testing.T) {
 	quit := probe.CmdResult{ExitCode: 1, Stderr: "failed to connect to local Tailscale service; is Tailscale running?"}
@@ -26,6 +28,10 @@ func TestTheMapSaysThatTailscaleWasNotRead(t *testing.T) {
 		"the service answers no JSON":           {"tailscaled.socket status", gui, false, "not_read", "tailscale brew status failed: no JSON in its answer"},
 		"the service does not run":              {"tailscaled.socket status", quit, false, "not_read", "tailscale brew status failed: exit code 1"},
 		"half an answer":                        {"tailscaled.socket status", probe.CmdResult{Stdout: `{"BackendState":"Running","Self":{"DNSName":"noa-mini.noa-home.ts.net."},"Peer":7}`}, false, "not_read", "tailscale brew status failed: no JSON in its answer"},
+		"the service is stopped":                {"tailscaled.socket status", probe.CmdResult{Stdout: `{"BackendState":"Stopped","Self":{"DNSName":"noa-mini.noa-home.ts.net."}}`}, false, "not_read", ""},
+		"the service is signed out":             {"tailscaled.socket status", probe.CmdResult{Stdout: `{"BackendState":"NeedsLogin","Self":{}}`}, false, "not_read", ""},
+		"a barred peer, and exit code 1":        {"tailscaled.socket status", probe.CmdResult{ExitCode: 1, Stdout: barredPeer}, false, "violated", "tailscale brew status failed: exit code 1"},
+		"a barred peer, and an odd field":       {"tailscaled.socket status", probe.CmdResult{Stdout: strings.Replace(barredPeer, `{"HostName"`, `{"Online":"yes","HostName"`, 1)}, false, "violated", "tailscale brew status failed: no JSON in its answer"},
 		"no routing table":                      {"netstat -rn", probe.CmdResult{ExitCode: 1}, false, "not_read", "netstat probe failed: exit code 1"},
 		"without settings, it does not run":     {"tailscaled.socket status", quit, true, "not_read", ""},
 		"without settings, nobody installed it": {"Tailscale status", missing, true, "ok", ""},

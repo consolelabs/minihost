@@ -551,6 +551,8 @@ func TestRemoveDevice_HumanGateAndResume_TC_DEV_07(t *testing.T) {
 	r := &fakeRunner{cmds: func(_ string, a []string) probe.CmdResult {
 		if strings.Contains(strings.Join(a, " "), "status --json") && peerPresent {
 			return probe.CmdResult{Stdout: peerJSON("lab-gate", "work-team.ts.net", "198.51.100.250")}
+		} else if strings.Contains(strings.Join(a, " "), "status --json") {
+			return probe.CmdResult{Stdout: `{"BackendState":"Running","Self":{"DNSName":"mac-mini.work-team.ts.net."},"Peer":{}}`}
 		}
 		return probe.CmdResult{}
 	}}

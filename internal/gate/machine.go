@@ -31,14 +31,16 @@ func Environ(name string) []string {
 	return os.Environ()
 }
 
-// ReadJSON puts the answer of a program into v. The error says why there is none.
+// ReadJSON puts the answer of a program into v. The error says why it does not count. v then has what could be read of it: that can prove
+// that something is there, and never that it is not.
 func ReadJSON(res CmdResult, v any) error {
+	notJSON := json.Unmarshal([]byte(res.Stdout), v)
 	switch {
 	case res.Err != nil:
 		return res.Err
 	case res.ExitCode != 0:
 		return fmt.Errorf("exit code %d", res.ExitCode)
-	case json.Unmarshal([]byte(res.Stdout), v) != nil:
+	case notJSON != nil:
 		return errors.New("no JSON in its answer")
 	}
 	return nil

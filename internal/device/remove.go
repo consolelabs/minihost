@@ -1,6 +1,7 @@
 package device
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/consolelabs/minihost/internal/config"
+	"github.com/consolelabs/minihost/internal/gate"
 	"github.com/consolelabs/minihost/internal/probe"
 )
 
@@ -33,6 +35,25 @@ func isTailscaleRevoked(ctx context.Context, r probe.CmdRunner, tsAdminBin, pTai
 	}
 	found, _, _ := probeTailscalePeer(ctx, r, tailnet, tsName, tsIP)
 	return found, found
+}
+
+// lookInTailnet asks the two Tailscale clients about a device of a tailnet that is not ours. isGone needs a client that saw it: one that runs,
+// is in that tailnet, and does not list the device. A client that was not read, or that is in another tailnet, proves nothing.
+func lookInTailnet(ctx context.Context, r probe.CmdRunner, dev config.DeviceSpec) (isListed, isGone bool) {
+	for _, res := range []probe.CmdResult{
+		r.Run(ctx, brewTailscaleBin, "--socket", brewTailscaleSocket, "status", "--json"),
+		r.Run(ctx, appTailscaleBin, "status", "--json"),
+	} {
+		var st tsStatus
+		err := gate.ReadJSON(res, &st)
+		for _, p := range st.Peer {
+			isListed = isListed || isPeer(p, dev.Tailnet, dev.TailscaleName, dev.TailscaleIP)
+		}
+		_, own, _ := strings.Cut(strings.TrimSuffix(st.Self.DNSName, "."), ".")
+		own = cmp.Or(strings.TrimSuffix(st.CurrentTailnet.MagicDNSSuffix, "."), own)
+		isGone = isGone || err == nil && st.BackendState == "Running" && strings.EqualFold(own, strings.TrimSuffix(dev.Tailnet, "."))
+	}
+	return isListed, isGone && !isListed
 }
 
 func RemoveDevice(ctx context.Context, cfg *config.Config, opts RemoveOptions) (*OpResult, int) {
@@ -331,9 +352,12 @@ func RemoveDevice(ctx context.Context, cfg *config.Config, opts RemoveOptions) (
 	// Step 3 (MUST follow SSH revoke): revoke Tailscale node.
 	tsRevoked := false
 	if extTailnet {
-		_, present := isTailscaleRevoked(ctx, r, tsAdmin, pTailnet, dev.Tailnet, dev.TailscaleName, dev.TailscaleIP)
-		if present {
+		isListed, isGone := lookInTailnet(ctx, r, dev)
+		if isListed {
 			return pauseGate("tailscale_revoke", "external org tailnet node must be removed in the Tailscale admin console", "Remove "+dev.TailscaleName+" in "+dev.Tailnet+" then re-run minihost device remove "+dev.ID+" --apply", tailscaleMachinesURL)
+		}
+		if !isGone {
+			return pauseGate("tailscale_revoke", "nobody saw that the Tailscale node is gone: no Tailscale client of this Mac that is in "+dev.Tailnet+" gave an answer", "Remove "+dev.TailscaleName+" in "+dev.Tailnet+", turn on a Tailscale client of this Mac in that tailnet, then re-run minihost device remove "+dev.ID+" --apply", tailscaleMachinesURL)
 		}
 		tsRevoked = true
 	} else {
