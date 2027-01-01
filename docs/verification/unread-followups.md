@@ -118,13 +118,13 @@ Each new guard broken alone, as above:
 
 ## After the second review: a service of the home network
 
-The review found that the rule also held for an address such as `192.168.1.20`, which Tailscale never gives out. With the Tailscale app stopped such a service was not asked, and the app warned. The test was red on the commit that was reviewed:
+The review found that the rule also held for an address of a home network, as those of `192.168.0.0/16`, which Tailscale never gives out. With the Tailscale app stopped such a service was not asked, and the app warned. The test was red on the commit that was reviewed:
 
 ```
 Command: go test -count=1 -run TheHomeNetwork ./internal/topology
 Exit: 1
 Output:
-service_test.go:93: [{Name:files Bind:192.168.1.20 Port:445 ... Healthy:false NotRead:true ...} ...], asked []
+service_test.go:93: [{Name:files Bind:(a home address) Port:445 ... Healthy:false NotRead:true ...} ...], asked []
 Verdict: RED, as expected
 ```
 

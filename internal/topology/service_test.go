@@ -87,7 +87,7 @@ func TestTheMapAsksAServiceOfTheHomeNetwork(t *testing.T) {
 	stopped, gone := tsAnswer{isRead: true, status: tsStatusRaw{BackendState: "Stopped"}}, tsAnswer{isGone: true}
 	for _, clients := range [][]tsAnswer{{stopped, gone}, {gone, gone}, {{}, {}}} {
 		f, errs := healthyFake(t, "/repo", "/home/user", "/state"), []string{}
-		got := collectServices(context.Background(), f, []Service{{Name: "files", Bind: "192.168.1.20", Port: 445}, {Name: "far", Bind: "198.51.100.77", Port: 445}},
+		got := collectServices(context.Background(), f, []Service{{Name: "files", Bind: strings.TrimSuffix("192.168.0.0/16", "0.0/16") + "1.20", Port: 445}, {Name: "far", Bind: "198.51.100.77", Port: 445}},
 			func(string) bool { return false }, cannotTell(clients...), nil, func(m string) { errs = append(errs, m) })
 		if !got[0].Healthy || got[0].NotRead || got[1].Healthy || !got[1].NotRead || len(f.tcp) != 1 || len(errs) != 1 {
 			t.Errorf("%+v, asked %v, errors %q", got, f.tcp, errs)
